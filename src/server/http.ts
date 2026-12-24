@@ -303,7 +303,9 @@ export async function startServer(config: Config, openBench: () => Workbench): P
   const libraryMessage = (): ServerMessage => ({ type: 'library', ...bench.library });
   // Build it anew for every send: the position in it is only right at that moment.
   const playerMessage = (): ServerMessage => ({ type: 'player', state: bench.player.state });
-  const onLibrary = () => broadcast(libraryMessage());
+  const onLibrary = () => {
+    if (viewers.size) broadcast(libraryMessage());
+  };
   const onDoc = (change: DocChange) => broadcast({ type: 'doc', ...change });
   const onPlayer = () => broadcast(playerMessage());
 
@@ -322,10 +324,10 @@ export async function startServer(config: Config, openBench: () => Workbench): P
     viewer.active = Date.now();
     switch (message.type) {
       case 'cmd': {
-        const { id, name, args } = message;
+        const { id, name, args, brief } = message;
         const answer = (outcome: Outcome) => {
           if (!outcome.ok) return send(ws, { type: 'result', id, ok: false, error: outcome.error });
-          send(ws, { type: 'result', id, ok: true, text: outcome.text, data: outcome.data, ...(outcome.images ? { images: outcome.images } : {}) });
+          send(ws, { type: 'result', id, ok: true, text: brief ? '' : outcome.text, data: outcome.data, ...(outcome.images ? { images: outcome.images } : {}) });
         };
         const outcome = runCommand({ ...context, by: 'page' }, name, args);
         // Several messages can come in at once. The answer must not be overtaken by a later change.

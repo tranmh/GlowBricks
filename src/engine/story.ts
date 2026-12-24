@@ -1,9 +1,9 @@
 import { clamp, lerp } from './color.js';
 import { LAYER_HEIGHT } from './grid.js';
 import { turnSize } from './parts.js';
-import { brickOf, buildBox, resolveBuild, type Library } from './resolve.js';
-import { ownId, stepsOf } from './steps.js';
-import type { Action, Actor, BrickDef, BuildDef, Camera, Color, Effect, Scene, Vec3 } from './types.js';
+import { areCurrent, brickOf, findHead, measurer, ownPieces, partsOf, type BuildHead, type Library, type Measures, type Parts } from './resolve.js';
+import { stepsOf } from './steps.js';
+import type { Action, Actor, BuildDef, Camera, Color, Effect, Scene, Vec3 } from './types.js';
 
 // Everything that moves in a story is a pure function of the scene and the time, so that all pages show
 // the same picture. Positions are in cells, cells and layers, like those of builds, but need not be whole.
@@ -113,18 +113,18 @@ interface Track {
   order?: { rank: Int32Array; count: number };
 }
 
-function track(actor: Actor, actions: readonly Action[], lib: Library): Track {
+function track(actor: Actor, actions: readonly Action[], lib: Library, measure: (head: BuildHead) => Measures): Track {
   const mine = actions.filter((a) => a.actor === actor.id).sort((a, b) => a.at - b.at);
   const kinds = noActions();
   for (const action of mine) (kinds[action.do] as Action[]).push(action);
-  const build = actor.build === undefined ? undefined : lib.build(actor.build);
-  const size = build ? buildBox(build, lib).size : turnSize(brickOf(lib, actor.brick ?? '').size, 0);
+  const head = actor.build === undefined ? undefined : findHead(lib, actor.build);
+  const size = head ? measure(head).size : turnSize(brickOf(lib, actor.brick ?? '').size, 0);
   return {
     actor,
     size,
     kinds,
     visibility: mine.filter((a) => a.do === 'show' || a.do === 'hide' || a.do === 'build'),
-    ...(kinds.build.length ? { order: buildOrder(build, lib) } : {}),
+    ...(kinds.build.length ? { order: buildOrder(head && lib.build(head.id), lib) } : {}),
   };
 }
 
@@ -132,8 +132,8 @@ function track(actor: Actor, actions: readonly Action[], lib: Library): Track {
 function buildOrder(build: BuildDef | undefined, lib: Library): { rank: Int32Array; count: number } {
   if (!build) return { rank: new Int32Array(1), count: 1 };
   const ranks = new Map(stepsOf(build).flatMap((s) => s.pieces).map((id, i) => [id, i]));
-  const { pieces } = resolveBuild(build, lib);
-  return { rank: Int32Array.from(pieces, (p) => ranks.get(ownId(p.path)) ?? 0), count: Math.max(1, ranks.size) };
+  const byPiece = build.pieces.map((p) => ranks.get(p.id) ?? 0);
+  return { rank: Int32Array.from(ownPieces(build, lib), (i) => byPiece[i]), count: Math.max(1, ranks.size) };
 }
 
 /** The value of something that each action takes from wherever it is to a new value. */
@@ -242,8 +242,7 @@ function pose(track: Track, t: number): { pose: ActorPose; ground: Vec3 } {
 interface Prepared {
   lib: Library;
   /** Every definition that was used, to notice when one has been replaced. */
-  bricks: Map<string, BrickDef | undefined>;
-  builds: Map<string, BuildDef | undefined>;
+  parts: Parts;
   seconds: number;
   tracks: Track[];
 }
@@ -251,27 +250,12 @@ const prepared = new WeakMap<Scene, Prepared>();
 
 function prepare(scene: Scene, lib: Library): Prepared {
   const known = prepared.get(scene);
-  if (known && known.lib === lib && isCurrent(known)) return known;
-  const bricks = new Map<string, BrickDef | undefined>();
-  const builds = new Map<string, BuildDef | undefined>();
-  const visit = ({ brick, build }: Pick<Actor, 'brick' | 'build'>) => {
-    if (brick !== undefined) bricks.set(brick, lib.brick(brick));
-    if (build === undefined || builds.has(build)) return;
-    const def = lib.build(build);
-    builds.set(build, def);
-    def?.pieces.forEach(visit);
-  };
-  scene.actors.forEach(visit);
-  const tracks = scene.actors.map((actor) => track(actor, scene.actions, lib));
-  const fresh: Prepared = { lib, bricks, builds, seconds: sceneSeconds(scene), tracks };
+  if (known && known.lib === lib && areCurrent(known.parts, lib)) return known;
+  const measure = measurer(lib);
+  const tracks = scene.actors.map((actor) => track(actor, scene.actions, lib, measure));
+  const fresh: Prepared = { lib, parts: partsOf(scene.actors, lib), seconds: sceneSeconds(scene), tracks };
   prepared.set(scene, fresh);
   return fresh;
-}
-
-function isCurrent({ lib, bricks, builds }: Prepared): boolean {
-  for (const [id, def] of bricks) if (lib.brick(id) !== def) return false;
-  for (const [id, def] of builds) if (lib.build(id) !== def) return false;
-  return true;
 }
 
 /** What a scene looks like after `seconds`. Before its start and after its end it stands still. */

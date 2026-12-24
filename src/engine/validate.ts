@@ -1,7 +1,7 @@
 import { isColor, toHex } from './color.js';
 import { BACKDROPS, EFFECTS, LIMITS, PART_KINDS } from './limits.js';
 import { isRound } from './parts.js';
-import { analyseBuild, countPieces, describeLoose, describeOverlaps, type BuildAnalysis, type Library } from './resolve.js';
+import { analyseBuild, describeLoose, describeOverlaps, findHead, measurer, type BuildAnalysis, type Library } from './resolve.js';
 import type { Action, Actor, BrickDef, BuildDef, Camera, Part, Piece, Scene, Step, StoryDef, Vec3 } from './types.js';
 
 // The checks return one line per problem, meant for whoever made the item; none means that it is valid.
@@ -43,7 +43,7 @@ function itemProblems(
   if (!isId(id)) out.push(`Invalid ${noun} id ${quote(id)}: use letters, digits, - and _`);
   if ((brick === undefined) === (build === undefined)) out.push(`${id}: set either brick or build`);
   else if (brick !== undefined && !lib.brick(brick)) out.push(`${id}: there is no brick ${quote(brick)}`);
-  else if (build !== undefined && !lib.build(build)) out.push(`${id}: there is no build ${quote(build)}`);
+  else if (build !== undefined && !findHead(lib, build)) out.push(`${id}: there is no build ${quote(build)}`);
   if (glow !== undefined && !inRange(glow, 0, 1)) out.push(`${id}: glow must be from 0 to 1`);
   if (effect !== undefined && !EFFECTS.includes(effect)) out.push(`${id}: effect must be one of ${EFFECTS.join(', ')}`);
   if (build !== undefined && (color !== undefined || accent !== undefined)) {
@@ -139,7 +139,7 @@ export function checkBuild(def: BuildDef, lib: Library, draft = false): BuildChe
   const analysis = analyseBuild(def, lib);
   problems.push(...analysis.limits);
   // Missing pieces of the build itself have been reported above.
-  const reported = def.pieces.some((p) => (p.build !== undefined ? !lib.build(p.build) : !lib.brick(p.brick ?? '')));
+  const reported = def.pieces.some((p) => (p.build !== undefined ? !findHead(lib, p.build) : !lib.brick(p.brick ?? '')));
   if (!reported) problems.push(...analysis.broken);
   if (analysis.overlaps.length) problems.push(`Pieces overlap: ${describeOverlaps(analysis.overlaps)}`);
   return { problems, warnings: analysis.loose.length ? [describeLoose(analysis.loose)] : [], analysis };
@@ -196,11 +196,15 @@ export function validateStory(def: StoryDef, lib: Library, draft = false): strin
   const out = nameProblems(def);
   if (!def.scenes.length && !draft) out.push('A story needs at least one scene');
   if (def.scenes.length > LIMITS.scenesPerStory) out.push(`A story can have at most ${LIMITS.scenesPerStory} scenes`);
+  const measure = measurer(lib);
   const counts = new Map<string, number>();
   const count = (id: string): number => {
-    const build = lib.build(id);
-    if (!counts.has(id)) counts.set(id, build ? countPieces(build, lib) : 1);
-    return counts.get(id)!;
+    let n = counts.get(id);
+    if (n === undefined) {
+      const head = findHead(lib, id);
+      counts.set(id, (n = head ? measure(head).count : 1));
+    }
+    return n;
   };
   def.scenes.forEach((scene, i) => {
     const bricks = scene.actors.reduce((sum, a) => sum + (a.build === undefined ? 1 : count(a.build)), 0);

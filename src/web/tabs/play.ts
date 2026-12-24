@@ -18,7 +18,7 @@ import {
 } from '../../engine/index.js';
 import type { App, Tab } from '../app.js';
 import { BrowserVoice, Reader } from '../speech.js';
-import { ask, button, el, icon, iconButton, setIcon, slider, toast, toggle, type Control } from '../ui.js';
+import { ask, button, cardBox, el, icon, iconButton, setIcon, slider, toast, toggle, type Control } from '../ui.js';
 import { copyText, download, edit, entry, menu } from './play-open.js';
 import { neededFor } from './play-parts.js';
 import { SceneWords } from './play-words.js';
@@ -69,20 +69,21 @@ export function create(app: App): Tab {
     if (key === listed) return;
     listed = key;
     const steps = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-    const stories = (mine: boolean) => client.stories.filter((s) => s.builtin !== mine).map((s) => card('story', s.id, s.name, `Story, ${steps(s.scenes, 'scene')}`));
-    const builds = (mine: boolean) => client.builds.filter((b) => b.builtin !== mine).map((b) => card('build', b.id, b.name, `Build, ${steps(b.pieces, 'brick')}`));
-    const bricks = (group: 'basic' | 'special' | 'saved') => client.bricks.filter((b) => b.group === group).map((b) => card('brick', b.id, b.name));
-    const section = (title: string, cards: HTMLElement[], hint = '') =>
-      cards.length > 0 && el('section', {}, el('h2', { textContent: title }), hint && el('p', { className: 'soft', textContent: hint }), el('div', { className: 'cards' }, ...cards));
+    type Make = () => HTMLElement;
+    const stories = (mine: boolean) => client.stories.filter((s) => s.builtin !== mine).map((s): Make => () => card('story', s.id, s.name, `Story, ${steps(s.scenes, 'scene')}`));
+    const builds = (mine: boolean) => client.builds.filter((b) => b.builtin !== mine).map((b): Make => () => card('build', b.id, b.name, `Build, ${steps(b.pieces, 'brick')}`));
+    const bricks = (group: 'basic' | 'special' | 'saved') => client.bricks.filter((b) => b.group === group).map((b): Make => () => card('brick', b.id, b.name));
+    const section = (title: string, cards: Make[], hint = '') =>
+      cards.length > 0 && el('section', {}, el('h2', { textContent: title }), hint && el('p', { className: 'soft', textContent: hint }), cardBox(cards, (make) => make()));
     const basics = bricks('basic');
     gallery.replaceChildren(
       ...[
-        section('On the workbench', copies.map((k) => card(k, null, client.doc(k).item.name, `${NOUN[k]}, not saved yet`))),
+        section('On the workbench', copies.map((k): Make => () => card(k, null, client.doc(k).item.name, `${NOUN[k]}, not saved yet`))),
         section('My things', [...stories(true), ...builds(true), ...bricks('saved')]),
         section('Stories', stories(false), 'Press one to watch it.'),
         section('Builds', builds(false), 'Look at them from all sides, and learn how to build them.'),
         section('Special bricks', bricks('special')),
-        basics.length > 0 && el('details', {}, el('summary', { textContent: `All the plain bricks (${basics.length})` }), el('div', { className: 'cards' }, ...basics)),
+        basics.length > 0 && el('details', {}, el('summary', { textContent: `All the plain bricks (${basics.length})` }), cardBox(basics, (make) => make())),
       ].filter((n) => n !== false),
     );
   }

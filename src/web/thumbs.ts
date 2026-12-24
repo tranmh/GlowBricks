@@ -8,7 +8,7 @@
  *   thumbs.scene(id, index)           one scene of a story
  * `id` null is the working copy; its pictures follow each change.
  */
-import { sceneSeconds, type BuildDef, type DocKind, type DocTypes, type Look } from '../engine/index.js';
+import { partsOf, sceneSeconds, type BuildDef, type DocKind, type DocTypes, type Look } from '../engine/index.js';
 import type { Client } from './client.js';
 import type { Stage } from './stage.js';
 
@@ -25,6 +25,8 @@ const WIDTH = 224;
 const HEIGHT = 176;
 const BIG = 1.5;
 const KEPT = 400;
+/** Something with more bricks than this is not fetched only for its thumbnail. */
+const MANY_BRICKS = 60_000;
 /** So many new canvases later, those that have left the page are forgotten. */
 const SWEEP = 100;
 
@@ -115,6 +117,11 @@ export class Thumbs {
   }
 
   private async next(): Promise<void> {
+    if (this.stage.loading && !document.hidden) {
+      // The large picture comes first. A hidden page draws no frames, and would never be done with it.
+      this.timer = window.setTimeout(() => void this.next(), 100);
+      return;
+    }
     const [job] = this.queue;
     if (job) {
       this.queue.delete(job);
@@ -128,6 +135,8 @@ export class Thumbs {
   }
 
   private async draw({ canvas, kind, id, look, scene: index }: Job): Promise<void> {
+    const bricks = await this.client.missingBricks(kind, id, index);
+    if (bricks > MANY_BRICKS) return this.leave(canvas, bricks);
     const def = await this.client.load(kind, id);
     if (!def) return;
     const brick = 'parts' in def && look ? def : undefined;
@@ -151,20 +160,26 @@ export class Thumbs {
     canvas.classList.add('ready');
   }
 
+  /** Something large that would have to be fetched first. It gets its picture once somebody has opened it. */
+  private leave(canvas: HTMLCanvasElement, bricks: number): void {
+    const g = canvas.getContext('2d')!;
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    g.fillStyle = '#cfc8ff';
+    g.textAlign = 'center';
+    g.font = `600 ${canvas.width / 11}px system-ui, sans-serif`;
+    g.fillText(bricks.toLocaleString(), canvas.width / 2, canvas.height / 2);
+    g.font = `${canvas.width / 16}px system-ui, sans-serif`;
+    g.fillText('bricks: open to see it', canvas.width / 2, canvas.height / 2 + canvas.width / 10);
+    canvas.classList.add('ready');
+  }
+
   /** An item and everything inside it. */
   private definitions(kind: DocKind, def: DocTypes[DocKind], index: number): unknown[] {
     const { lib } = this.client;
     // A story changes with each edit, its other scenes do not.
     const scene = 'scenes' in def ? def.scenes[index] : undefined;
-    const found = new Set<unknown>([scene ?? def]);
-    const visit = ({ brick, build }: { brick?: string; build?: string }) => {
-      const inside = build === undefined ? lib.brick(brick ?? '') : lib.build(build);
-      if (found.has(inside)) return;
-      found.add(inside);
-      if (inside && 'pieces' in inside) inside.pieces.forEach(visit);
-    };
-    if (kind === 'build') (def as BuildDef).pieces.forEach(visit);
-    if (kind === 'story') scene?.actors.forEach(visit);
-    return [...found];
+    const items = kind === 'build' ? (def as BuildDef).pieces : (scene?.actors ?? []);
+    const { bricks, builds } = partsOf(items, lib);
+    return [scene ?? def, ...bricks.values(), ...builds.values()];
   }
 }

@@ -1,7 +1,7 @@
 /** The builds and bricks that can be actors: press one, or drag it into the picture. */
 import type { DocKind } from '../../engine/index.js';
 import type { App } from '../app.js';
-import { el } from '../ui.js';
+import { cardBox, el } from '../ui.js';
 
 export type Pick = { build: string } | { brick: string };
 
@@ -70,13 +70,13 @@ export function actorPalette({ client, thumbs }: App, events: PickEvents): { nod
     if (key === listed) return;
     listed = key;
     const found = <T extends { name: string }>(items: readonly T[]) => items.filter((i) => i.name.toLowerCase().includes(wanted));
-    const group = (title: string, cards: HTMLElement[]) => (cards.length ? [el('h3', { textContent: title }), el('div', { className: 'cards' }, ...cards)] : []);
-    const builds = (mine: boolean) => found(client.builds.filter((b) => b.builtin !== mine)).map((b) => card('build', b.id, b.name));
+    const group = (title: string, cards: (() => HTMLElement)[]) => (cards.length ? [el('h3', { textContent: title }), cardBox(cards, (make) => make())] : []);
+    const builds = (mine: boolean) => found(client.builds.filter((b) => b.builtin !== mine)).map((b) => () => card('build', b.id, b.name));
     const bricks = (own: boolean) => found(client.bricks.filter((b) => (b.group === 'saved') === own));
     const groups = [
-      ...group('My things', [...builds(true), ...bricks(true).map((b) => card('brick', b.id, b.name))]),
+      ...group('My things', [...builds(true), ...bricks(true).map((b) => () => card('brick', b.id, b.name))]),
       ...group('Builds', builds(false)),
-      ...group('Bricks', bricks(false).sort((a, b) => Number(a.group === 'basic') - Number(b.group === 'basic')).map((b) => card('brick', b.id, b.name))),
+      ...group('Bricks', bricks(false).sort((a, b) => Number(a.group === 'basic') - Number(b.group === 'basic')).map((b) => () => card('brick', b.id, b.name))),
     ];
     list.replaceChildren(...(groups.length ? groups : [el('p', { className: 'soft', textContent: 'There is nothing with that name.' })]));
   }

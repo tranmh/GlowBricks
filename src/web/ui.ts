@@ -486,3 +486,24 @@ export function tabBar(tabs: readonly TabInfo[], onOpen: (id: string) => void): 
     },
   };
 }
+
+/** So many cards are made at once: a library can have thousands of builds. */
+const CARDS_AT_ONCE = 120;
+
+/** A box of cards that makes them only when they are asked for: the first ones, and more with a button at the end. */
+export function cardBox<T>(items: readonly T[], make: (item: T) => HTMLElement): HTMLElement {
+  const box = el('div', { className: 'cards' });
+  let shown = 0;
+  const more = button('', () => add(), { icon: 'more' });
+  const add = () => {
+    more.remove();
+    const next = items.slice(shown, shown + CARDS_AT_ONCE);
+    box.append(...next.map(make));
+    shown += next.length;
+    if (shown >= items.length) return;
+    more.querySelector('span')!.textContent = `Show more (${(items.length - shown).toLocaleString()} left)`;
+    box.append(more);
+  };
+  add();
+  return box;
+}

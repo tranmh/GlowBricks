@@ -19,7 +19,8 @@ const LIP = 0.3;
 export const STUD_WIDTH = 0.56;
 export const STUD_HEIGHT = 0.16;
 
-export type StudDetail = 'full' | 'low' | 'none';
+/** 'coarse' is for bricks that are only a few pixels large: no studs, no bevels, and round parts with few corners. */
+export type StudDetail = 'full' | 'low' | 'none' | 'coarse';
 
 /** Triangles with one set of values per vertex. */
 export interface MeshData {
@@ -42,6 +43,9 @@ export const toLinear = (color: string): Vec3 => {
   const [r, g, b] = resolveColor(color);
   return [linear(r / 255), linear(g / 255), linear(b / 255)];
 };
+
+/** Set while a coarse brick is made. */
+let coarse = false;
 
 class Builder {
   private readonly positions: number[] = [];
@@ -146,6 +150,7 @@ function inset(points: readonly P2[], by: number): P2[] {
  * right-handed frame. The normals go from face to face across the bevels, which makes the edges look round.
  */
 function prism(out: Target, outline: readonly P2[], length: number, at: Map3): void {
+  if (coarse) return plainPrism(out, outline, length, at);
   const { points, cut } = chamfer(outline, BEVEL);
   const inner = inset(points, BEVEL);
   const n = points.length;
@@ -177,6 +182,22 @@ function prism(out: Target, outline: readonly P2[], length: number, at: Map3): v
   }
 }
 
+/** The same without bevels. */
+function plainPrism(out: Target, outline: readonly P2[], length: number, at: Map3): void {
+  const vertex = (p: P2, w: number, x: number, y: number, z: number) => out.vertex(at(...p, w), at(x, y, z));
+  const caps = ShapeUtils.triangulateShape(outline.map((p) => new Vector2(...p)), []);
+  const [bottom, top] = [0, 1].map((k) => outline.map((p) => vertex(p, k * length, 0, 0, k ? 1 : -1)));
+  for (const [a, b, c] of caps) {
+    out.triangle(top[a], top[b], top[c]);
+    out.triangle(bottom[a], bottom[c], bottom[b]);
+  }
+  outline.forEach((p, i) => {
+    const q = outline[(i + 1) % outline.length];
+    const [x, y] = unit(minus(q, p));
+    out.quad(vertex(p, 0, y, -x, 0), vertex(q, 0, y, -x, 0), vertex(q, length, y, -x, 0), vertex(p, length, y, -x, 0));
+  });
+}
+
 // ---------------------------------------------------------------------------------------------
 // Round shapes
 // ---------------------------------------------------------------------------------------------
@@ -192,7 +213,7 @@ interface Ring {
 
 /** Turns a profile around the t axis. The rings go from the base up, along the outside; `ru`, `rv` are the radii. */
 function lathe(out: Target, rings: readonly Ring[], ru: number, rv: number, at: Map3): void {
-  const segments = Math.min(48, Math.max(24, Math.round(18 + 5 * Math.max(ru, rv))));
+  const segments = coarse ? 8 : Math.min(48, Math.max(24, Math.round(18 + 5 * Math.max(ru, rv))));
   let previous: number[] = [];
   rings.forEach(({ k, inset: i, t, normal: [side, along] }, r) => {
     const ids: number[] = [];
@@ -237,7 +258,7 @@ function roundRings(kind: Part['kind'], radius: number, length: number, solidTop
     case 'dome': {
       const foot = Math.min(0.2, length * 0.15);
       const rings = [...base, ring(1, 0, foot, 1, 0)];
-      const steps = 9;
+      const steps = coarse ? 3 : 9;
       for (let s = 1; s <= steps; s++) {
         const a = (s / steps) * (Math.PI / 2);
         rings.push(ring(s === steps ? 0 : Math.cos(a), 0, foot + (length - foot) * Math.sin(a), Math.cos(a), (Math.sin(a) * radius) / length));
@@ -412,7 +433,13 @@ const cache = new WeakMap<BrickDef, Partial<Record<StudDetail, MeshData>>>();
 export function brickMesh(def: BrickDef, detail: StudDetail = 'full'): MeshData {
   let known = cache.get(def);
   if (!known) cache.set(def, (known = {}));
-  return (known[detail] ??= makeMesh(def, detail));
+  if (known[detail]) return known[detail];
+  coarse = detail === 'coarse';
+  try {
+    return (known[detail] = makeMesh(def, detail));
+  } finally {
+    coarse = false;
+  }
 }
 
 function makeMesh(def: BrickDef, detail: StudDetail): MeshData {
@@ -439,7 +466,7 @@ function makeMesh(def: BrickDef, detail: StudDetail): MeshData {
     addShape(out, part, size);
   }
 
-  if (detail !== 'none') {
+  if (detail !== 'none' && detail !== 'coarse') {
     for (const stud of compileBrick(def).studs) {
       const [cx, cy, z] = stud;
       out.frame((x, y, h) => toBrick(2 * cx + 1 + x, 2 * cy + 1 + y, z + 1 + h), toBrickDirection);

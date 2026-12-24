@@ -271,7 +271,8 @@ export interface CommandData {
 
 /** The only message that changes anything. `id` is chosen by the page and comes back in the `result`. */
 export type CommandMessage = {
-  [K in CommandName]: { type: 'cmd'; id: number; name: K; args: CommandArgs[K] };
+  /** `brief`: the answer needs no text, only the data. */
+  [K in CommandName]: { type: 'cmd'; id: number; name: K; args: CommandArgs[K]; brief?: boolean };
 }[CommandName];
 
 export type ClientMessage =

@@ -5,7 +5,8 @@
  * The bricks come in units: a build, a single brick or an actor of a story. A unit moves as a whole.
  */
 import * as THREE from 'three';
-import { brickOf, EFFECTS, LAYER_HEIGHT, type BrickDef, type Effect, type FlatPiece, type Library, type Vec3 } from '../engine/index.js';
+import { brickOf, type CompactBuild, EFFECTS, LAYER_HEIGHT, ownId, type BrickDef, type Effect, type FlatPiece, type Library, type Vec3 } from '../engine/index.js';
+import { Bulk, idleBulks, type BulkUnit } from './bulk.js';
 import { brickGeometry, toLinear, type StudDetail } from './geometry.js';
 
 /** How a brick is marked, on top of its own look. The numbers are used in the shader. */
@@ -69,6 +70,49 @@ const VERTEX_BODY = /* glsl */ `
   vMark = iFx.zw;
   vAt = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`;
 
+/**
+ * For the bricks of a Bulk, which bring their looks and places packed into few bytes. They are unpacked before anything
+ * else, into variables with the names that the attributes have otherwise.
+ */
+const BULK_HEAD = VERTEX_HEAD.replace(/attribute vec\d i\w+;/g, '') + /* glsl */ `
+  attribute vec4 iPlace;
+  attribute vec4 iPaint;
+  attribute vec4 iSecond;
+  attribute vec4 iLamp;
+  /** Glow and effect (or -1), mark and fade of the whole unit. */
+  uniform vec4 uUnit;
+  vec3 iColor;
+  vec3 iAccent;
+  vec4 iGlow;
+  vec4 iFx;
+  float there;
+  vec2 quarter;
+  vec3 linearRgb(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+  vec3 turned(vec3 v) { return vec3(quarter.x * v.x + quarter.y * v.z, v.y, quarter.x * v.z - quarter.y * v.x); }
+  #ifdef BULK_OWN
+    attribute vec4 iStyle;
+    attribute float iLift;
+  #endif`;
+const BULK_NORMAL = /* glsl */ `
+  #include <beginnormal_vertex>
+  iColor = linearRgb(iPaint.rgb);
+  iAccent = linearRgb(iSecond.rgb);
+  float code = floor(iLamp.a * 255.0 + 0.5);
+  iGlow = vec4(code > 7.5 ? linearRgb(iLamp.rgb) : vec3(-1.0), max(iPaint.a, uUnit.x));
+  iFx = vec4(uUnit.y < 0.0 ? mod(code, 8.0) : uUnit.y, iSecond.a, uUnit.w, uUnit.z);
+  quarter = iPlace.w < 0.5 ? vec2(1.0, 0.0) : iPlace.w < 1.5 ? vec2(0.0, 1.0) : iPlace.w < 2.5 ? vec2(-1.0, 0.0) : vec2(0.0, -1.0);
+  there = 1.0;
+  float up = 0.0;
+  #ifdef BULK_OWN
+    iFx.zw = max(iFx.zw, vec2(iStyle.y, floor(iStyle.x * 255.0 + 0.5)));
+    there = iStyle.z > 0.5 || iLift < 0.0 ? 0.0 : 1.0;
+    up = iLift;
+  #endif
+  objectNormal = turned(objectNormal);`;
+const BULK_BODY = VERTEX_BODY.replace('#include <begin_vertex>', `#include <begin_vertex>
+  transformed = (turned(transformed) + vec3(iPlace.x * 0.5, (iPlace.y + up) * ${LAYER_HEIGHT.toFixed(2)}, iPlace.z * 0.5)) * there;`)
+  .replace('instanceMatrix * ', '');
+
 const FRAGMENT_HEAD = /* glsl */ `
   uniform float uLights;
   uniform float uFits;
@@ -98,17 +142,27 @@ const FRAGMENT_OUT = /* glsl */ `
     outgoingLight = uFits > 0.5 ? outgoingLight + vec3(0.02, 0.05, 0.08) + rim * 0.4 : mix(outgoingLight, vec3(1.0, 0.03, 0.03), 0.8) + rim * vec3(0.6, 0.0, 0.0);
   #endif`;
 
-export function brickMaterial(ghost = false): THREE.MeshStandardMaterial {
+export interface BulkLook {
+  /** With looks and places for single bricks. */
+  own: boolean;
+  unit: { value: THREE.Vector4 };
+}
+
+export function brickMaterial(ghost = false, bulk?: BulkLook): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({
     roughness: 0.42,
     metalness: 0,
     ...(ghost ? { transparent: true, opacity: 0.62, defines: { STANDARD: '', GHOST: '' } } : {}),
   });
+  if (bulk) material.defines = { ...material.defines, STANDARD: '', BULK: '', ...(bulk.own ? { BULK_OWN: '' } : {}) };
+  // The function below looks the same for both kinds, which is what programs are shared by.
+  material.customProgramCacheKey = () => (bulk ? 'bulk' : 'single');
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, bulk ? { uUnit: bulk.unit } : {});
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${VERTEX_HEAD}`)
-      .replace('#include <begin_vertex>', VERTEX_BODY);
+      .replace('#include <common>', `#include <common>\n${bulk ? BULK_HEAD : VERTEX_HEAD}`)
+      .replace('#include <begin_vertex>', bulk ? BULK_BODY : VERTEX_BODY);
+    if (bulk) shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', BULK_NORMAL);
     const swap = (from: string, to: string) => {
       if (!shader.fragmentShader.includes(from)) throw new Error(`The shader of this three.js version has no "${from}"`);
       shader.fragmentShader = shader.fragmentShader.replace(from, to);
@@ -273,7 +327,7 @@ function send(attribute: THREE.InstancedBufferAttribute, from: number, to: numbe
 
 const OWN_COLOR: Vec3 = [-1, -1, -1];
 const linears = new Map<string, Vec3>();
-function linearOf(color: string): Vec3 {
+export function linearOf(color: string): Vec3 {
   let rgb = linears.get(color);
   if (!rgb) {
     if (linears.size > 4096) linears.clear();
@@ -290,7 +344,7 @@ export function phaseOf(id: string): number {
 }
 
 /** Adds up the light of all parts of a brick: linear rgb times the cells of its footprint. */
-function lightOf({ parts, size }: BrickDef, piece: FlatPiece, extra: number, out: Vec3): void {
+export function lightOf({ parts, size }: BrickDef, piece: Pick<FlatPiece, 'color' | 'accent' | 'glow' | 'glowColor'>, extra: number, out: Vec3): void {
   out[0] = out[1] = out[2] = 0;
   let volume = 0;
   for (const part of parts) {
@@ -313,6 +367,18 @@ function lightOf({ parts, size }: BrickDef, piece: FlatPiece, extra: number, out
 /** From this many bricks on, the studs are plain prisms. */
 const PLAIN_STUDS = 1500;
 
+/** Corners of all studs and bevels that may be drawn at once for the units that are near, and for a slow GPU. */
+const NEAR_VERTICES = 3_000_000;
+const NEAR_VERTICES_PLAIN = 500_000;
+/** From this size on, in pixels for a cell, the studs of a large unit are drawn. */
+const NEAR_PIXELS = 8;
+
+export interface Style {
+  mark?: Mark;
+  fade?: number;
+  hidden?: boolean;
+}
+
 export interface UnitOptions {
   /** Draws studs that are covered in the finished build, because not all of it is shown. */
   allStuds?: boolean;
@@ -322,6 +388,9 @@ export class PieceSet {
   readonly group = new THREE.Group();
   private readonly pools = new Map<BrickDef, Partial<Record<StudDetail, Pool>>>();
   private readonly units = new Map<string, Unit>();
+  /** The units that are too large to handle each brick. */
+  private readonly bulks = new Map<string, BulkUnit>();
+  private moving: boolean | undefined;
   private count = 0;
   /** Lower quality: plain studs whatever the number of bricks. */
   private plain = false;
@@ -337,6 +406,11 @@ export class PieceSet {
 
   /** Whether anything glows with an effect that changes over time. */
   get animated(): boolean {
+    return (this.moving ??= this.hasEffects());
+  }
+
+  private hasEffects(): boolean {
+    for (const bulk of this.bulks.values()) if (bulk.animated) return true;
     for (const unit of this.units.values()) {
       for (const { piece, def } of unit.slots) {
         if ((unit.effect ?? piece.effect) === 'steady') continue;
@@ -348,6 +422,8 @@ export class PieceSet {
 
   /** Shows a unit, or changes it: only what differs is touched. The unit keeps its place. */
   set(name: string, pieces: readonly FlatPiece[], lib: Library, { allStuds = false }: UnitOptions = {}): void {
+    this.dropBulk(name);
+    this.moving = undefined;
     let unit = this.units.get(name);
     if (!unit) {
       unit = { slots: [], byPath: new Map(), matrix: null, lift: null, glow: 0, effect: undefined, allStuds };
@@ -394,7 +470,36 @@ export class PieceSet {
     this.lightChanged = true;
   }
 
+  /** Shows a large build as a unit. Its bricks can only be marked by their own pieces, see styleOwn(). */
+  setBulk(name: string, build: CompactBuild): void {
+    const known = this.bulks.get(name);
+    if (known?.build === build) return known.reset();
+    this.remove(name);
+    const bulk = Bulk.unit(build);
+    this.bulks.set(name, bulk);
+    this.group.add(bulk.group);
+    this.moving = undefined;
+    this.lightChanged = true;
+  }
+
+  private dropBulk(name: string): void {
+    const bulk = this.bulks.get(name);
+    if (!bulk) return;
+    this.group.remove(bulk.group);
+    bulk.release();
+    this.bulks.delete(name);
+    this.moving = undefined;
+    this.lightChanged = true;
+  }
+
+  /** Frees what is kept of units that are no longer shown. */
+  tidy(): void {
+    idleBulks.tidy();
+  }
+
   remove(name: string): void {
+    this.dropBulk(name);
+    this.moving = undefined;
     const unit = this.units.get(name);
     if (!unit) return;
     for (const slot of unit.slots) slot.pool.remove(slot);
@@ -406,15 +511,16 @@ export class PieceSet {
   }
 
   clear(): void {
-    for (const name of [...this.units.keys()]) this.remove(name);
+    for (const name of [...this.names()]) this.remove(name);
   }
 
-  names(): IterableIterator<string> {
-    return this.units.keys();
+  names(): string[] {
+    return [...this.units.keys(), ...this.bulks.keys()];
   }
 
   /** Moves, turns and scales a whole unit, in scene coordinates. */
   place(name: string, matrix: THREE.Matrix4): void {
+    if (this.bulks.get(name)?.place(matrix)) this.lightChanged = true;
     const unit = this.units.get(name);
     if (!unit) return;
     if (unit.matrix?.equals(matrix)) return;
@@ -426,6 +532,7 @@ export class PieceSet {
 
   /** How many layers each brick is above its place, in the order given to set(); -1 hides it, null ends it. */
   lift(name: string, lift: Float32Array | null): void {
+    if (this.bulks.get(name)?.lift(lift)) this.lightChanged = true;
     const unit = this.units.get(name);
     if (!unit || (!lift && !unit.lift)) return;
     unit.lift = lift;
@@ -435,16 +542,21 @@ export class PieceSet {
 
   /** Glow and effect of a whole unit, on top of those of its bricks. */
   shine(name: string, glow = 0, effect?: Effect): void {
+    if (this.bulks.get(name)?.shine(glow, effect)) {
+      this.lightChanged = true;
+      this.moving = undefined;
+    }
     const unit = this.units.get(name);
     if (!unit || (unit.glow === glow && unit.effect === effect)) return;
     unit.glow = glow;
     unit.effect = effect;
+    this.moving = undefined;
     for (const slot of unit.slots) this.paint(slot);
     this.lightChanged = true;
   }
 
   /** Marks and dims bricks. `fade` 1 is fully dimmed. */
-  style(name: string, style: (piece: FlatPiece) => { mark?: Mark; fade?: number; hidden?: boolean }): void {
+  style(name: string, style: (piece: FlatPiece) => Style): void {
     for (const slot of this.units.get(name)?.slots ?? []) {
       const { mark = 'none', fade = 0, hidden = false } = style(slot.piece);
       if (slot.mark !== MARKS[mark] || slot.fade !== fade) {
@@ -460,6 +572,35 @@ export class PieceSet {
     }
   }
 
+  /** The same for all bricks of an own piece of the build. */
+  styleOwn(name: string, style: (own: string) => Style): void {
+    const bulk = this.bulks.get(name);
+    if (!bulk) return this.style(name, ({ path }) => style(ownId(path)));
+    if (bulk.styleOwn(style)) this.lightChanged = true;
+  }
+
+  /** The same for a whole unit. */
+  styleUnit(name: string, style: Style): void {
+    this.bulks.get(name)?.styleUnit(style);
+    this.style(name, () => style);
+  }
+
+  /** Draws the large units that are near with their studs. `height` is that of the picture in pixels. */
+  chooseDetail(camera: THREE.PerspectiveCamera, height: number): void {
+    if (!this.bulks.size) return;
+    const pixels = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    const near = [...this.bulks.values()]
+      .map((bulk) => ({ bulk, size: bulk.cellPixels(camera.position, pixels) }))
+      .sort((a, b) => b.size - a.size);
+    let left = this.plain ? NEAR_VERTICES_PLAIN : NEAR_VERTICES;
+    for (const { bulk, size } of near) {
+      // One that has them keeps them a little longer, so that they do not flicker.
+      const wanted = size > NEAR_PIXELS * (bulk.detailed ? 0.85 : 1) && bulk.vertices <= left;
+      if (wanted) left -= bulk.vertices;
+      bulk.detailed = wanted;
+    }
+  }
+
   setPlainStuds(plain: boolean): void {
     this.plain = plain;
     this.checkDetail();
@@ -472,6 +613,7 @@ export class PieceSet {
 
   /** Every brick that can be seen, for the light on the ground. */
   forEachSlot(visit: (at: Vec3, light: Vec3, width: number, depth: number, height: number) => void): void {
+    for (const bulk of this.bulks.values()) bulk.forEachLight(visit);
     for (const unit of this.units.values()) {
       const scale = unit.matrix ? unit.matrix.getMaxScaleOnAxis() : 1;
       for (const { hidden, order, piece, def, light, at } of unit.slots) {

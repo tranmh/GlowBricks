@@ -1,7 +1,7 @@
 /** The box of bricks and builds on the left of the Build tab. */
 import type { BrickInfo, BuildInfo, Look } from '../../engine/index.js';
 import type { App } from '../app.js';
-import { el } from '../ui.js';
+import { cardBox, el } from '../ui.js';
 import { localChoices } from './build-shared.js';
 
 export interface Pick {
@@ -117,13 +117,19 @@ export function palette({ client, thumbs }: App, actions: PaletteActions) {
     card({ kind: 'brick', id, name }, `${description ?? name} (${size[0]} x ${size[1]}, ${size[2] === 1 ? '1 layer' : `${size[2]} layers`} high, ${studs} studs)`);
   const buildCard = ({ id, name, description, pieces }: BuildInfo) =>
     card({ kind: 'build', id, name }, `${description ?? name} (${pieces} bricks)`);
-  const section = (title: string, nodes: HTMLElement[]) => (nodes.length ? [el('h3', { textContent: title }), el('div', { className: 'cards' }, ...nodes)] : []);
+  const section = <T>(title: string, items: readonly T[], make: (item: T) => HTMLElement) =>
+    items.length ? [el('h3', { textContent: title }), cardBox(items, make)] : [];
 
   /** Builds that contain the open one cannot be put into it. */
   function possible(): BuildInfo[] {
     const own = client.doc('build').item.id;
     const inside = new Map(client.builds.map((b) => [b.id, b.children]));
-    const contains = (id: string): boolean => id === own || (inside.get(id) ?? []).some(contains);
+    const known = new Map<string, boolean>([[own, true]]);
+    const contains = (id: string): boolean => {
+      let found = known.get(id);
+      if (found === undefined) known.set(id, (found = (inside.get(id) ?? []).some(contains)));
+      return found;
+    };
     return client.builds.filter((b) => !contains(b.id));
   }
 
@@ -135,20 +141,20 @@ export function palette({ client, thumbs }: App, actions: PaletteActions) {
     let content: HTMLElement[];
     if (words) {
       // Everywhere, not only in the open group.
-      content = [...section('Bricks', client.bricks.filter(matches).map(brickCard)), ...section('Builds', builds.map(buildCard))];
+      content = [...section('Bricks', client.bricks.filter(matches), brickCard), ...section('Builds', builds, buildCard)];
       if (!content.length) content = [el('p', { className: 'empty', textContent: 'There is no brick with this name.' })];
     } else if (group === 'builds') {
       content = [
-        ...section('Made by you', builds.filter((b) => !b.builtin).map(buildCard)),
-        ...section('Ready-made', builds.filter((b) => b.builtin).map(buildCard)),
+        ...section('Made by you', builds.filter((b) => !b.builtin), buildCard),
+        ...section('Ready-made', builds.filter((b) => b.builtin), buildCard),
       ];
     } else if (group === 'basic') {
       const basic = client.bricks.filter((b) => b.group === 'basic');
-      content = FAMILIES.flatMap(([title, pattern]) => section(title, basic.filter((b) => pattern.test(b.id)).map(brickCard)));
+      content = FAMILIES.flatMap(([title, pattern]) => section(title, basic.filter((b) => pattern.test(b.id)), brickCard));
     } else {
       const bricks = client.bricks.filter((b) => b.group === group);
       content = bricks.length
-        ? [el('div', { className: 'cards' }, ...bricks.map(brickCard))]
+        ? [cardBox(bricks, brickCard)]
         : [el('p', { className: 'empty', textContent: 'You have no bricks of your own yet. Make one in the Brick tab!' })];
     }
     list.replaceChildren(...content);

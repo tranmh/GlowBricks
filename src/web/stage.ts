@@ -198,6 +198,8 @@ export class Stage {
   private parts: Grid | null = null;
   private playing: { scene: Scene; clock: () => number; onFrame?: (frame: SceneFrame) => void } | null = null;
   private flying: { from: CameraPose; to: CameraPose; seconds: number } | null = null;
+  /** The moment that showScene() shows. */
+  private still: { scene: Scene; seconds: number } | null = null;
   private fitted = 0;
   private reduced: { grid: Grid; from: Grid; key: string } | null = null;
   private press: { x: number; y: number; time: number; hit: StageHit } | null = null;
@@ -256,6 +258,11 @@ export class Stage {
     this.showNothing();
   }
 
+  /** Parts of a large scene are still being made. */
+  get loading(): boolean {
+    return this.show.loading;
+  }
+
   libraryChanged(): void {
     this.show.libraryChanged();
     this.reduced = null;
@@ -284,6 +291,7 @@ export class Stage {
     const other = this.subject !== subject;
     this.subject = subject;
     this.playing = null;
+    this.still = null;
     this.brick = null;
     this.parts = null;
     this.controls.enabled = true;
@@ -345,6 +353,7 @@ export class Stage {
   showScene(scene: Scene, seconds: number): SceneFrame {
     const other = this.begin('scene', true);
     const frame = this.show.scene(scene, seconds);
+    this.still = { scene, seconds };
     this.world.grid = this.room.grid;
     this.restyle();
     if (other) this.camera = frame.camera;
@@ -396,16 +405,13 @@ export class Stage {
     if (this.show.frame) {
       for (const { id, at, size, scale, hidden } of this.show.frame.actors) {
         const mark = markOf(id);
-        pieces.style(ACTOR + id, () => ({ mark }));
+        pieces.styleUnit(ACTOR + id, { mark });
         if (mark !== 'selected') continue;
         const reach = (Math.max(size[0], size[1]) / 2) * (hidden ? 1 : scale) + 0.4;
         this.tools.circle(at, reach);
       }
     } else if (this.show.analysis && !this.subject.startsWith('steps')) {
-      pieces.style(MODEL, ({ path }) => {
-        const id = ownId(path);
-        return { mark: markOf(id), hidden: this.hidden.has(id) };
-      });
+      pieces.styleOwn(MODEL, (id) => ({ mark: markOf(id), hidden: this.hidden.has(id) }));
       if (selected.size) {
         const boxes = new Map<string, Box>();
         for (const piece of this.show.pieces) {
@@ -504,7 +510,11 @@ export class Stage {
       const inverse = this.show.matrixOf(pose).invert();
       const from = fromScene(origin.clone().applyMatrix4(inverse).toArray());
       const to = fromScene(origin.clone().add(dir).applyMatrix4(inverse).toArray());
-      const hit = raycast(this.show.actor(pose).grid, from, [to[0] - from[0], to[1] - from[1], to[2] - from[2]]);
+      const towards: Vec3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+      const { origin: corner } = this.show.actor(pose);
+      // The grid of a large actor takes a while, so that it is made only for one that is pointed at.
+      if (!meetsBox(from, towards, corner, pose.size)) continue;
+      const hit = raycast(this.show.actor(pose).grid, from, towards);
       if (hit && hit.path !== null && (!best || hit.distance < best.distance)) best = { id: pose.id, path: hit.path, distance: hit.distance };
     }
     if (best) return { ...none, kind: 'actor', id: best.id, path: best.path, point: pointAt(best.distance) };
@@ -745,6 +755,11 @@ export class Stage {
       setDepth(this.world.camera, this.controls.getDistance());
       changed = true;
     }
+    if (!this.playing && this.show.loading && this.still) {
+      this.show.scene(this.still.scene, this.still.seconds);
+      this.restyle();
+      changed = true;
+    }
     if (this.show.fly(performance.now() / 1000)) changed = true;
     if (this.placeHandles()) changed = true;
     if (changed) this.onFrame?.();
@@ -920,6 +935,21 @@ class Tools {
     mesh.frustumCulled = false;
     this.fixed.add(mesh);
   }
+}
+
+/** Whether a ray meets a box, in any coordinates. */
+function meetsBox(origin: Vec3, dir: Vec3, min: Vec3, size: Vec3): boolean {
+  let [near, far] = [0, Infinity];
+  for (let a = 0; a < 3; a++) {
+    if (dir[a] === 0) {
+      if (origin[a] < min[a] || origin[a] > min[a] + size[a]) return false;
+      continue;
+    }
+    const [t, u] = [(min[a] - origin[a]) / dir[a], (min[a] + size[a] - origin[a]) / dir[a]];
+    near = Math.max(near, Math.min(t, u));
+    far = Math.min(far, Math.max(t, u));
+  }
+  return near <= far;
 }
 
 function empty(group: THREE.Group): void {

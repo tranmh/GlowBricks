@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { z } from 'zod';
-import { isBuiltin, LIMITS, UNSAVED, type DocKind, type DocTypes, type Vec3 } from '../engine/index.js';
-import { log } from './config.js';
-import { describeIssues, itemSchemas, workbenchSchemas } from './schemas.js';
+import { headOf, isBuiltin, LIMITS, UNSAVED, type BuildDef, type BuildHead, type DocKind, type DocTypes, type Vec3 } from '../engine/index.js';
+import { log, VERSION } from './config.js';
+import { describeIssues, isPlainBuild, itemSchemas, workbenchSchemas } from './schemas.js';
 
 const SAFE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -46,39 +46,66 @@ function writeJson(files: readonly { file: string; value: unknown }[]): void {
   for (const { file } of files) renameSync(`${file}.tmp`, file);
 }
 
+/** In the order of their names. */
+const byName = <T extends { id: string; name: string }>(items: Iterable<T>): T[] =>
+  [...items].sort((a, b) => collator.compare(a.name, b.name) || (a.id < b.id ? -1 : 1));
+const collator = new Intl.Collator();
+
 /** A folder with one JSON file per item, named after its id. */
 export class JsonStore<K extends DocKind> {
   private readonly items = new Map<string, DocTypes[K]>();
-  private readonly dir: string;
+  private sorted: readonly DocTypes[K][] | undefined;
+  protected readonly dir: string;
+  private readonly schema: z.ZodType<DocTypes[K]>;
 
   constructor(
     dataDir: string,
-    private readonly kind: K,
+    protected readonly kind: K,
   ) {
     this.dir = join(dataDir, kind === 'story' ? 'stories' : `${kind}s`);
-    const schema = itemSchemas(false)[kind] as unknown as z.ZodType<DocTypes[K]>;
-    let files: string[] = [];
+    this.schema = itemSchemas(false)[kind] as unknown as z.ZodType<DocTypes[K]>;
+    this.readAll();
+  }
+
+  protected readAll(): void {
+    for (const file of this.fileNames()) {
+      const item = this.read(file);
+      if (item) this.items.set(item.id, item);
+    }
+  }
+
+  protected fileNames(): string[] {
     try {
-      files = readdirSync(this.dir).filter((f) => f.endsWith('.json')).sort();
+      return readdirSync(this.dir).filter((f) => f.endsWith('.json')).sort();
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+      return [];
     }
-    for (const file of files) {
-      try {
-        const parsed = schema.safeParse(JSON.parse(readFileSync(join(this.dir, file), 'utf8')));
+  }
+
+  /** What is in a file, or undefined if that is no valid item. */
+  protected read(file: string): DocTypes[K] | undefined {
+    try {
+      const content: unknown = JSON.parse(readFileSync(join(this.dir, file), 'utf8'));
+      let item: DocTypes[K];
+      if (this.kind === 'build' && isPlainBuild(content)) item = content as DocTypes[K];
+      else {
+        const parsed = this.schema.safeParse(content);
         if (!parsed.success) throw new Error(describeIssues(parsed.error));
-        this.assertUsableId(parsed.data.id);
-        if (`${parsed.data.id}.json` !== file) throw new Error(`its id "${parsed.data.id}" does not match the file name`);
-        this.items.set(parsed.data.id, parsed.data);
-      } catch (e) {
-        log(`Ignoring saved ${kind} ${file}: ${(e as Error).message}`);
+        item = parsed.data;
       }
+      this.assertUsableId(item.id);
+      if (`${item.id}.json` !== file) throw new Error(`its id "${item.id}" does not match the file name`);
+      return item;
+    } catch (e) {
+      log(`Ignoring saved ${this.kind} ${file}: ${(e as Error).message}`);
+      return undefined;
     }
   }
 
   /** In the order of their names. */
-  list(): DocTypes[K][] {
-    return [...this.items.values()].sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
+  list(): readonly DocTypes[K][] {
+    return (this.sorted ??= byName(this.items.values()));
   }
 
   get(id: string): DocTypes[K] | undefined {
@@ -101,16 +128,18 @@ export class JsonStore<K extends DocKind> {
   /** For saveAll(). */
   keep(items: readonly DocTypes[K][]): void {
     for (const item of items) this.items.set(item.id, item);
+    this.sorted = undefined;
   }
 
   /** Returns false if there is no such item. */
   delete(id: string): boolean {
     if (!this.items.has(id)) return false;
     rmSync(this.file(id), { force: true });
+    this.sorted = undefined;
     return this.items.delete(id);
   }
 
-  private file(id: string): string {
+  protected file(id: string): string {
     return join(this.dir, `${id}.json`);
   }
 
@@ -119,6 +148,174 @@ export class JsonStore<K extends DocKind> {
       throw new Error(`Invalid ${this.kind} id "${id.slice(0, 80)}": use lower-case letters, digits and hyphens`);
     }
     if (isReserved(this.kind, id)) throw new Error(`"${id}" is a built-in ${this.kind} and cannot be replaced`);
+  }
+}
+
+interface StoredHead {
+  /** Of the file, to notice when it has been changed by somebody else. */
+  time: number;
+  bytes: number;
+  head: BuildHead;
+}
+/** So many pieces are kept in memory, in the builds that were used last. */
+const KEPT_PIECES = 400_000;
+/** From this many builds on the heads are kept in a file: reading them all takes a while. */
+const INDEX_FROM = 200;
+const INDEX_DELAY_MS = 5000;
+
+/**
+ * The builds. A library can have millions of pieces, which would not fit into memory, so that only the heads of the
+ * builds stay there. The builds themselves are read when they are needed. As long as anybody holds one, get() returns
+ * the same object, which is what caches go by.
+ */
+export class BuildStore extends JsonStore<'build'> {
+  // Not initialized here: the constructor of JsonStore calls readAll() before that would happen.
+  private declare entries: Map<string, StoredHead>;
+  private declare inOrder: readonly BuildHead[] | undefined;
+  private declare known: Map<string, WeakRef<BuildDef>>;
+  /** The last ones are those that were used last. */
+  private declare recent: Map<string, BuildDef>;
+  private declare recentPieces: number;
+  private declare indexTimer: NodeJS.Timeout | undefined;
+
+  constructor(dataDir: string) {
+    super(dataDir, 'build');
+  }
+
+  private get indexFile(): string {
+    return join(dirname(this.dir), 'builds-index.json');
+  }
+
+  /** The rules by which the builds were checked. */
+  private get rules(): string {
+    return JSON.stringify([1, VERSION, LIMITS]);
+  }
+
+  protected override readAll(): void {
+    this.entries = new Map();
+    this.known = new Map();
+    this.recent = new Map();
+    this.recentPieces = 0;
+    const files = this.fileNames();
+    let index: Record<string, StoredHead> = {};
+    if (files.length >= INDEX_FROM) {
+      try {
+        const content = JSON.parse(readFileSync(this.indexFile, 'utf8')) as { rules: string; builds: Record<string, StoredHead> };
+        if (content.rules === this.rules) index = content.builds;
+      } catch {
+        // It is made again.
+      }
+    }
+    const entries = new Map(Object.entries(index));
+    let stale = files.length !== entries.size;
+    for (const file of files) {
+      const id = file.slice(0, -'.json'.length);
+      const { mtimeMs: time, size: bytes } = statSync(join(this.dir, file));
+      let entry = entries.get(id);
+      if (entry?.time !== time || entry.bytes !== bytes) {
+        const build = this.read(file);
+        if (!build) continue;
+        entry = { time, bytes, head: headOf(build) };
+        stale = true;
+      }
+      this.entries.set(id, entry);
+    }
+    if (stale) this.writeIndex();
+  }
+
+  private writeIndex(): void {
+    clearTimeout(this.indexTimer);
+    this.indexTimer = undefined;
+    if (this.entries.size < INDEX_FROM) return;
+    try {
+      const temporary = `${this.indexFile}.tmp`;
+      writeFileSync(temporary, JSON.stringify({ rules: this.rules, builds: Object.fromEntries(this.entries) }));
+      renameSync(temporary, this.indexFile);
+    } catch (e) {
+      log(`Cannot write the index of the builds: ${(e as Error).message}`);
+    }
+  }
+
+  private changed(): void {
+    this.inOrder = undefined;
+    this.indexTimer ??= setTimeout(() => this.writeIndex(), INDEX_DELAY_MS).unref();
+  }
+
+  /** Writes what has not been written yet. */
+  flush(): void {
+    if (this.indexTimer) this.writeIndex();
+  }
+
+  ids(): IterableIterator<string> {
+    return this.entries.keys();
+  }
+
+  head(id: string): BuildHead | undefined {
+    return this.entries.get(id)?.head;
+  }
+
+  /** In the order of their names. */
+  heads(): readonly BuildHead[] {
+    return (this.inOrder ??= byName([...this.entries.values()].map((e) => e.head)));
+  }
+
+  /** Reads all of them. */
+  override list(): readonly BuildDef[] {
+    return this.heads().flatMap(({ id }) => this.get(id) ?? []);
+  }
+
+  override get(id: string): BuildDef | undefined {
+    const entry = this.entries.get(id);
+    if (!entry) return undefined;
+    let build = this.recent.get(id) ?? this.known.get(id)?.deref();
+    if (!build) {
+      build = this.read(`${id}.json`);
+      if (!build) return undefined;
+      // The file may have been changed by hand since the start.
+      const { mtimeMs: time, size: bytes } = statSync(this.file(id));
+      if (time !== entry.time || bytes !== entry.bytes) {
+        this.entries.set(id, { time, bytes, head: headOf(build) });
+        this.changed();
+      }
+    }
+    this.use(build);
+    return build;
+  }
+
+  private use(build: BuildDef): void {
+    const before = this.recent.get(build.id);
+    if (before) {
+      this.recent.delete(build.id);
+      this.recentPieces -= before.pieces.length;
+    }
+    if (before !== build) this.known.set(build.id, new WeakRef(build));
+    this.recent.set(build.id, build);
+    this.recentPieces += build.pieces.length;
+    for (const [id, { pieces }] of this.recent) {
+      if (this.recentPieces <= KEPT_PIECES) break;
+      this.recent.delete(id);
+      this.recentPieces -= pieces.length;
+    }
+  }
+
+  override keep(items: readonly BuildDef[]): void {
+    for (const build of items) {
+      const { mtimeMs: time, size: bytes } = statSync(this.file(build.id));
+      this.entries.set(build.id, { time, bytes, head: headOf(build) });
+      this.use(build);
+    }
+    if (items.length) this.changed();
+  }
+
+  override delete(id: string): boolean {
+    if (!this.entries.has(id)) return false;
+    rmSync(this.file(id), { force: true });
+    this.recentPieces -= this.recent.get(id)?.pieces.length ?? 0;
+    this.recent.delete(id);
+    this.known.delete(id);
+    this.entries.delete(id);
+    this.changed();
+    return true;
   }
 }
 

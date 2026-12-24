@@ -125,6 +125,9 @@ const IDLE: PlayerState = {
   scene: 0, sceneCount: 0, playing: false, holding: false, loop: false, positionMs: 0, lights: 0.8,
 };
 
+/** So many pieces of fetched builds are kept. A scene with a million bricks can have half as many. */
+const KEPT_PIECES = 1_500_000;
+
 export class Client {
   status: Status = 'connecting';
   bricks: readonly BrickInfo[] = [];
@@ -218,6 +221,11 @@ export class Client {
     return this.command(this.nextId++, name, args);
   }
 
+  /** The same without the text, which for a whole item is all of it once more. */
+  private get<K extends CommandName>(name: K, args: CommandArgs[K]): Promise<Result<K>> {
+    return this.command(this.nextId++, name, args, true);
+  }
+
   async run<K extends CommandName>(name: K, args: CommandArgs[K]): Promise<Result<K> | null> {
     try {
       return await this.cmd(name, args);
@@ -227,10 +235,10 @@ export class Client {
     }
   }
 
-  private command<K extends CommandName>(id: number, name: K, args: CommandArgs[K]): Promise<Result<K>> {
+  private command<K extends CommandName>(id: number, name: K, args: CommandArgs[K], brief = false): Promise<Result<K>> {
     return new Promise<Result<K>>((resolve, reject) => {
       this.waiting.set(id, { resolve: resolve as (r: Result<CommandName>) => void, reject });
-      if (this.transport?.send({ type: 'cmd', id, name, args } as CommandMessage)) return;
+      if (this.transport?.send({ type: 'cmd', id, name, args, ...(brief ? { brief } : {}) } as CommandMessage)) return;
       this.waiting.delete(id);
       reject(new Error('There is no connection to the server'));
     });
@@ -353,7 +361,7 @@ export class Client {
     const copy = this.copies[kind];
     copy.reloading = true;
     try {
-      const { data } = await this.cmd(GETS[kind], {});
+      const { data } = await this.get(GETS[kind], {});
       // An open or undo may have brought the full copy in the meantime.
       if (!copy.reloading) return;
       copy.reloading = false;
@@ -389,8 +397,71 @@ export class Client {
         : kind === 'story' && item
           ? new Set((item as StoryDef).scenes.flatMap((s) => s.actors.flatMap((a) => (a.build === undefined ? [] : [a.build]))))
           : [];
-    await this.loadBuilds(inside, new Set());
+    const seen = new Set<string>();
+    await this.loadBuilds(inside, seen);
+    this.forget(kind === 'build' && id !== null ? seen.add(id) : seen);
     return item;
+  }
+
+  /** Drops builds that were not needed for the longest time, if there are too many pieces. Never those in `needed`. */
+  private forget(needed: ReadonlySet<string>): void {
+    const { build } = this.fetched;
+    for (const id of needed) {
+      const entry = build.get(id);
+      if (!entry) continue;
+      // The order of the map is that of the last use.
+      build.delete(id);
+      build.set(id, entry);
+    }
+    let pieces = 0;
+    for (const { def } of build.values()) pieces += def.pieces.length;
+    if (pieces <= KEPT_PIECES) return;
+    const open = new Set<string>();
+    const keep = (id: string) => {
+      if (open.has(id)) return;
+      open.add(id);
+      const def = build.get(id)?.def;
+      if (def) childBuilds(def).forEach(keep);
+    };
+    childBuilds(this.doc('build').item).forEach(keep);
+    for (const { actors } of this.doc('story').item.scenes) for (const a of actors) if (a.build !== undefined) keep(a.build);
+    const { show } = this.player;
+    if (show?.kind === 'build' && show.id !== null) keep(show.id);
+    if (show?.kind === 'story') for (const { actors } of this.item('story', show.id)?.scenes ?? []) for (const a of actors) if (a.build !== undefined) keep(a.build);
+    for (const [id, { def }] of build) {
+      if (pieces <= KEPT_PIECES) break;
+      if (needed.has(id) || open.has(id)) continue;
+      build.delete(id);
+      pieces -= def.pieces.length;
+    }
+  }
+
+  /** How many bricks an item (or one scene of a story) has, if not everything in it is here yet; otherwise 0. */
+  async missingBricks(kind: DocKind, id: string | null, scene: number): Promise<number> {
+    if (kind === 'brick') return 0;
+    const infos = this.infosById();
+    const complete = (build: string, seen = new Set<string>()): boolean => {
+      if (seen.has(build)) return true;
+      seen.add(build);
+      const info = infos.get(build);
+      return !info || (this.item('build', build) !== undefined && info.children.every((c) => complete(c, seen)));
+    };
+    if (kind === 'build') return id === null || complete(id) ? 0 : (infos.get(id)?.pieces ?? 0);
+    if (id !== null && !this.item('story', id)) await this.fetch('story', id);
+    const actors = this.item('story', id)?.scenes[scene]?.actors ?? [];
+    const seen = new Set<string>();
+    if (actors.every((a) => a.build === undefined || complete(a.build, seen))) return 0;
+    return actors.reduce((sum, a) => sum + (a.build === undefined ? 1 : (infos.get(a.build)?.pieces ?? 1)), 0);
+  }
+
+  private infosFor: readonly BuildInfo[] | null = null;
+  private infoMap = new Map<string, BuildInfo>();
+  private infosById(): ReadonlyMap<string, BuildInfo> {
+    if (this.infosFor !== this.builds) {
+      this.infosFor = this.builds;
+      this.infoMap = new Map(this.builds.map((b) => [b.id, b]));
+    }
+    return this.infoMap;
   }
 
   private async loadBuilds(ids: Iterable<string>, seen: Set<string>): Promise<void> {
@@ -411,10 +482,10 @@ export class Client {
     const running = this.fetching.get(key);
     if (running) return running;
     const infos: readonly { id: string; revision: number }[] = kind === 'build' ? this.builds : this.stories;
-    const info = infos.find((i) => i.id === id);
+    const info = kind === 'build' ? this.infosById().get(id) : infos.find((i) => i.id === id);
     if (!info || !this.transport) return Promise.resolve();
     const { revision } = info;
-    const done = this.cmd(GETS[kind], { id })
+    const done = this.get(GETS[kind], { id })
       .then(({ data }) => {
         const def = (data as Record<string, unknown>)[kind];
         (this.fetched[kind] as Map<string, { def: unknown; revision: number }>).set(id, { def, revision });
@@ -426,8 +497,9 @@ export class Client {
         if (this.fetching.get(key) !== done) return;
         this.fetching.delete(key);
         // It may have been saved again while it was on its way.
-        this.refresh();
-        this.emit('library');
+        if (infos !== (kind === 'build' ? this.builds : this.stories)) this.refresh();
+        // Once for all that were on their way: everything that is shown is worked out again.
+        if (!this.fetching.size) this.emit('library');
       });
     this.fetching.set(key, done);
     return done;

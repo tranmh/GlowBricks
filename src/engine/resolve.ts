@@ -7,9 +7,13 @@ import type { BrickDef, BuildDef, Color, Effect, Piece, StoryDef, Turn, Vec3 } f
 export interface Library {
   brick(id: string): BrickDef | undefined;
   build(id: string): BuildDef | undefined;
+  /** Where builds are not all in memory: the same as headOf(build(id)), without reading the build. */
+  head?(id: string): BuildHead | undefined;
 }
 /** A library that can also list what it holds, to find out what uses an item. */
 export interface Catalog extends Library {
+  /** Like head(), for all of builds(), in the same order. */
+  heads?(): Iterable<BuildHead>;
   builds(): Iterable<BuildDef>;
   stories(): Iterable<StoryDef>;
 }
@@ -43,6 +47,157 @@ export const MISSING_BRICK: BrickDef = {
 /** The brick to draw for an id, in particular for FlatPiece.brickId. */
 export const brickOf = (lib: Library, id: string): BrickDef => lib.brick(id) ?? MISSING_BRICK;
 
+// ---------------------------------------------------------------------------------------------
+// Heads: what a build is made of, without its pieces
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * What must be known of a build to measure and count it and all that contain it. Much smaller than the build, so that
+ * a library with millions of pieces can be searched. Plain JSON, because the server keeps it in a file.
+ */
+export interface BuildHead {
+  id: string;
+  name: string;
+  description?: string;
+  /** For each kind of brick, and whether it is turned by an odd number of quarters: how many, lowest and highest position. */
+  bricks: { id: string; odd: 0 | 1; n: number; min: Vec3; max: Vec3 }[];
+  /** The pieces that are builds. */
+  builds: { id: string; pos: Vec3; rot: Turn }[];
+}
+
+const heads = new WeakMap<BuildDef, BuildHead>();
+
+export function headOf(build: BuildDef): BuildHead {
+  let head = heads.get(build);
+  if (!head) heads.set(build, (head = makeHead(build)));
+  return head;
+}
+
+function makeHead({ id, name, description, pieces }: BuildDef): BuildHead {
+  const head: BuildHead = { id, name, ...(description ? { description } : {}), bricks: [], builds: [] };
+  const known = [new Map<string, BuildHead['bricks'][number]>(), new Map<string, BuildHead['bricks'][number]>()];
+  for (const { brick = '', build, pos, rot = 0 } of pieces) {
+    if (build !== undefined) {
+      head.builds.push({ id: build, pos: [pos[0], pos[1], pos[2]], rot });
+      continue;
+    }
+    const odd = (rot % 2) as 0 | 1;
+    const same = known[odd].get(brick);
+    if (!same) {
+      const made = { id: brick, odd, n: 1, min: [pos[0], pos[1], pos[2]] as Vec3, max: [pos[0], pos[1], pos[2]] as Vec3 };
+      known[odd].set(brick, made);
+      head.bricks.push(made);
+      continue;
+    }
+    same.n++;
+    for (let a = 0; a < 3; a++) {
+      if (pos[a] < same.min[a]) same.min[a] = pos[a];
+      if (pos[a] > same.max[a]) same.max[a] = pos[a];
+    }
+  }
+  return head;
+}
+
+/** The head of a build in a library, or undefined if there is no such build. */
+export function findHead(lib: Library, id: string): BuildHead | undefined {
+  if (lib.head) return lib.head(id);
+  const build = lib.build(id);
+  return build && headOf(build);
+}
+
+const allHeads = (lib: Catalog): Iterable<BuildHead> => lib.heads?.() ?? [...lib.builds()].map(headOf);
+
+export interface Measures {
+  origin: Vec3;
+  size: Vec3;
+  /** Bricks after child builds are resolved, without a limit. */
+  count: number;
+  /** Builds on the longest chain, this one included. */
+  depth: number;
+  /** It leads back to a build around it, which only a damaged library has. What is inside then depends on where one begins. */
+  cyclic: boolean;
+}
+
+/** Measures builds of a library that does not change in the meantime. What they have in common is worked out once. */
+export function measurer(lib: Library): (head: BuildHead) => Measures {
+  const done = new Map<string, Measures>();
+
+  function measure(head: BuildHead, own: Map<string, Measures>, open: Set<string>): Measures {
+    const min: Vec3 = [Infinity, Infinity, Infinity];
+    const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+    const out: Measures = { origin: [0, 0, 0], size: [0, 0, 0], count: 0, depth: 1, cyclic: false };
+    const cover = (low: Vec3, high: Vec3, size: Vec3, odd: number) => {
+      for (let a = 0; a < 3; a++) {
+        min[a] = Math.min(min[a], low[a]);
+        max[a] = Math.max(max[a], high[a] + size[a < 2 && odd ? 1 - a : a]);
+      }
+    };
+    for (const { id, odd, n, min: low, max: high } of head.bricks) {
+      cover(low, high, brickOf(lib, id).size, odd);
+      out.count += n;
+    }
+    for (const { id, pos, rot } of head.builds) {
+      let child = own.get(id) ?? done.get(id);
+      if (!child) {
+        const inner = open.has(id) ? undefined : findHead(lib, id);
+        if (!inner) {
+          if (open.has(id)) out.cyclic = true;
+          cover(pos, pos, MISSING_BRICK.size, rot % 2);
+          out.count++;
+          continue;
+        }
+        open.add(id);
+        child = measure(inner, own, open);
+        open.delete(id);
+        (child.cyclic ? own : done).set(id, child);
+      }
+      out.cyclic ||= child.cyclic;
+      cover(pos, pos, child.size, rot % 2);
+      out.count += child.count;
+      out.depth = Math.max(out.depth, child.depth + 1);
+    }
+    if (min[0] < Infinity) {
+      out.origin = min;
+      out.size = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
+    }
+    return out;
+  }
+  return (head) => measure(head, new Map(), new Set([head.id]));
+}
+
+/** What the bricks and builds inside some items were, to notice later whether one of them has been replaced. */
+export interface Parts {
+  bricks: Map<string, BrickDef | undefined>;
+  builds: Map<string, BuildDef | undefined>;
+}
+export function partsOf(items: Iterable<{ brick?: string; build?: string }>, lib: Library): Parts {
+  const bricks: Parts['bricks'] = new Map();
+  const builds: Parts['builds'] = new Map();
+  const visit = (id: string) => {
+    if (builds.has(id)) return;
+    const def = lib.build(id);
+    builds.set(id, def);
+    if (!def) return;
+    const head = headOf(def);
+    for (const { id: brick } of head.bricks) if (!bricks.has(brick)) bricks.set(brick, lib.brick(brick));
+    for (const { id: child } of head.builds) visit(child);
+  };
+  for (const { brick, build } of items) {
+    if (build !== undefined) visit(build);
+    else if (brick !== undefined) bricks.set(brick, lib.brick(brick));
+  }
+  return { bricks, builds };
+}
+export function areCurrent({ bricks, builds }: Parts, lib: Library): boolean {
+  for (const [id, def] of bricks) if (lib.brick(id) !== def) return false;
+  for (const [id, def] of builds) if (lib.build(id) !== def) return false;
+  return true;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bricks one by one
+// ---------------------------------------------------------------------------------------------
+
 /** One brick of a build after all child builds have been replaced by their pieces. */
 export interface FlatPiece {
   /** Piece ids, root first: 'p3/p7'. */
@@ -66,8 +221,6 @@ interface Expanded {
   /** Lowest corner and extent. */
   origin: Vec3;
   size: Vec3;
-  /** Builds on the longest chain from here down. */
-  depth: number;
   missing: string[];
   cycles: string[];
   tooMany: boolean;
@@ -81,7 +234,7 @@ interface Expansion {
 }
 
 function expand(build: BuildDef, run: Expansion): Expanded {
-  const out: Expanded = { pieces: [], origin: [0, 0, 0], size: [0, 0, 0], depth: 1, missing: [], cycles: [], tooMany: false };
+  const out: Expanded = { pieces: [], origin: [0, 0, 0], size: [0, 0, 0], missing: [], cycles: [], tooMany: false };
   const min: Vec3 = [Infinity, Infinity, Infinity];
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];
   const cover = (pos: Vec3, size: Vec3) => {
@@ -137,7 +290,6 @@ function expand(build: BuildDef, run: Expansion): Expanded {
     const rot = piece.rot ?? 0;
     const { origin, size } = child;
     cover(piece.pos, turnSize(size, rot));
-    out.depth = Math.max(out.depth, child.depth + 1);
     out.tooMany ||= child.tooMany;
     for (const inner of child.pieces) {
       if (out.tooMany) break;
@@ -169,14 +321,30 @@ function expandRoot(build: BuildDef, lib: Library): Expanded {
 
 /** Lowest corner and extent of a build in its own coordinates. */
 export function buildBox(build: BuildDef, lib: Library): { origin: Vec3; size: Vec3 } {
-  const { origin, size } = expandRoot(build, lib);
+  const { origin, size } = measurer(lib)(headOf(build));
   return { origin, size };
 }
 
 /** Number of bricks after child builds are resolved. Stops counting above LIMITS.resolvedPieces. */
 export function countPieces(build: BuildDef, lib: Library): number {
-  const { pieces, tooMany } = expandRoot(build, lib);
-  return pieces.length + (tooMany ? 1 : 0);
+  return Math.min(measurer(lib)(headOf(build)).count, LIMITS.resolvedPieces + 1);
+}
+
+/** For each brick of resolveBuild().pieces the number of the own piece that it belongs to. */
+export function ownPieces(build: BuildDef, lib: Library): Uint16Array {
+  const measure = measurer(lib);
+  if (measure(headOf(build)).cyclic) {
+    const places = new Map(build.pieces.map((p, i) => [p.id, i]));
+    return Uint16Array.from(resolveBuild(build, lib).pieces, ({ path }) => places.get(path.split('/', 1)[0])!);
+  }
+  const counts = build.pieces.map(({ build: id }) => {
+    const head = id === undefined || id === build.id ? undefined : findHead(lib, id);
+    return head ? measure(head).count : 1;
+  });
+  const out = new Uint16Array(Math.min(LIMITS.resolvedPieces, counts.reduce((a, b) => a + b, 0)));
+  let at = 0;
+  counts.forEach((n, i) => out.fill(i, at, (at += n)));
+  return out;
 }
 
 /** Everything there is to know about how a build fits together. */
@@ -198,34 +366,55 @@ export interface BuildAnalysis {
   broken: string[];
 }
 
+/** The first use of a value works it out. */
+function once<T>(make: () => T): () => T {
+  let made: { value: T } | undefined;
+  return () => (made ??= { value: make() }).value;
+}
+
+/** Each part of the answer is worked out when it is asked for: of a large build often only the size is needed. */
 export function analyseBuild(build: BuildDef, lib: Library): BuildAnalysis {
-  const { pieces: local, origin, size, depth, missing, cycles, tooMany } = expandRoot(build, lib);
-  const grid = new Grid();
-  const overlaps: Overlap[] = [];
-  for (const { path, brickId, pos, rot } of local) {
-    const item: Placed = { path, brick: compileBrick(brickOf(lib, brickId)), pos, rot };
-    overlaps.push(...grid.add(item));
-  }
-  const covered = grid.coveredStuds();
-
-  const limits: string[] = [];
-  if (tooMany) limits.push(`More than ${LIMITS.resolvedPieces} bricks, those of the builds inside included`);
-  if (depth > LIMITS.nestingDepth) limits.push(`Builds inside builds ${depth} levels deep: at most ${LIMITS.nestingDepth} are possible`);
-  if (size.some((s, a) => s > LIMITS.buildExtent[a])) {
-    limits.push(`The size ${size.join(' x ')} is more than ${LIMITS.buildExtent.join(' x ')} (cells, cells, layers)`);
-  }
-  if (origin[2] < 0) limits.push('Some of it is below the ground (z must be 0 or more)');
-
+  const measures = once(() => measurer(lib)(headOf(build)));
+  const expanded = once(() => expandRoot(build, lib));
+  const fitted = once(() => {
+    const grid = new Grid();
+    const overlaps: Overlap[] = [];
+    for (const { path, brickId, pos, rot } of expanded().pieces) {
+      const item: Placed = { path, brick: compileBrick(brickOf(lib, brickId)), pos, rot };
+      for (const overlap of grid.add(item)) overlaps.push(overlap);
+    }
+    return { grid, overlaps };
+  });
+  const pieces = once(() => {
+    const covered = fitted().grid.coveredStuds();
+    return expanded().pieces.map((p): FlatPiece => ({ ...p, effect: p.effect ?? 'steady', studsHidden: covered.has(p.path) }));
+  });
+  const loose = once(() => fitted().grid.loose());
+  const limits = once(() => {
+    const { count, depth, origin, size } = measures();
+    const out: string[] = [];
+    if (count > LIMITS.resolvedPieces) out.push(`More than ${LIMITS.resolvedPieces} bricks, those of the builds inside included`);
+    if (depth > LIMITS.nestingDepth) out.push(`Builds inside builds ${depth} levels deep: at most ${LIMITS.nestingDepth} are possible`);
+    if (size.some((s, a) => s > LIMITS.buildExtent[a])) {
+      out.push(`The size ${size.join(' x ')} is more than ${LIMITS.buildExtent.join(' x ')} (cells, cells, layers)`);
+    }
+    if (origin[2] < 0) out.push('Some of it is below the ground (z must be 0 or more)');
+    return out;
+  });
+  const broken = once(() => {
+    const { missing, cycles } = expanded();
+    return [...missing.map((m) => `${m} does not exist`), ...cycles.map((c) => `A build cannot contain itself: ${c}`)];
+  });
   return {
-    pieces: local.map((p) => ({ ...p, effect: p.effect ?? 'steady', studsHidden: covered.has(p.path) })),
-    origin,
-    size,
-    grid,
-    depth,
-    overlaps,
-    loose: grid.loose(),
-    limits,
-    broken: [...missing.map((m) => `${m} does not exist`), ...cycles.map((c) => `A build cannot contain itself: ${c}`)],
+    get pieces() { return pieces(); },
+    get origin() { return measures().origin; },
+    get size() { return measures().size; },
+    get grid() { return fitted().grid; },
+    get depth() { return measures().depth; },
+    get overlaps() { return fitted().overlaps; },
+    get loose() { return loose(); },
+    get limits() { return limits(); },
+    get broken() { return broken(); },
   };
 }
 
@@ -261,17 +450,17 @@ export function resolveBuild(build: BuildDef, lib: Library): ResolvedBuild {
 // Who uses what
 // ---------------------------------------------------------------------------------------------
 
-export const childBuilds = (build: BuildDef): Set<string> =>
-  new Set(build.pieces.flatMap((p) => (p.build === undefined ? [] : [p.build])));
+export const childBuilds = (build: BuildDef): Set<string> => childrenOf(headOf(build));
+export const childrenOf = (head: BuildHead): Set<string> => new Set(head.builds.map((b) => b.id));
 
 /** All builds inside a build, at any depth. Contains `id` itself only if there is a cycle. */
 export function dependencies(id: string, lib: Library): Set<string> {
   const found = new Set<string>();
   const queue = [id];
   for (let next = queue.pop(); next !== undefined; next = queue.pop()) {
-    const build = lib.build(next);
-    if (!build) continue;
-    for (const child of childBuilds(build)) {
+    const head = findHead(lib, next);
+    if (!head) continue;
+    for (const child of childrenOf(head)) {
       if (found.has(child)) continue;
       found.add(child);
       queue.push(child);
@@ -288,7 +477,7 @@ export const wouldCycle = (child: string, into: string, lib: Library): boolean =
 export function usersOf(kind: 'brick' | 'build', id: string, lib: Catalog): { builds: string[]; stories: string[] } {
   const uses = (item: { brick?: string; build?: string }) => item[kind] === id;
   return {
-    builds: [...lib.builds()].filter((b) => b.pieces.some(uses)).map((b) => b.id),
+    builds: [...allHeads(lib)].filter((b) => (kind === 'brick' ? b.bricks : b.builds).some((p) => p.id === id)).map((b) => b.id),
     stories: [...lib.stories()].filter((s) => s.scenes.some((scene) => scene.actors.some(uses))).map((s) => s.id),
   };
 }
@@ -395,6 +584,7 @@ export function planSave(
   const next: Library = {
     brick: (id) => (id === brick?.id ? brick : lib.brick(id)),
     build: (id) => saved.get(id) ?? lib.build(id),
+    head: (id) => (saved.has(id) ? headOf(saved.get(id)!) : findHead(lib, id)),
   };
 
   if (build) {
@@ -425,20 +615,21 @@ export function planSave(
   }
 
   // Every build that contains the item, children before parents, so that their new boxes are known.
-  const all = new Map([...lib.builds()].map((b) => [b.id, b]));
+  const all = new Map([...allHeads(lib)].map((b) => [b.id, b]));
   const affected = new Map<string, boolean>(build ? [[build.id, true]] : []);
-  const visit = (parent: BuildDef): boolean => {
-    const known = affected.get(parent.id);
+  const visit = (head: BuildHead): boolean => {
+    const known = affected.get(head.id);
     if (known !== undefined) return known;
-    affected.set(parent.id, false);
-    let hit = brick !== undefined && parent.pieces.some((p) => p.brick === brick.id);
-    for (const id of childBuilds(parent)) {
+    affected.set(head.id, false);
+    let hit = brick !== undefined && head.bricks.some((b) => b.id === brick.id);
+    for (const id of childrenOf(head)) {
       const child = all.get(id);
       // The item itself counts also if it was not saved before and the parent has only waited for it.
       if (affected.get(id) || (child && visit(child))) hit = true;
     }
-    affected.set(parent.id, hit);
+    affected.set(head.id, hit);
     if (hit) {
+      const parent = lib.build(head.id)!;
       const corrected = keepInPlace(parent, plan.changes);
       const moved = replace(parent, corrected);
       if (moved !== parent) plan.parents.push(moved);
@@ -460,7 +651,7 @@ export function planSave(
     if (loose.length) plan.warnings.push(`${label} now has ${describeLoose(loose)}`);
   }
 
-  for (const parent of all.values()) visit(parent);
+  for (const head of all.values()) visit(head);
   plan.open = open.map(({ build: copy, frame }) => {
     const corrected = keepInPlace(copy, plan.changes);
     const moved = moveFrame(copy.id, frame, plan.changes);

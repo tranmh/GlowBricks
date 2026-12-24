@@ -3,6 +3,8 @@ import {
   BACKDROPS,
   checkBuild,
   EFFECTS,
+  isColor,
+  isId,
   LIMITS,
   PART_KINDS,
   validateBrick,
@@ -361,6 +363,52 @@ export const itemSchemas = (draft: boolean): { readonly [K in keyof DocTypes]: S
   story: checked(story, (def) => validateStory(def, ANYTHING, draft)),
 });
 
+const PIECE_KEYS = new Set(Object.keys(piece));
+const BUILD_KEYS = new Set(Object.keys(build));
+const STEP_KEYS = new Set(Object.keys(step));
+const known = (item: object, keys: ReadonlySet<string>): boolean => Object.keys(item).every((key) => keys.has(key));
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isShort = (v: unknown, max: number): boolean => v === undefined || (typeof v === 'string' && v.length <= max);
+
+/**
+ * Whether a build is certainly valid by itemSchemas(false).build, which is far slower: reading a large library is
+ * mostly this. False only means that the schema has to decide, and to say what is wrong.
+ */
+export function isPlainBuild(value: unknown): value is BuildDef {
+  if (!isRecord(value) || !known(value, BUILD_KEYS)) return false;
+  const { id, name, description, pieces, steps } = value;
+  if (!isId(id) || typeof name !== 'string' || !name.trim() || !isShort(name, LIMITS.nameLength) || !isShort(description, LIMITS.textLength)) return false;
+  if (!Array.isArray(pieces) || !pieces.length || pieces.length > LIMITS.piecesPerBuild) return false;
+  const ids = new Set<unknown>();
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const p of pieces as unknown[]) {
+    if (!isRecord(p) || !known(p, PIECE_KEYS) || !isId(p.id)) return false;
+    ids.add(p.id);
+    if (p.build === undefined ? typeof p.brick !== 'string' : typeof p.build !== 'string' || p.brick !== undefined || p.color !== undefined || p.accent !== undefined) return false;
+    const { pos, rot, glow } = p;
+    if (!Array.isArray(pos) || pos.length !== 3 || pos[2] < 0) return false;
+    for (let a = 0; a < 3; a++) {
+      if (!Number.isInteger(pos[a]) || Math.abs(pos[a]) > LIMITS.coordinate) return false;
+      min[a] = Math.min(min[a], pos[a]);
+      max[a] = Math.max(max[a], pos[a] + 1);
+    }
+    if (rot !== undefined && rot !== 0 && rot !== 1 && rot !== 2 && rot !== 3) return false;
+    if (glow !== undefined && !(typeof glow === 'number' && glow >= 0 && glow <= 1)) return false;
+    if (p.effect !== undefined && !(EFFECTS as readonly unknown[]).includes(p.effect)) return false;
+    for (const color of [p.color, p.accent, p.glowColor]) if (color !== undefined && !(typeof color === 'string' && isColor(color))) return false;
+  }
+  if (ids.size !== pieces.length || max.some((v, a) => v - min[a] > LIMITS.buildExtent[a])) return false;
+  if (steps === undefined) return true;
+  if (!Array.isArray(steps)) return false;
+  for (const s of steps as unknown[]) {
+    if (!isRecord(s) || !known(s, STEP_KEYS) || !isShort(s.title, LIMITS.nameLength) || !isShort(s.note, LIMITS.textLength)) return false;
+    // Each piece once: what is left in the end is in no step.
+    if (!Array.isArray(s.pieces) || !s.pieces.length || !s.pieces.every((id) => ids.delete(id))) return false;
+  }
+  return ids.size === 0;
+}
+
 const copySchema = <T>(doc: Schema<T>) =>
   z.object({ doc, revision: z.number().int().min(1), lastId: z.number().int().min(0), dirty: z.boolean(), frame: vec3.optional() });
 const drafts = itemSchemas(true);
@@ -379,7 +427,7 @@ export const workbenchSchemas = {
 
 /** The arguments of a command are checked when it is run, so that the answer can carry its id. */
 export const clientMessageSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('cmd'), id: z.number(), name: z.string(), args: z.unknown().optional() }),
+  z.object({ type: z.literal('cmd'), id: z.number(), name: z.string(), args: z.unknown().optional(), brief: z.boolean().optional() }),
   z.object({ type: z.literal('narration'), key: z.string().max(100), speaking: z.boolean() }),
   z.object({ type: z.literal('hello'), visible: z.boolean() }),
 ]);

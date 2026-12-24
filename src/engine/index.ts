@@ -2,6 +2,7 @@ export * from './api-doc.js';
 export * from './brick.js';
 export * from './builder.js';
 export * from './color.js';
+export * from './compact.js';
 export * from './grid.js';
 export * from './limits.js';
 export * from './ops-brick.js';

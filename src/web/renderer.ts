@@ -78,6 +78,8 @@ export class World {
   private readonly spill = new THREE.PointLight(0xffffff, 0, 0, 1.6);
   private surroundings: Surroundings = 'studio';
   private light = 0.8;
+  /** When the light on the ground may be worked out again: not more than a small part of the time goes into it. */
+  private floorDue = 0;
   private readonly area = { x: -16, z: -16, size: 32 };
 
   constructor() {
@@ -125,12 +127,16 @@ export class World {
   }
 
   /** Before each picture. */
-  prepare(): void {
+  prepare(height: number): void {
     this.pieces.flush();
     this.ghost.flush();
-    if (this.pieces.lightChanged) {
+    this.pieces.chooseDetail(this.camera, height);
+    // While something large moves, its light may lag behind. In a picture (which has a fixed time) it must not.
+    const now = performance.now();
+    if (this.pieces.lightChanged && (this.time !== undefined || now >= this.floorDue)) {
       this.pieces.lightChanged = false;
       this.updateFloor();
+      this.floorDue = now + 8 * (performance.now() - now);
     }
     this.camera.updateMatrixWorld();
     // From the camera, a bit from the right.
@@ -255,7 +261,7 @@ class Pipeline {
   }
 
   draw(world: World, height: number): void {
-    world.prepare();
+    world.prepare(height);
     this.pass.scene = world.scene;
     this.pass.camera = world.camera;
     // The blur is as wide as a number of pixels, so that small pictures get less of it.

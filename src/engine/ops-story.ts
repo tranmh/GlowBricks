@@ -1,7 +1,7 @@
 import { toHex } from './color.js';
 import { LIMITS } from './limits.js';
 import { defined, given, idProblem, newProblems, OpError, setVerb, Tally, withFields, type Applied } from './ops-common.js';
-import { countPieces, type Library } from './resolve.js';
+import { findHead, measurer, type Library } from './resolve.js';
 import { newScene, sceneEnd } from './story.js';
 import type { Actor, BuildDef, Scene, StoryDef, StoryOp } from './types.js';
 import { nameProblems, normalizeActor, validateStory } from './validate.js';
@@ -25,13 +25,14 @@ export function applyStoryOps(def: StoryDef, ops: readonly StoryOp[], lib: Libra
   let item = def;
 
   // Counting the bricks of a build takes a while, so that it is done once for each.
-  const light: Library = { brick: (id) => lib.brick(id), build: (id) => lib.build(id) && EMPTY };
+  const light: Library = { brick: (id) => lib.brick(id), build: (id) => findHead(lib, id) && EMPTY };
+  const measure = measurer(lib);
   const counts = new Map<string, number>();
   const bricksIn = ({ build }: Actor): number => {
-    const child = build === undefined ? undefined : lib.build(build);
+    const child = build === undefined ? undefined : findHead(lib, build);
     if (!child) return 1;
     let n = counts.get(child.id);
-    if (n === undefined) counts.set(child.id, (n = countPieces(child, lib)));
+    if (n === undefined) counts.set(child.id, (n = measure(child).count));
     return n;
   };
   const checkScene = (scene: Scene): string[] => {

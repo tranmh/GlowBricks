@@ -119,7 +119,8 @@ export function playbackSteps(build: BuildDef, lib: Library): StepFrame[] {
 
       const newPieces = bricks(step.pieces.map((id) => prefix + id));
       if (!newPieces.length) return;
-      shown.push(...newPieces);
+      for (const path of newPieces) shown.push(path);
+      const count = shown.length;
       const title = main ? (step.title ?? `Step ${i + 1}`) : `First build: ${def.name}${step.title ? ` - ${step.title}` : ''}`;
       frames.push({
         path: ids,
@@ -127,7 +128,8 @@ export function playbackSteps(build: BuildDef, lib: Library): StepFrame[] {
         title,
         ...(step.note === undefined ? {} : { note: step.note }),
         newPieces,
-        shown: [...shown],
+        // Cut out when it is asked for: a list for each step would add up to millions for a large build.
+        get shown() { return shown.slice(0, count); },
       });
     });
   };

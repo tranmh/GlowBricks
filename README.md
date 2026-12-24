@@ -330,6 +330,7 @@ The same goes for your own bricks in builds, and for bricks and builds in storie
 
 Everything you save is a JSON file in the data folder: `data/bricks/`, `data/builds/` and `data/stories/`.
 `data/workbench.json` holds the three working copies. To back everything up, copy the folder.
+With 200 builds or more there is also `data/builds-index.json`, which makes the start faster. It can be deleted at any time.
 
 **Exchange**: *Keep as a file* and *Open a file* are behind the three dots in the Build and Brick tabs; in the Story tab
 they are called *Save to a file* and *Open a file*. The file contains only references to your own bricks and builds in

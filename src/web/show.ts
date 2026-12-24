@@ -2,10 +2,14 @@
 import * as THREE from 'three';
 import {
   analyseBuild,
+  areCurrent,
   brickOf,
   cameraEye,
+  compactBuild,
   compileBrick,
+  countPieces,
   Grid,
+  partsOf,
   playbackSteps,
   sceneAt,
   toScene,
@@ -15,9 +19,11 @@ import {
   type BuildAnalysis,
   type BuildDef,
   type CameraPose,
+  type CompactBuild,
   type FlatPiece,
   type Library,
   type Look,
+  type Parts,
   type Scene,
   type SceneFrame,
   type ShotAngle,
@@ -72,10 +78,30 @@ export function boxOf(pieces: readonly FlatPiece[], lib: Library): Box | null {
   return box;
 }
 
+/** From this many bricks on, a build is drawn as a whole: see bulk.ts. An actor is never edited brick by brick. */
+const LARGE_MODEL = 3000;
+const LARGE_ACTOR = 400;
+/** For so many milliseconds in each frame, the large actors of a new scene are made. */
+const LOAD_MS = 24;
+
+const compacts = new WeakMap<BuildDef, { lib: Library; build: CompactBuild }>();
+/** Shared by the stage and the studio, and made again when something inside the build has been replaced. */
+function compactOf(def: BuildDef, lib: Library): CompactBuild {
+  const known = compacts.get(def);
+  if (known?.lib === lib && areCurrent(known.build.parts, lib)) return known.build;
+  const build = compactBuild(def, lib);
+  compacts.set(def, { lib, build });
+  return build;
+}
+
 export class Show {
-  /** The bricks of the model, for picking. */
-  grid = new Grid();
-  pieces: readonly FlatPiece[] = [];
+  /** Makes everything at once instead of a part in each frame: for pictures. */
+  eager = false;
+  private modelGrid: () => Grid = () => new Grid();
+  private modelPieces: () => readonly FlatPiece[] = () => [];
+  private hasModel = false;
+  /** Large actors of the scene that are not there yet. */
+  private waiting: Actor[] = [];
   /** What the camera should see. */
   box: Box = { min: [-4, -4, 0], max: [4, 4, 8] };
   /** Of the build, where one is shown. */
@@ -84,8 +110,9 @@ export class Show {
   frame: SceneFrame | null = null;
   /** New pieces that are still in the air. */
   private flight: { plan: Flight; since: number; lift: Float32Array } | null = null;
-  /** Resolved child builds. Emptied when the library changes. */
-  private resolved = new WeakMap<BuildDef, BuildAnalysis>();
+  /** Resolved builds, with what they were made from. `checked`: the version of the library for which that is still right. */
+  private readonly resolved = new WeakMap<BuildDef, { analysis: BuildAnalysis; parts: Parts; checked: number }>();
+  private version = 0;
   private areaOf: Scene | null = null;
   private readonly matrix = new THREE.Matrix4();
 
@@ -94,26 +121,55 @@ export class Show {
     private readonly lib: Library,
   ) {}
 
+  /** The bricks of the model, for picking. Worked out when somebody asks for them. */
+  get grid(): Grid {
+    return this.modelGrid();
+  }
+
+  get pieces(): readonly FlatPiece[] {
+    return this.modelPieces();
+  }
+
   libraryChanged(): void {
-    this.resolved = new WeakMap();
+    this.version++;
     this.areaOf = null;
   }
 
   analyse(build: BuildDef): BuildAnalysis {
-    let found = this.resolved.get(build);
-    if (!found) this.resolved.set(build, (found = analyseBuild(build, this.lib)));
-    return found;
+    const known = this.resolved.get(build);
+    if (known && (known.checked === this.version || areCurrent(known.parts, this.lib))) {
+      known.checked = this.version;
+      return known.analysis;
+    }
+    const analysis = analyseBuild(build, this.lib);
+    this.resolved.set(build, { analysis, parts: partsOf(build.pieces, this.lib), checked: this.version });
+    return analysis;
+  }
+
+  private setModel(pieces: () => readonly FlatPiece[], grid: () => Grid): void {
+    this.modelPieces = pieces;
+    this.modelGrid = grid;
+    this.hasModel = true;
+  }
+
+  private dropModel(): void {
+    this.modelPieces = () => [];
+    const grid = new Grid();
+    this.modelGrid = () => grid;
+    this.hasModel = false;
   }
 
   clear(): void {
     this.world.pieces.clear();
-    this.grid = new Grid();
-    this.pieces = [];
+    this.dropModel();
+    this.waiting = [];
     this.analysis = this.frame = this.flight = this.areaOf = null;
   }
 
   private dropActors(): void {
-    for (const name of [...this.world.pieces.names()]) if (name.startsWith(ACTOR)) this.world.pieces.remove(name);
+    for (const name of this.world.pieces.names()) if (name.startsWith(ACTOR)) this.world.pieces.remove(name);
+    this.waiting = [];
+    this.world.pieces.tidy();
     this.frame = this.areaOf = null;
   }
 
@@ -121,10 +177,11 @@ export class Show {
     this.dropActors();
     this.flight = this.analysis = null;
     const lib: Library = { brick: (id) => (id === def.id ? def : this.lib.brick(id)), build: (id) => this.lib.build(id) };
-    this.pieces = [flatBrick(def, look)];
-    this.grid = new Grid([{ path: 'brick', brick: compileBrick(def), pos: [0, 0, 0], rot: 0 }]);
+    const pieces = [flatBrick(def, look)];
+    const grid = new Grid([{ path: 'brick', brick: compileBrick(def), pos: [0, 0, 0], rot: 0 }]);
+    this.setModel(() => pieces, () => grid);
     this.box = { min: [0, 0, 0], max: [...def.size] };
-    this.world.pieces.set(MODEL, this.pieces, lib);
+    this.world.pieces.set(MODEL, pieces, lib);
     this.world.pieces.style(MODEL, () => PLAIN);
     this.light(this.box);
   }
@@ -133,15 +190,21 @@ export class Show {
   build(build: BuildDef, only?: (piece: FlatPiece) => boolean): void {
     this.dropActors();
     this.flight = null;
-    this.analysis = this.analyse(build);
-    const { pieces, grid, origin, size } = this.analysis;
-    this.pieces = only ? pieces.filter(only) : pieces;
-    this.grid = grid;
-    this.box = pieces.length
+    const analysis = (this.analysis = this.analyse(build));
+    const { origin, size } = analysis;
+    this.box = build.pieces.length
       ? { min: [...origin], max: [origin[0] + size[0], origin[1] + size[1], origin[2] + size[2]] }
       : { min: [-4, -4, 0], max: [4, 4, 8] };
-    this.world.pieces.set(MODEL, this.pieces, this.lib, { allStuds: only !== undefined });
-    this.world.pieces.style(MODEL, () => PLAIN);
+    if (!only && countPieces(build, this.lib) >= LARGE_MODEL) {
+      this.setModel(() => analysis.pieces, () => analysis.grid);
+      this.world.pieces.setBulk(MODEL, compactOf(build, this.lib));
+      this.world.pieces.tidy();
+    } else {
+      const pieces = only ? analysis.pieces.filter(only) : analysis.pieces;
+      this.setModel(() => pieces, () => analysis.grid);
+      this.world.pieces.set(MODEL, pieces, this.lib, { allStuds: only !== undefined });
+      this.world.pieces.style(MODEL, () => PLAIN);
+    }
     this.light(this.box);
   }
 
@@ -153,8 +216,7 @@ export class Show {
     this.dropActors();
     this.analysis = this.analyse(build);
     const { pieces, grid } = this.analysis;
-    this.pieces = pieces;
-    this.grid = grid;
+    this.setModel(() => pieces, () => grid);
     const all = frame.shown.length === pieces.length;
     this.world.pieces.set(MODEL, pieces, this.lib, { allStuds: !all || now !== undefined || only !== undefined });
     const fresh = new Set(frame.newPieces);
@@ -187,15 +249,15 @@ export class Show {
   /** A scene at a moment. Cheap to call for each frame. */
   scene(scene: Scene, seconds: number): SceneFrame {
     const { pieces } = this.world;
-    if (this.pieces.length) {
+    if (this.hasModel) {
       pieces.remove(MODEL);
-      this.pieces = [];
-      this.grid = new Grid();
+      this.dropModel();
       this.analysis = this.flight = null;
     }
     const frame = sceneAt(scene, seconds, this.lib);
-    if (this.areaOf !== scene) this.prepareScene(scene);
+    if (this.areaOf !== scene) this.prepareScene(scene, frame);
     this.frame = frame;
+    this.load();
     for (const pose of frame.actors) {
       const name = ACTOR + pose.id;
       const { origin } = this.actor(pose);
@@ -206,6 +268,22 @@ export class Show {
     this.world.setSurroundings(scene.backdrop as Surroundings, scene.lights);
     this.world.clock = seconds;
     return frame;
+  }
+
+  /** Whether large actors are still missing. They come with the next calls of scene(). */
+  get loading(): boolean {
+    return this.waiting.length > 0;
+  }
+
+  private load(): void {
+    const end = performance.now() + LOAD_MS;
+    while (this.waiting.length && (this.eager || performance.now() < end)) {
+      const { id, build } = this.waiting.shift()!;
+      const def = this.lib.build(build!);
+      if (def) this.world.pieces.setBulk(ACTOR + id, compactOf(def, this.lib));
+      // Not before all are there: the next scene mostly shows the same builds.
+      if (!this.waiting.length) this.world.pieces.tidy();
+    }
   }
 
   /** The bricks of an actor, in the coordinates of its build. */
@@ -227,17 +305,20 @@ export class Show {
     return actorMatrix(pose, this.actor(pose).origin);
   }
 
-  private prepareScene(scene: Scene): void {
+  private prepareScene(scene: Scene, frame: SceneFrame): void {
     this.areaOf = scene;
     const names = new Set(scene.actors.map((a) => ACTOR + a.id));
-    for (const name of [...this.world.pieces.names()]) if (!names.has(name)) this.world.pieces.remove(name);
+    for (const name of this.world.pieces.names()) if (!names.has(name)) this.world.pieces.remove(name);
     const box: Box = { min: [Infinity, Infinity, 0], max: [-Infinity, -Infinity, 8] };
-    for (const actor of scene.actors) {
-      const { pieces, size } = this.actor(actor);
+    this.waiting = [];
+    scene.actors.forEach((actor, i) => {
+      const { size } = frame.actors[i];
       const moves = scene.actions.flatMap((a) => (a.actor === actor.id && a.do === 'move' ? [a.to] : []));
       const scales = scene.actions.flatMap((a) => (a.actor === actor.id && a.do === 'scale' ? [a.to] : []));
       const builds = scene.actions.some((a) => a.actor === actor.id && a.do === 'build');
-      this.world.pieces.set(ACTOR + actor.id, pieces, this.lib, { allStuds: builds });
+      const def = actor.build === undefined ? undefined : this.lib.build(actor.build);
+      if (def && countPieces(def, this.lib) >= LARGE_ACTOR) this.waiting.push(actor);
+      else this.world.pieces.set(ACTOR + actor.id, this.actor(actor).pieces, this.lib, { allStuds: builds });
       const reach = (Math.hypot(size[0], size[1]) / 2) * Math.max(actor.scale ?? 1, ...scales);
       for (const at of [actor.at, ...moves]) {
         for (const a of [0, 1]) {
@@ -246,7 +327,7 @@ export class Show {
         }
         box.max[2] = Math.max(box.max[2], at[2] + size[2] * (actor.scale ?? 1));
       }
-    }
+    });
     this.box = box.min[0] < Infinity ? box : { min: [-6, -6, 0], max: [6, 6, 12] };
     this.light(this.box);
   }

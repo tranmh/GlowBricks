@@ -87,14 +87,26 @@ export class Grid {
     return this.numbers.has(path);
   }
 
+  /** The chunk that was used last: most neighbours are in the same one. */
+  private lastKey = -1;
+  private lastChunk: Int32Array | undefined;
+
   private read(x: number, y: number, z: number): number {
-    return this.chunks.get(chunkKey(x, y, z))?.[inChunk(x, y, z)] ?? 0;
+    const key = chunkKey(x, y, z);
+    if (key !== this.lastKey) {
+      this.lastKey = key;
+      this.lastChunk = this.chunks.get(key);
+    }
+    return this.lastChunk === undefined ? 0 : this.lastChunk[inChunk(x, y, z)];
   }
 
   private write(x: number, y: number, z: number, value: number): void {
     const key = chunkKey(x, y, z);
     let chunk = this.chunks.get(key);
-    if (!chunk) this.chunks.set(key, (chunk = new Int32Array(4096)));
+    if (!chunk) {
+      this.chunks.set(key, (chunk = new Int32Array(4096)));
+      this.lastKey = -1;
+    }
     chunk[inChunk(x, y, z)] = value;
   }
 
@@ -105,14 +117,16 @@ export class Grid {
 
   /** The bricks that `item` would overlap, each with one shared cell. */
   collisions(item: Placed, ignore?: ReadonlySet<string>): Overlap[] {
-    const found = new Map<string, Overlap>();
+    let found: Map<string, Overlap> | undefined;
     const [px, py, pz] = item.pos;
     for (const [x, y, z] of lists(turnBrick(item.brick, item.rot)).cells) {
-      const other = this.at(px + x, py + y, pz + z);
-      if (other === undefined || other === item.path || found.has(other) || ignore?.has(other)) continue;
-      found.set(other, { a: other, b: item.path, cell: [px + x, py + y, pz + z] });
+      const number = this.read(px + x, py + y, pz + z);
+      if (!number) continue;
+      const other = this.entries[number]!.path;
+      if (other === item.path || found?.has(other) || ignore?.has(other)) continue;
+      (found ??= new Map()).set(other, { a: other, b: item.path, cell: [px + x, py + y, pz + z] });
     }
-    return [...found.values()];
+    return found ? [...found.values()] : [];
   }
 
   /** Adds a brick and returns the bricks that it overlaps. */
@@ -166,13 +180,15 @@ export class Grid {
     return (this.box = box);
   }
 
-  /** The bricks whose studs hold the given one from below, and whether it stands on the ground. */
-  private below({ brick, pos }: Entry, visit: (path: string, socket: Vec3) => void): boolean {
+  /** The numbers of the bricks whose studs hold the given one from below, and whether it stands on the ground. */
+  private below({ brick, pos }: Entry, visit: (number: number, x: number, y: number, z: number) => void): boolean {
     let grounded = false;
-    for (const [sx, sy, sz] of brick.sockets) {
-      const [x, y, z] = [pos[0] + sx, pos[1] + sy, pos[2] + sz];
+    for (const socket of brick.sockets) {
+      const x = pos[0] + socket[0];
+      const y = pos[1] + socket[1];
+      const z = pos[2] + socket[2];
       if (z === 0) grounded = true;
-      else if (this.studAt(x, y, z - 1)) visit(this.at(x, y, z - 1)!, [x, y, z]);
+      else if (this.studAt(x, y, z - 1)) visit(this.read(x, y, z - 1), x, y, z);
     }
     return grounded;
   }
@@ -191,8 +207,9 @@ export class Grid {
     const grounded = new Set<string>();
     for (const path of this.numbers.keys()) links.set(path, new Set());
     this.numbers.forEach((n, path) => {
-      const onGround = this.below(this.entries[n]!, (other) => {
-        if (other === path) return;
+      const onGround = this.below(this.entries[n]!, (number) => {
+        if (number === n) return;
+        const other = this.entries[number]!.path;
         links.get(path)!.add(other);
         links.get(other)!.add(path);
       });
@@ -203,30 +220,37 @@ export class Grid {
 
   /** The bricks that no chain of connections holds to the ground, in the order in which they were added. */
   loose(): string[] {
-    const { links, grounded } = this.connections();
-    const queue = [...grounded];
-    const held = new Set(grounded);
-    for (let path = queue.pop(); path !== undefined; path = queue.pop()) {
-      for (const next of links.get(path)!) {
-        if (held.has(next)) continue;
-        held.add(next);
-        queue.push(next);
-      }
-    }
-    return [...this.numbers.keys()].filter((path) => !held.has(path));
+    // Everything that is connected gets the same root; 0 is the ground.
+    const roots = Int32Array.from(this.entries, (_, n) => n);
+    const root = (n: number): number => {
+      while (roots[n] !== n) n = roots[n] = roots[roots[n]];
+      return n;
+    };
+    const join = (a: number, b: number) => {
+      const [x, y] = [root(a), root(b)];
+      // The ground always stays a root.
+      if (x < y) roots[y] = x;
+      else roots[x] = y;
+    };
+    this.numbers.forEach((n) => {
+      if (this.below(this.entries[n]!, (other) => join(n, other))) join(n, 0);
+    });
+    const out: string[] = [];
+    this.numbers.forEach((n, path) => {
+      if (root(n) !== 0) out.push(path);
+    });
+    return out;
   }
 
   /** The bricks with studs of which each one is in a socket: nobody can see them. */
   coveredStuds(): Set<string> {
-    const left = new Map<string, number>();
-    this.numbers.forEach((n, path) => left.set(path, this.entries[n]!.brick.studs.length));
+    const left = Int32Array.from(this.entries, (entry) => entry?.brick.studs.length ?? 0);
     const covered = new Set<string>();
-    this.numbers.forEach((n, path) => {
-      this.below(this.entries[n]!, (other, socket) => {
+    this.numbers.forEach((n) => {
+      this.below(this.entries[n]!, (other, x, y, z) => {
         // Of overlapping bricks only one counts, or a stud would be covered twice.
-        if (other === path || this.at(...socket) !== path) return;
-        left.set(other, left.get(other)! - 1);
-        if (left.get(other) === 0) covered.add(other);
+        if (other === n || this.read(x, y, z) !== n) return;
+        if (--left[other] === 0) covered.add(this.entries[other]!.path);
       });
     });
     return covered;

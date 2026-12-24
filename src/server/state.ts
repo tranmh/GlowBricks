@@ -9,13 +9,15 @@ import {
   BUILTIN_BRICKS,
   checkBuild,
   childBuilds,
+  childrenOf,
   compileBrick,
-  countPieces,
   docDigest,
   given,
+  headOf,
   isBuiltin,
   keepInPlace,
   LIMITS,
+  measurer,
   moveFrame,
   normalizeBrick,
   normalizeBuild,
@@ -51,7 +53,7 @@ import {
 } from '../engine/index.js';
 import { RequestError } from './errors.js';
 import { Player, type Shelf } from './player.js';
-import { JsonStore, saveAll, toId, WorkbenchFile, type StoredCopy, type StoredWorkbench } from './store.js';
+import { BuildStore, JsonStore, saveAll, toId, WorkbenchFile, type StoredCopy, type StoredWorkbench } from './store.js';
 
 export { RequestError };
 
@@ -105,7 +107,7 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
   readonly player: Player;
   /** Everything that exists. The working copies are not part of it. */
   readonly lib: Catalog;
-  private readonly stores: { [K in DocKind]: JsonStore<K> };
+  private readonly stores: { brick: JsonStore<'brick'>; build: BuildStore; story: JsonStore<'story'> };
   private readonly file: WorkbenchFile;
   private readonly copies: { [K in DocKind]: Copy<K> };
   private readonly revisions: Record<DocKind, Map<string, number>>;
@@ -116,7 +118,7 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
     super();
     const stores = {
       brick: new JsonStore(dataDir, 'brick'),
-      build: new JsonStore(dataDir, 'build'),
+      build: new BuildStore(dataDir),
       story: new JsonStore(dataDir, 'story'),
     };
     this.stores = stores;
@@ -125,6 +127,11 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
       build: (id) => BUILTIN.build(id) ?? stores.build.get(id),
       builds: () => [...BUILTIN.builds(), ...stores.build.list()],
       stories: () => [...BUILTIN.stories(), ...stores.story.list()],
+      head: (id) => {
+        const builtin = BUILTIN.build(id);
+        return builtin ? headOf(builtin) : stores.build.head(id);
+      },
+      heads: () => [...[...BUILTIN.builds()].map(headOf), ...stores.build.heads()],
     };
 
     this.file = new WorkbenchFile(dataDir);
@@ -137,7 +144,7 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
     };
     this.copies = { brick: copyOf('brick'), build: copyOf('build'), story: copyOf('story') };
     const revisionsOf = (kind: DocKind) =>
-      new Map([...stores[kind].list().map(({ id }) => [id, 1] as const), ...Object.entries(stored.revisions?.[kind] ?? {})]);
+      new Map([...(kind === 'build' ? [...stores.build.ids()] : stores[kind].list().map(({ id }) => id)).map((id) => [id, 1] as const), ...Object.entries(stored.revisions?.[kind] ?? {})]);
     this.revisions = { brick: revisionsOf('brick'), build: revisionsOf('build'), story: revisionsOf('story') };
 
     this.player = new Player(this);
@@ -153,6 +160,7 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
   stopTimers(): void {
     this.player.stop();
     if (this.saveTimer) this.remember();
+    this.stores.build.flush();
   }
 
   // --- Reading ---------------------------------------------------------------------------------
@@ -185,7 +193,21 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
   }
 
   get library(): { bricks: BrickInfo[]; builds: BuildInfo[]; stories: StoryInfo[] } {
-    return (this.infos ??= {
+    return (this.infos ??= this.makeInfos());
+  }
+
+  private makeInfos(): NonNullable<Workbench['infos']> {
+    const heads = [...this.lib.heads!()];
+    const measure = measurer(this.lib);
+    const parents = new Map<string, string[]>();
+    for (const head of heads) {
+      for (const child of childrenOf(head)) {
+        const users = parents.get(child);
+        if (users) users.push(head.id);
+        else parents.set(child, [head.id]);
+      }
+    }
+    return {
       bricks: [...BUILTIN_BRICKS, ...this.stores.brick.list()].map((def): BrickInfo => {
         const { id, name, description, size } = def;
         const group = !isBuiltin('brick', id) ? 'saved' : BASIC_BRICKS.includes(def) ? 'basic' : 'special';
@@ -196,15 +218,16 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
           ...(group === 'saved' ? { def } : {}),
         };
       }),
-      builds: [...this.lib.builds()].map((def): BuildInfo => {
-        const { id, name, description } = def;
+      builds: heads.map((head): BuildInfo => {
+        const { id, name, description } = head;
+        const { size, count } = measure(head);
         return {
           id, name, ...(description ? { description } : {}),
           builtin: isBuiltin('build', id),
-          size: buildBox(def, this.lib).size,
-          pieces: countPieces(def, this.lib),
-          children: [...childBuilds(def)],
-          parents: usersOf('build', id, this.lib).builds,
+          size,
+          pieces: Math.min(count, LIMITS.resolvedPieces + 1),
+          children: [...childrenOf(head)],
+          parents: parents.get(id) ?? [],
           revision: this.savedRevision('build', id),
         };
       }),
@@ -214,7 +237,7 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
         scenes: scenes.length,
         revision: this.savedRevision('story', id),
       })),
-    });
+    };
   }
 
   private savedRevision(kind: DocKind, id: string): number {
@@ -485,7 +508,7 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
     if (plan.problems.length) throw new RequestError(plan.problems.join('\n'));
 
     // Tried out with the new build before anything is written.
-    const lib: Catalog = { ...this.lib, build: (b) => (b === id ? plan.item : this.lib.build(b)) };
+    const lib: Catalog = { ...this.lib, head: undefined, heads: undefined, build: (b) => (b === id ? plan.item : this.lib.build(b)) };
     const swap = (): ReturnType<typeof applyBuildOps> & { piece: string } => {
       const first = applyBuildOps(doc, [{ op: 'remove', pieces: [...chosen] }, { op: 'add', build: id, at: plan.frame! }], lib, session);
       const [piece] = first.created;
@@ -532,7 +555,7 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
     const { name } = this.get(kind, id);
     if (kind !== 'story') {
       const users = usersOf(kind, id, this.lib);
-      const open = usersOf(kind, id, { ...this.lib, builds: () => [this.copies.build.now.doc], stories: () => [this.copies.story.now.doc] });
+      const open = usersOf(kind, id, { ...this.lib, heads: undefined, builds: () => [this.copies.build.now.doc], stories: () => [this.copies.story.now.doc] });
       const where = [
         users.builds.length && `the builds ${names(users.builds.map((b) => this.get('build', b)))}`,
         users.stories.length && `the stories ${names(users.stories.map((s) => this.get('story', s)))}`,

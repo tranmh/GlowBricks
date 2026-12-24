@@ -28,6 +28,7 @@ export class Studio {
     private readonly shelf: Shelf,
   ) {
     this.show = new Show(this.world, shelf.lib);
+    this.show.eager = true;
     // Always the same moment, so that the same thing gives the same picture. A lamp that blinks must not be off in
     // it, or it would look as if it did not glow.
     this.world.time = 0.35;
@@ -43,7 +44,11 @@ export class Studio {
   /** Null if there is no such item. */
   picture(request: ShotRequest, width: number, height: number): ImageData | null {
     if (!this.fill(request)) return null;
-    return this.draw(request.angle ?? (request.kind === 'story' ? 'camera' : 'iso'), width, height);
+    const picture = this.draw(request.angle ?? (request.kind === 'story' ? 'camera' : 'iso'), width, height);
+    // What is large must not stay in memory for a thumbnail.
+    this.show.clear();
+    this.world.pieces.tidy();
+    return picture;
   }
 
   async shot(request: ShotRequest): Promise<Blob> {
