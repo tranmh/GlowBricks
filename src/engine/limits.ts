@@ -8,7 +8,7 @@ export const LIMITS = {
 
   piecesPerBuild: 2000,
   /** Bricks in a build after all child builds are resolved. */
-  resolvedPieces: 6000,
+  resolvedPieces: 1_000_000,
   /** Builds on the longest chain, the outermost included. */
   nestingDepth: 6,
   /** Cells, cells, layers. */
@@ -19,7 +19,7 @@ export const LIMITS = {
   scenesPerStory: 40,
   actorsPerScene: 64,
   actionsPerScene: 400,
-  resolvedPiecesPerScene: 24000,
+  resolvedPiecesPerScene: 1_000_000,
   /** Longest `duration`, `at` and `dur`, in seconds. */
   sceneSeconds: 120,
   actorScale: 20,

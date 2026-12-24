@@ -22,6 +22,7 @@ import {
   type StoryOp,
   type Vec3,
 } from '../src/engine/index.js';
+import { withLimits } from './limits.js';
 
 // Ids that no built-in build will ever have: those win over a saved one.
 const tower: BuildDef = {
@@ -342,11 +343,14 @@ describe('story ops', () => {
     expect(refusal(s, { op: 'set_scene', scene: 0, set: { lights: 3 } })).toContain('lights');
   });
 
-  it('count the bricks of all actors, and leave a story with a missing build editable', () => {
+  it('count the bricks of all actors, and leave a story with a missing build editable', async () => {
     const big: BuildDef = { id: 'big', name: 'Big', pieces: Array.from({ length: 2000 }, (_, i) => ({ id: `p${i}`, brick: 'plate-1x1', pos: [i % 50, Math.floor(i / 50), 0] as Vec3 })) };
     const l = createCatalog({ builds: [big] }, BUILTIN);
     const many = Array.from({ length: 13 }, (_, i): StoryOp => ({ op: 'add_actor', scene: 0, actor: actor({ id: `a${i}`, build: 'big' }) }));
-    expect(() => applyStoryOps(story(scene([], { actors: [] })), many, l)).toThrow(/^Op 13 .*more than 24000 bricks/);
+    expect(() => applyStoryOps(story(scene([], { actors: [] })), many, l)).not.toThrow();
+    await withLimits({ resolvedPiecesPerScene: 24000 }, () => {
+      expect(() => applyStoryOps(story(scene([], { actors: [] })), many, l)).toThrow(/^Op 13 .*more than 24000 bricks/);
+    });
     const broken = story(scene([], { actors: [actor({ build: 'gone' })] }));
     const { item, warnings } = edit(broken, { op: 'set_scene', scene: 0, set: { caption: 'Hi' } });
     expect(item.scenes[0].caption).toBe('Hi');

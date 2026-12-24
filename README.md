@@ -415,8 +415,8 @@ The page loads nothing from other servers.
 | | |
 |---|---|
 | Brick | 8 x 8 cells, 24 layers, 32 shapes |
-| Build | 2,000 pieces of its own, 6,000 bricks with all builds inside; 6 builds inside each other, the outermost included; 128 x 128 cells, 256 layers |
-| Story | 40 scenes; per scene 64 actors, 400 actions and 24,000 bricks |
+| Build | 2,000 pieces of its own, 1,000,000 bricks with all builds inside; 6 builds inside each other, the outermost included; 128 x 128 cells, 256 layers |
+| Story | 40 scenes; per scene 64 actors, 400 actions and 1,000,000 bricks |
 | Changes in one call | 500 |
 | Undo | 100 changes each for brick, build and story |
 | Names | 60 characters; descriptions, captions and spoken lines 300 |

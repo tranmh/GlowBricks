@@ -37,6 +37,7 @@ import { MAX_HOLD_MS, RESUME_WAIT_MS } from '../src/server/player.js';
 import { connectToRunning, createProxyServer, isGlowBricksRunning } from '../src/server/proxy.js';
 import { Workbench } from '../src/server/state.js';
 import { isSafeId, JsonStore, toId } from '../src/server/store.js';
+import { withLimits } from './limits.js';
 
 const tmp = mkdtempSync(join(tmpdir(), 'glowbricks-test-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -555,7 +556,8 @@ describe('saving and undo', () => {
     await run('edit_story', { ops: [{ op: 'add_scene', scene: scene({ actors: Array.from({ length: 20 }, (_, i) => ({ id: `t${i}`, build: 'tile', at: [0, 0, 0] })) }) }] });
     expect((await run('save_story', { name: 'Full' })).warnings).toEqual([]);
     await run('edit_build', { ops: [{ op: 'repeat', pieces: { box: { from: [0, 0, 0], to: [39, 9, 0] } }, count: 1, by: [0, 25, 0] }] });
-    expect((await run('save_build', {})).warnings).toEqual([expect.stringMatching(/^The story "Full" now has a problem\. Scene 1: more than 24000 bricks/)]);
+    const { warnings } = await withLimits({ resolvedPiecesPerScene: 24000 }, () => run('save_build', {}));
+    expect(warnings).toEqual([expect.stringMatching(/^The story "Full" now has a problem\. Scene 1: more than 24000 bricks/)]);
   });
 
   it('refuses to delete what is in use, and names the users', async () => {

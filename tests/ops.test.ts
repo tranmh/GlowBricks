@@ -33,6 +33,7 @@ import {
   type Turn,
   type Vec3,
 } from '../src/engine/index.js';
+import { withLimits } from './limits.js';
 
 const TURNS: Turn[] = [0, 1, 2, 3];
 const build = (pieces: Piece[], more: Partial<BuildDef> = {}): BuildDef => ({ id: 'b', name: 'B', pieces, ...more });
@@ -578,12 +579,14 @@ describe('the digest', () => {
 });
 
 describe('edits as a whole', () => {
-  it('stay within the limits', () => {
+  it('stay within the limits', async () => {
     const full = build(Array.from({ length: LIMITS.piecesPerBuild }, (_, i) => piece(`p${i + 1}`, 'plate-1x1', [i % 50, Math.floor(i / 50), 0])));
     expect(refusal(full, { op: 'add', brick: 'plate-1x1', at: [0, 0] })).toContain('2001 pieces');
     expect(refusal(EMPTY, { op: 'add', build: 'full', at: [0, 0] }, lib([{ ...full, id: 'full' }]))).toBe('not refused');
     const l = lib([{ ...full, id: 'full' }]);
-    expect(refusal(EMPTY, [0, 1, 2, 3].map((z): BuildOp => ({ op: 'add', build: 'full', at: [0, 0, z] })), l)).toMatch(/^Op 4.*at most 6000/);
+    const four = [0, 1, 2, 3].map((z): BuildOp => ({ op: 'add', build: 'full', at: [0, 0, z] }));
+    expect(refusal(EMPTY, four, l)).toBe('not refused');
+    await withLimits({ resolvedPieces: 6000 }, () => expect(refusal(EMPTY, four, l)).toMatch(/^Op 4.*at most 6000/));
     expect(() => applyBuildOps(EMPTY, Array.from({ length: 501 }, () => ({ op: 'steps', steps: 'auto' }) as BuildOp), lib())).toThrow('500');
   });
 

@@ -60,6 +60,7 @@ import {
   type Turn,
   type Vec3,
 } from '../src/engine/index.js';
+import { withLimits } from './limits.js';
 
 const TURNS: Turn[] = [0, 1, 2, 3];
 const sorted = (cells: Iterable<Vec3>) => [...cells].map((c) => c.join(',')).sort();
@@ -762,7 +763,7 @@ describe('checks', () => {
     expect(check(['a', 'b', 'c'], [])).toEqual(['Step 1: there is no piece "c"', 'Step 2 has no pieces']);
   });
 
-  it('of nesting depth and the number of resolved pieces', () => {
+  it('of nesting depth and the number of resolved pieces', async () => {
     // Level 1 has only a brick, level n contains level n - 1.
     const chain = (n: number) =>
       Array.from({ length: n }, (_, i) =>
@@ -774,11 +775,18 @@ describe('checks', () => {
     const tile = (n: number) =>
       build('floor', Array.from({ length: n }, (_, i) => piece(`p${i}`, 'plate-1x1', [i % 40, Math.floor(i / 40), 0])));
     const stack = build('stack', [0, 1, 2].map((z) => piece(`s${z}`, '@floor', [0, 0, z])));
-    expect(countPieces(stack, lib([tile(2000)]))).toBe(6000);
-    expect(checkBuild(stack, lib([tile(2000)])).problems).toEqual([]);
     const more = build('more', [...stack.pieces, piece('x', 'plate-1x1', [0, 0, 3])]);
-    expect(checkBuild(more, lib([tile(2000)])).problems.join()).toContain('More than 6000 bricks');
-    expect(analyseBuild(more, lib([tile(2000)])).pieces).toHaveLength(6000);
+    expect(checkBuild(more, lib([tile(2000)])).problems).toEqual([]);
+    await withLimits({ resolvedPieces: 6000 }, () => {
+      expect(countPieces(stack, lib([tile(2000)]))).toBe(6000);
+      expect(checkBuild(stack, lib([tile(2000)])).problems).toEqual([]);
+      expect(checkBuild(more, lib([tile(2000)])).problems.join()).toContain('More than 6000 bricks');
+      expect(analyseBuild(more, lib([tile(2000)])).pieces).toHaveLength(6000);
+    });
+    // The real limit, only counted.
+    const million = Array.from({ length: 500 }, (_, i) => piece(`s${i}`, '@floor', [(i % 3) * 40, (Math.floor(i / 3) % 2) * 50, Math.floor(i / 6)]));
+    expect(countPieces(build('million', million), lib([tile(2000)]))).toBe(LIMITS.resolvedPieces);
+    expect(countPieces(build('over', [...million, piece('x', 'plate-1x1', [0, 0, 90])]), lib([tile(2000)]))).toBe(LIMITS.resolvedPieces + 1);
     expect(checkBuild(tile(2001), lib()).problems.join()).toContain('at most 2000 pieces');
   });
 
