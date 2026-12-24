@@ -1,0 +1,76 @@
+.stud-count {
+  position: absolute;
+  z-index: 1;
+  top: 84px;
+  left: 14px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 650;
+  background: #141129d9;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.shapes > .button {
+  flex: none;
+  margin-top: 12px;
+}
+
+.shapes .palette-list {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.part-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.part-list .button {
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.part-list i {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #fff6;
+  border-radius: 5px;
+}
+
+.part-list i.lit {
+  box-shadow: 0 0 9px 2px #ffe27a;
+}
+
+.brick-tab .looks-panel .button:not(.square) {
+  width: 100%;
+  margin-top: 10px;
+}
+
+@media (max-width: 1100px) {
+  .stud-count {
+    top: 122px;
+  }
+}
+
+@media (max-width: 620px) {
+  .stud-count {
+    top: 126px;
+    left: 8px;
+  }
+}
+
+@media (max-height: 559px), (max-height: 639px) and (max-width: 900px) {
+  .stud-count {
+    top: 110px;
+    max-width: 200px;
+  }
+}
+
+@media (max-height: 639px) and (max-width: 699px) {
+  .stud-count {
+    display: none;
+  }
+}

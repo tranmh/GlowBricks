@@ -1,0 +1,646 @@
+/* Only for the Story tab. The words of a scene and the strip are in play.css. */
+
+.story-tab {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.story-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.story-bar .field {
+  flex: 0 1 300px;
+  min-width: 90px;
+  margin: 0;
+}
+
+.story-bar .field label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.story-bar .field input {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.story-bar .gap {
+  flex: 1;
+}
+
+.unsaved {
+  font-size: 13px;
+  color: #ffd166;
+  white-space: nowrap;
+}
+
+.story-middle {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+  min-height: 0;
+}
+
+.story-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.story-tab .stage-slot {
+  min-height: 150px;
+}
+
+.story-tab .caption {
+  bottom: 10px;
+  padding: 6px 16px;
+  font-size: clamp(15px, 1.4vw, 20px);
+}
+
+.story-tab .bubble {
+  padding: 6px 13px;
+  font-size: clamp(14px, 1.2vw, 18px);
+}
+
+.story-tab.empty :is(.story-side, .film, .scenes, .stage-slot > .floating) {
+  display: none;
+}
+
+.no-scenes {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 20px;
+  text-align: center;
+}
+
+.no-scenes p {
+  max-width: 44ch;
+  font-size: 17px;
+  color: var(--muted);
+}
+
+/* Side panel */
+
+.story-side {
+  display: flex;
+  flex-direction: column;
+  width: 308px;
+  padding: 10px 0 0;
+  overflow: hidden;
+}
+
+.kinds {
+  margin: 0;
+  padding: 0 12px 10px;
+}
+
+.kinds legend {
+  display: none;
+}
+
+.kinds .choices {
+  flex-wrap: nowrap;
+}
+
+.kinds .choice {
+  flex: 1;
+  justify-content: center;
+}
+
+.side-body {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 12px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4185 transparent;
+}
+
+.side-body > .field:first-child {
+  margin-top: 0;
+}
+
+.side-body h2 {
+  margin-bottom: 4px;
+}
+
+.actor-palette {
+  margin-top: 10px;
+}
+
+.actor-palette h3 {
+  margin: 14px 0 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Up and down scrolls, everything else drags. */
+.actor-palette .card {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.actor-palette .cards {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+
+.dragged {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  width: 120px;
+  border-radius: 14px;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.backdrop {
+  flex: 1 1 62px;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 58px;
+  padding: 0 4px 4px;
+  font-size: 13px;
+  text-shadow: 0 1px 4px #000, 0 0 2px #000;
+}
+
+.backdrop.choice:has(:checked) {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--story);
+}
+
+.camera-views {
+  display: grid;
+  gap: 8px;
+}
+
+.actor-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.actor-top .thumb {
+  flex: none;
+  width: 76px;
+}
+
+.actor-top strong {
+  flex: 1;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.pair {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pair .button:not(.square) {
+  flex: 1;
+}
+
+.story-side section {
+  margin-top: 16px;
+}
+
+.doings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.doing {
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1.15;
+  border-color: var(--do);
+}
+
+.form-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-top h2 {
+  flex: 1;
+}
+
+.action-form {
+  padding: 10px 12px 12px;
+  background: var(--raised);
+  border: 2px solid var(--do);
+  border-radius: 16px;
+}
+
+.nudges {
+  display: grid;
+  grid-template: '. b . . u' 44px 'l f r . d' 44px / 44px 44px 44px 20px 44px;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.nudges .button {
+  font-size: 19px;
+}
+
+/* One colour for each thing that an actor can do */
+.do-say { --do: #7fd6ff; }
+.do-move { --do: #ffb829; }
+.do-hop { --do: #ff8a4c; }
+.do-turn { --do: #e8d44d; }
+.do-spin { --do: #b7e04f; }
+.do-wobble { --do: #6fdc8c; }
+.do-scale { --do: #35d0ba; }
+.do-glow { --do: #ffe27a; }
+.do-show { --do: #a77bff; }
+.do-hide { --do: #8f86c9; }
+.do-build { --do: #ff7eb6; }
+
+/* Timeline */
+
+.film {
+  flex: none;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.film-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.clock {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.timeline {
+  --label: 96px;
+  height: clamp(134px, 17vh, 240px);
+  margin-top: 6px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4185 transparent;
+}
+
+.tracks {
+  position: relative;
+  min-width: calc(var(--min) + var(--label) + 12px);
+  padding-right: 12px;
+}
+
+.ruler {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: var(--touch);
+  margin-left: var(--label);
+  font-size: 12px;
+  background: linear-gradient(var(--panel) 78%, #0000);
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Rows go below it, their names as well. */
+.ruler::before {
+  content: '';
+  position: absolute;
+  inset: 0 100% 6px calc(var(--label) * -1);
+  background: var(--panel);
+}
+
+.ruler span,
+.ruler i {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  pointer-events: none;
+}
+
+.ruler span {
+  bottom: 9px;
+  padding-left: 4px;
+  color: var(--muted);
+  border-left: 1px solid #5a4ea3;
+}
+
+.scene-length {
+  right: 0;
+  bottom: 5px;
+  height: 6px;
+  background: repeating-linear-gradient(-45deg, #3c346f 0 4px, #0000 4px 8px);
+}
+
+.playhead {
+  position: absolute;
+  top: 4px;
+  bottom: 0;
+  left: calc(var(--label) + (100% - var(--label) - 12px) * var(--at, 0));
+  z-index: 4;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #fff;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.playhead::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  border-radius: 50% 50% 50% 0;
+  transform: translateX(-50%) rotate(-45deg);
+}
+
+.film-row {
+  display: flex;
+  border-top: 1px solid var(--line);
+}
+
+.row-label {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: none;
+  width: var(--label);
+  min-height: 48px;
+  padding: 14px 8px 0 6px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--panel);
+  border: 0;
+  border-radius: 8px;
+}
+
+.row-label span {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.film-row.chosen .row-label {
+  color: #06262b;
+  background: #5fdcf2;
+}
+
+.film-row.chosen .film-track {
+  background: #5fdcf214;
+}
+
+.film-track {
+  position: relative;
+  flex: 1;
+}
+
+.film-block {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  width: calc(var(--dur) * 100%);
+  min-width: var(--touch);
+  height: 44px;
+  padding: 0 8px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 750;
+  color: #14102b;
+  text-align: left;
+  background: var(--do);
+  border: 2px solid #0000;
+  border-radius: 11px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.film-block span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.film-block[aria-pressed='true'] {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #14102b, 0 0 14px var(--do);
+}
+
+.film-block .edge {
+  position: absolute;
+  top: 9px;
+  right: 4px;
+  bottom: 9px;
+  width: 4px;
+  border-right: 2px solid #0006;
+  border-left: 2px solid #0006;
+  cursor: ew-resize;
+}
+
+/* Scenes */
+
+.scenes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.scenes .play-strip li {
+  width: 88px;
+}
+
+.scenes .moving {
+  z-index: 2;
+}
+
+.scene-add {
+  display: grid;
+  gap: 6px;
+}
+
+.scene-tools {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px;
+}
+
+/* Dialog */
+
+.story-dialog {
+  width: min(640px, calc(100% - 24px));
+}
+
+.dialog-top {
+  display: flex;
+  justify-content: space-between;
+}
+
+.story-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  max-height: 58vh;
+  overflow-y: auto;
+}
+
+.story-list li {
+  position: relative;
+}
+
+.story-list .card {
+  width: 100%;
+  height: 100%;
+  align-content: start;
+}
+
+.story-list .button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+/* A tablet held upright, and a phone: the panel goes below the picture, and the page scrolls. The same on a low screen. */
+
+@media (max-width: 900px), (max-height: 719px) {
+  .story-tab {
+    padding-bottom: 14px;
+    overflow-y: auto;
+  }
+
+  .story-tab > * {
+    flex: none;
+  }
+
+  /* The scenes next to the picture, so that choosing one is seen. */
+  .story-middle {
+    order: 1;
+  }
+
+  .story-bar .button,
+  .scenes .button,
+  .film-bar .button {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .story-bar {
+    flex-wrap: wrap;
+  }
+
+  .story-bar .gap {
+    display: none;
+  }
+
+  .story-bar .field {
+    flex: 1 1 150px;
+  }
+
+  .story-middle {
+    flex-direction: column-reverse;
+  }
+
+  .story-tab .stage-slot {
+    flex: none;
+    height: 44dvh;
+  }
+
+  .story-tab.empty .stage-slot {
+    height: 70dvh;
+  }
+
+  .story-side {
+    width: auto;
+    height: 460px;
+    max-height: none;
+  }
+
+  .doings {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .scenes {
+    flex-wrap: wrap;
+  }
+
+  .scenes .play-strip {
+    flex-basis: 100%;
+  }
+
+  .scene-add,
+  .scene-tools {
+    display: flex;
+  }
+
+  .timeline {
+    --label: 74px;
+  }
+
+  .clock {
+    visibility: hidden;
+  }
+
+  .story-bar .button:not(.square),
+  .film-bar .button:not(.square) {
+    padding: 0 10px;
+  }
+}
+
+@media (max-height: 639px) {
+  body:not(.large) .story-tab .stage-slot {
+    height: max(240px, 60vh);
+  }
+}
+
+/* The first row of the timeline stays in view below the picture, so that one sees that there is more. */
+@media (max-height: 719px) and (min-width: 901px) {
+  body:not(.large) .story-tab .stage-slot {
+    height: max(240px, calc(100dvh - 334px));
+  }
+}
+
+/* The page scrolls instead of the tab. */
+@media (max-height: 559px), (max-height: 639px) and (max-width: 900px) {
+  body .story-tab {
+    overflow: visible;
+  }
+
+  body .story-side {
+    height: auto;
+    overflow: visible;
+  }
+}

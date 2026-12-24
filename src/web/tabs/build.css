@@ -1,0 +1,215 @@
+.build-tab.holding canvas {
+  cursor: crosshair;
+}
+
+.layer-bar {
+  top: 84px;
+  left: 14px;
+  align-items: center;
+}
+
+.layer-bar .stepper {
+  grid-template-columns: auto var(--touch) 36px var(--touch);
+  gap: 4px;
+  margin: 0 0 0 8px;
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.tool-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.editor .tool-head h2 {
+  margin: 0;
+}
+
+.tool-form .button:not(.square) {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.editor .looks {
+  margin-top: 0;
+}
+
+.editor .open-tool:not([hidden]) + .looks {
+  margin-top: 14px;
+}
+
+@media (max-width: 620px), (max-height: 559px), (max-height: 639px) and (max-width: 900px) {
+  .layer-bar {
+    top: 124px;
+    left: 8px;
+  }
+}
+
+/* Building steps */
+
+.steps {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.steps li {
+  background: var(--raised);
+  border: 2px solid transparent;
+  border-radius: 13px;
+}
+
+.steps li.open {
+  padding-bottom: 10px;
+  border-color: #a996ff;
+}
+
+.steps li.target {
+  background: #3a2f77;
+  border-color: var(--accent);
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 10px;
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+.step-head b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+.step-head span {
+  flex: 1;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.step-head small {
+  color: var(--muted);
+}
+
+.steps li > :not(.step-head) {
+  margin-inline: 8px;
+}
+
+.chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 5px;
+  max-height: 170px;
+  margin-bottom: 8px;
+  overflow-y: auto;
+}
+
+.step-chip {
+  padding: 2px;
+  background: #1a1636;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  touch-action: none;
+}
+
+.step-chip .thumb {
+  min-height: 40px;
+}
+
+.step-chip[aria-pressed='true'] {
+  border-color: #5fdcf2;
+}
+
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.step-panel .button {
+  padding: 0 10px;
+  font-size: 13.5px;
+}
+
+.step-panel .button.square {
+  padding: 0;
+}
+
+.tool-form .steps .button.put-here {
+  width: calc(100% - 16px);
+}
+
+/* Painting a layer */
+
+.layer-painter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 16px;
+}
+
+.layer-sheet {
+  display: block;
+  width: 100%;
+  max-height: 60dvh;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border: 1px solid #3c346f;
+  border-radius: 10px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.sheet {
+  width: min(100%, 60dvh);
+  margin: 0 auto;
+}
+
+.sheet-moves {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.layer-controls {
+  max-height: 66dvh;
+  padding: 3px;
+  overflow-y: auto;
+}
+
+@media (max-width: 700px) {
+  .dialog:has(.layer-painter) {
+    padding: 12px;
+  }
+
+  .layer-painter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .sheet {
+    width: min(100%, 42dvh);
+  }
+
+  .layer-controls {
+    max-height: 26dvh;
+  }
+}

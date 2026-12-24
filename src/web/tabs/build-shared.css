@@ -1,0 +1,546 @@
+/* The Build and the Brick tab: a box on the left, the picture, settings on the right. */
+.editor {
+  display: grid;
+  grid-template: minmax(0, 1fr) / 270px minmax(0, 1fr) 276px;
+}
+
+.editor .side {
+  width: auto;
+  max-height: none;
+  padding: 12px;
+}
+
+.editor .side h3 {
+  margin: 14px 0 8px;
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--muted);
+}
+
+.editor .side h3:first-child {
+  margin-top: 0;
+}
+
+.editor .quiet,
+.editor .empty,
+.editor .tool-form p {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.editor {
+  user-select: none;
+}
+
+.editor :is(input, textarea) {
+  user-select: text;
+}
+
+.panel-switch {
+  display: none;
+  gap: 6px;
+}
+
+/* Names of groups are for screen readers only: the buttons speak for themselves. */
+.editor .groups {
+  margin: 0 0 10px;
+}
+
+.groups > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.groups .choices {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.groups .choice {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 0 6px;
+  font-size: 14px;
+}
+
+.looks .effect {
+  gap: 5px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.palette {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.palette-list {
+  flex: 1;
+  min-height: 0;
+  margin: 10px -12px -12px 0;
+  padding: 0 12px 12px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4185 transparent;
+}
+
+.palette .cards {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.palette .card {
+  /* A finger scrolls the box up and down, and pulls bricks out of it to the side. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* On top of the picture */
+
+.name-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  position: absolute;
+  z-index: 1;
+  top: 20px;
+  left: 50%;
+  min-width: 44px;
+  max-width: calc(100% - 420px);
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 750;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-radius: 13px;
+  transform: translateX(-50%);
+}
+
+/* Only the name is cut off, not the dot that says that it is not saved. */
+.name-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name-chip:hover {
+  background: #0006;
+}
+
+.files .calm {
+  color: var(--text);
+  background: var(--raised);
+  border-color: #3c346f;
+}
+
+.files .calm:enabled:hover {
+  background: var(--raised-hover);
+}
+
+.floating.view {
+  top: 84px;
+  right: 14px;
+  flex-direction: column;
+}
+
+.under {
+  position: absolute;
+  z-index: 1;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  pointer-events: none;
+}
+
+.under > * {
+  pointer-events: auto;
+}
+
+.under .floating.bottom {
+  position: static;
+  max-width: 100%;
+  transform: none;
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
+  background: #141129e6;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  /* What is behind it can still be clicked. */
+  pointer-events: none;
+}
+
+.hint.warning {
+  color: #ffd9a0;
+  border-color: #c9791f;
+}
+
+.hint button {
+  flex: none;
+  min-height: 44px;
+  margin: -4px -8px -4px 0;
+  padding: 0 14px;
+  font-weight: 750;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: 0;
+  border-radius: 11px;
+  pointer-events: auto;
+}
+
+.tool {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 60px;
+  min-height: 56px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  background: var(--raised);
+  border: 1px solid #3c346f;
+  border-radius: 13px;
+}
+
+.tool:enabled:hover {
+  background: var(--raised-hover);
+}
+
+.tool:enabled:active {
+  transform: scale(0.96);
+}
+
+.tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tool[aria-pressed='true'],
+.tool[aria-pressed='true']:enabled:hover {
+  color: #06262b;
+  background: #5fdcf2;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 1fr var(--touch) 40px var(--touch);
+  align-items: center;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.stepper output {
+  text-align: center;
+}
+
+/* The picture that follows the pointer out of the box. */
+.pulled {
+  position: fixed;
+  z-index: 20;
+  top: -60px;
+  left: -56px;
+  width: 112px;
+  border-radius: 14px;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.pulled.over {
+  opacity: 0;
+}
+
+.pulled.small {
+  top: -30px;
+  left: -28px;
+  width: 56px;
+}
+
+/* Dialogs */
+
+.dialog:has(.gallery),
+.dialog:has(.layer-painter) {
+  width: min(900px, calc(100% - 20px));
+}
+
+.gallery {
+  max-height: 58dvh;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.gallery h3 {
+  margin: 12px 0 8px;
+  font-size: 15px;
+}
+
+.gallery .cards {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}
+
+.own-card {
+  position: relative;
+  display: grid;
+}
+
+.own-card > .square {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: #0b0a1acc;
+}
+
+.dialog .problem {
+  margin: 8px 0;
+  color: #ffb3a8;
+}
+
+.dialog .problem:empty {
+  display: none;
+}
+
+.more-files {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (max-width: 1100px) {
+  .editor {
+    grid-template-columns: 214px minmax(0, 1fr) 236px;
+  }
+
+  .palette .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .name-chip {
+    top: 70px;
+    max-width: 60%;
+    font-size: 14px;
+  }
+
+  .groups .choice {
+    padding: 0 4px;
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1100px) {
+  .palette .groups .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Upright tablets: the picture above, both panels below it. */
+@media (max-width: 900px) {
+  .editor {
+    grid-template: minmax(0, 1fr) 36dvh / minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .editor .stage-slot {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+
+  /* The box scrolls to the side, so that a finger can pull bricks up and onto the picture. */
+  .palette-list {
+    display: flex;
+    gap: 8px;
+    margin: 8px -12px -12px 0;
+    overflow: auto hidden;
+  }
+
+  .editor .palette-list h3 {
+    flex: none;
+    margin: 0;
+    text-align: center;
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+  }
+
+  .palette-list .cards {
+    flex: none;
+    grid-template: repeat(auto-fill, minmax(104px, 1fr)) / none;
+    grid-auto-flow: column;
+    grid-auto-columns: 100px;
+    height: 100%;
+  }
+
+  .palette .card {
+    align-content: center;
+    font-size: 12px;
+    touch-action: pan-x;
+  }
+
+  .palette .thumb {
+    max-height: 80px;
+    min-height: 0;
+    object-fit: contain;
+  }
+}
+
+/* Phones: one of the panels at a time. */
+@media (max-width: 620px) {
+  .editor {
+    grid-template: minmax(0, 1fr) auto 32dvh / minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .editor .stage-slot,
+  .editor .side,
+  .panel-switch {
+    grid-column: 1;
+  }
+
+  .editor .stage-slot {
+    grid-row: 1;
+  }
+
+  .panel-switch {
+    display: flex;
+    grid-row: 2;
+  }
+
+  .panel-switch .button {
+    flex: 1;
+  }
+
+  .editor .side {
+    grid-row: 3;
+  }
+
+  .editor[data-panel='0'] .looks-panel,
+  .editor[data-panel='1'] .palette {
+    display: none;
+  }
+
+  .floating.top-left {
+    top: 8px;
+    left: 8px;
+  }
+
+  .floating.top-right {
+    top: 8px;
+    right: 8px;
+  }
+
+  .floating {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .files .primary span {
+    display: none;
+  }
+
+  .files .primary {
+    width: var(--touch);
+    padding: 0;
+  }
+
+  .floating.view {
+    top: 66px;
+    right: 8px;
+    flex-direction: row;
+  }
+
+  .name-chip {
+    top: 66px;
+    left: 8px;
+    /* The buttons for the camera are beside it. */
+    max-width: min(40%, calc(100% - 268px));
+    padding: 0 6px;
+    transform: none;
+  }
+
+  .action-bar {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  .action-bar .tool {
+    min-width: 44px;
+    min-height: 50px;
+    padding: 4px 1px;
+    font-size: 11px;
+  }
+}
+
+/* The page scrolls, and the panels are below the picture or beside it. */
+@media (max-height: 559px), (max-height: 639px) and (max-width: 900px) {
+  .floating.view {
+    flex-direction: row;
+    top: 66px;
+  }
+
+  .name-chip {
+    top: 66px;
+    left: 8px;
+    max-width: min(40%, calc(100% - 268px));
+    padding: 0 6px;
+    transform: none;
+  }
+
+  body .editor {
+    grid-template-rows: auto auto;
+    align-items: start;
+  }
+
+  body .editor .palette {
+    height: max(240px, 60vh);
+  }
+
+  .action-bar .tool {
+    gap: 0;
+    min-height: 44px;
+    padding: 2px 8px;
+    font-size: 11.5px;
+  }
+
+  .action-bar .icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* All buttons at the top in one row. */
+@media (max-height: 639px) and (min-width: 700px) and (max-width: 900px), (max-height: 559px) and (min-width: 1200px) {
+  .floating.view {
+    top: 14px;
+    right: 286px;
+  }
+
+  /* Below them on the right, instead of in front of the bricks. */
+  .under .hint {
+    position: absolute;
+    right: 14px;
+    bottom: calc(max(240px, 60vh) - 130px);
+    max-width: 44%;
+  }
+}
+
+@media (max-height: 639px) and (max-width: 620px) {
+  body .editor {
+    grid-template-rows: auto auto auto;
+    align-items: stretch;
+  }
+}

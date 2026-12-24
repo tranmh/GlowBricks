@@ -1,0 +1,445 @@
+# GlowBricks
+
+A virtual box of glowing building bricks in the browser, made for children. Design single bricks, put them together to
+models, use the models again in bigger ones, follow the building steps, and watch stories that are read aloud. It comes
+with 20 special bricks, 20 ready-made builds and 3 stories. An MCP server lets Claude do everything that the page can do
+("build a pirate ship with glowing windows", "tell a story about my robot").
+
+GlowBricks is not affiliated with, sponsored or endorsed by the LEGO Group.
+
+It is the sibling of GlowTiles, a software wall of light panels, and GlowGrid, a software LED cube. All three can run at
+the same time.
+
+<p align="center"><img src="docs/screenshots/lights-out.jpg" width="800" alt="The dragon castle with the lights out: windows, lanterns and the fire of the dragon glow"></p>
+
+**Contents:** [Quick start](#quick-start) · [The four tabs](#the-four-tabs) · [The 20 builds](#the-20-builds) ·
+[The 20 special bricks](#the-20-special-bricks) · [The three stories](#the-three-stories) ·
+[Reading aloud](#reading-aloud) · [Using it with Claude (MCP)](#using-it-with-claude-mcp) ·
+[Reusing builds](#reusing-builds) · [Your own things as files](#your-own-things-as-files) · [Settings](#settings) ·
+[Access from other devices](#access-from-other-devices) · [Security](#security) · [Limits](#limits) ·
+[Development](#development)
+
+## Quick start
+
+Requires Node.js 22.12 or newer. (`package.json` allows 22.8 and newer, which is meant for the built server alone.)
+
+```sh
+npm install
+npm run build
+npm start
+```
+
+This opens the page at <http://127.0.0.1:3841/>. Press a build or a story there, or
+[connect Claude](#using-it-with-claude-mcp) and ask for something. All open pages and all MCP clients share one
+workbench: a change that one of them makes is seen by all at once.
+
+## The four tabs
+
+In every picture, drag to look from another side, and scroll or pinch to zoom. The right mouse button or two fingers
+move the view. **Lights out** makes the room dark, where glowing bricks look best. The page works with mouse, touch and
+keyboard.
+
+### Play
+
+<p align="center"><img src="docs/screenshots/gallery.jpg" width="800" alt="The gallery of the Play tab"></p>
+
+The gallery shows everything there is: what is on the workbench and not saved yet, your own things, stories, builds and
+bricks. All open pages show the same here, so that a tablet can follow what is started on the computer.
+
+- **Builds** can be looked at from all sides. *Show me how to build it* goes through the building steps: new bricks fly
+  in, earlier ones are dimmed, and a list shows which bricks are needed. A build inside another build is built first,
+  once. *By itself* goes on without pressing *Next*.
+- **Stories** play scene by scene, with a caption and speech bubbles. The small pictures at the bottom lead to each
+  scene.
+- **Change it** opens what is shown in its editor, *Build it yourself* starts with an empty plate.
+- The menu with the three dots has the room light, *Again and again*, *Save picture* (PNG) and *Open on another device*.
+- Keys: the left and right arrows change the step or scene, the space bar starts and pauses.
+
+<p align="center"><img src="docs/screenshots/steps.jpg" width="800" alt="Step 10 of the castle: the front wall between the four towers, with the bricks that are needed"></p>
+
+### Build
+
+<p align="center"><img src="docs/screenshots/build.jpg" width="800" alt="The Build tab with the race car, whose cockpit is chosen"></p>
+
+- **Place**: press a brick in the box on the left and then the place where it goes, or drag it there. It falls onto what
+  is below. Where it does not fit, it is red. The box has basic and special bricks, your own ones (*Mine*) and all
+  builds.
+- **Change**: press a brick to choose it, then pull it, turn it, copy it, delete it, or give it another colour.
+  *Several*, *In a box* and `Shift`+click choose more than one.
+- **Glow**: every brick can glow, in its own or another colour (*Light*), and steadily, pulsing, blinking, flickering or
+  in rainbow colours.
+- **Make reusable** turns the chosen bricks into a [build of their own](#reusing-builds), *Take apart* does the
+  opposite.
+- **Many copies**, **Mirror**, **Swap**, **Fill a box** and **Paint a layer** (squares seen from above become bricks)
+  save work.
+- **Steps** shows the building steps. They are made automatically from the bottom to the top until you change them.
+- The button with the layers looks inside, one layer after the other.
+- Bricks that nothing holds are allowed, but have orange stripes and are reported.
+
+Keys: `R` and `Shift+R` turn, the arrows and `Page up`/`Page down` move, `Del` deletes, `Ctrl+D` copies, `Ctrl+A`
+chooses all, `Ctrl+Z` and `Ctrl+Shift+Z` undo and redo, `Ctrl+S` saves, `Esc` ends what is going on. `Tab` in the
+picture chooses one brick after the other.
+
+### Brick
+
+<p align="center"><img src="docs/screenshots/brick.jpg" width="800" alt="The Brick tab with the lantern, whose roof is chosen"></p>
+
+A brick is made of up to 32 shapes: box, ramp, corner, round, cone, dome, ring and arch. Pull a shape to move it, and
+its coloured balls to change its size. Each shape has a colour, a glow, and studs or a smooth top. With the colours
+*Main* and *Second* a shape can be painted later in a build; any other colour stays as it is. Studs and the places where
+the brick holds on to others follow from the shapes; the button below the moon shows the brick from below. *Use it in a
+build* saves the brick and takes it to the Build tab.
+
+### Story
+
+<p align="center"><img src="docs/screenshots/story-tab.jpg" width="800" alt="The Story tab with a scene in space: rocket and UFO, and the timeline of the rocket"></p>
+
+A story is a list of scenes. Each has one of 8 places (night, space, day, sunset, sea, cave, snow, meadow), a light, a
+caption and a camera, which can move or go along with an actor. Actors are builds and bricks. They can say something,
+move, hop, turn, spin, wobble, grow or shrink, glow, appear, vanish and get built. The timeline below the picture shows
+when; *Try it* plays the scene on this page only, *Watch from here* in the Play tab of all pages. *Go on from here* adds
+a scene that starts where the one before has ended.
+
+### Undo and saving
+
+Brick, build and story each have one working copy on the server, with one history that is shared by all pages and
+Claude. Undo takes back the last change, whoever made it, also opening something else. The working copies survive a
+restart of the server, the history does not. Ready-made things are never changed: if you change one, it is saved as a
+new one of your own.
+
+## The 20 builds
+
+<table>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/rocket.jpg" width="200" alt="Rocket"><br><b>Rocket</b><br>Three, two, one, lift-off! A red and white rocket with three fiery engines.<br><i>36 bricks, 6 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/ufo.jpg" width="200" alt="UFO"><br><b>UFO</b><br>A flying saucer from far away. It hovers on a green beam of light.<br><i>48 bricks, 5 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/space-station.jpg" width="200" alt="Space station"><br><b>Space station</b><br>Rockets and flying saucers park here. Big solar panels make the power.<br><i>161 bricks, 22 steps, with the builds Rocket and UFO inside</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/robot.jpg" width="200" alt="Robot"><br><b>Robot</b><br>A friendly robot on four wheels. Its heart glows when it is happy.<br><i>77 bricks, 10 steps</i></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/dragon.jpg" width="200" alt="Dragon"><br><b>Dragon</b><br>A red dragon with big wings. It breathes fire, but only to toast bread.<br><i>119 bricks, 14 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/tower.jpg" width="200" alt="Tower"><br><b>Tower</b><br>A castle tower with warm windows. Build four of them for a castle.<br><i>40 bricks, 5 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/castle.jpg" width="200" alt="Castle"><br><b>Castle</b><br>Four towers, a big gate and a golden crown on the roof. Who lives here?<br><i>294 bricks, 22 steps, with the build Tower inside</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/dragon-castle.jpg" width="200" alt="Dragon castle"><br><b>Dragon castle</b><br>The dragon has landed on the roof. It only wants to look after the crown.<br><i>444 bricks, 41 steps, with the builds Castle and Dragon inside</i></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/dinosaur.jpg" width="200" alt="Dinosaur"><br><b>Dinosaur</b><br>It has a very long neck, spikes and glowing spots. It eats only leaves, but from the highest trees.<br><i>117 bricks, 15 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/unicorn.jpg" width="200" alt="Unicorn"><br><b>Unicorn</b><br>Its mane has all the colours of the rainbow, and its horn lights up the night.<br><i>97 bricks, 12 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/owl.jpg" width="200" alt="Owl"><br><b>Owl</b><br>It sleeps all day. At night its big eyes shine, and it sees everything.<br><i>135 bricks, 17 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/butterfly.jpg" width="200" alt="Butterfly"><br><b>Butterfly</b><br>It drinks from the flowers. The yellow spots on its wings shine in the dark.<br><i>112 bricks, 13 steps</i></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/snail.jpg" width="200" alt="Snail"><br><b>Snail</b><br>It is slow, but it is always at home. The spiral on its shell glows at night.<br><i>173 bricks, 21 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/race-car.jpg" width="200" alt="Race car"><br><b>Race car</b><br>Low, light and very fast. The lamps are on, because the race goes on at night.<br><i>49 bricks, 8 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/train.jpg" width="200" alt="Train"><br><b>Train</b><br>Choo-choo! The little steam engine brings a wagon full of glowing gems.<br><i>117 bricks, 17 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/submarine.jpg" width="200" alt="Submarine"><br><b>Submarine</b><br>It dives down to the fish and the corals. The lamps light up the deep sea.<br><i>161 bricks, 21 steps</i></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/sailing-ship.jpg" width="200" alt="Sailing ship"><br><b>Sailing ship</b><br>The wind fills its big sails, and the sun on them shows the way. Ahoy!<br><i>130 bricks, 15 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/lighthouse.jpg" width="200" alt="Lighthouse"><br><b>Lighthouse</b><br>Its strong lamp shows all ships the way home, even in the darkest night.<br><i>68 bricks, 10 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/windmill.jpg" width="200" alt="Windmill"><br><b>Windmill</b><br>The wind turns the big sails, and the mill makes flour for bread and cake.<br><i>117 bricks, 14 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/winter-tree.jpg" width="200" alt="Winter tree"><br><b>Winter tree</b><br>It stands in the snow with coloured lights and a star. What is in the presents?<br><i>91 bricks, 12 steps</i></td>
+  </tr>
+</table>
+
+## The 20 special bricks
+
+<table>
+  <tr>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/glow-gem.jpg" width="150" alt="Glow gem"><br><b>Glow gem</b><br>A shining jewel in a golden holder</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/flame.jpg" width="150" alt="Flame"><br><b>Flame</b><br>A little fire that always glows</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/star.jpg" width="150" alt="Star"><br><b>Star</b><br>A glowing star for the top of things</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/heart.jpg" width="150" alt="Heart"><br><b>Heart</b><br>A warm glowing heart</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/eye.jpg" width="150" alt="Eye"><br><b>Eye</b><br>It looks to the front. The stud is on the back half</td>
+  </tr>
+  <tr>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/lantern.jpg" width="150" alt="Lantern"><br><b>Lantern</b><br>A lamp with a roof</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/beacon.jpg" width="150" alt="Beacon"><br><b>Beacon</b><br>A big signal light</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/wheel.jpg" width="150" alt="Wheel"><br><b>Wheel</b><br>It rolls to the front. The axle with its stud points to the car</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/propeller.jpg" width="150" alt="Propeller"><br><b>Propeller</b><br>Four blades that turn. The stud is on the back half, in the middle</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/thruster.jpg" width="150" alt="Thruster"><br><b>Thruster</b><br>A rocket engine with fire below. It hangs from its studs</td>
+  </tr>
+  <tr>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/fin.jpg" width="150" alt="Fin"><br><b>Fin</b><br>A thin fin for rockets, fish and planes. It leans to the back</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/horn.jpg" width="150" alt="Horn"><br><b>Horn</b><br>A horn that grows out of the block and bends up</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/spike-ridge.jpg" width="150" alt="Spike ridge"><br><b>Spike ridge</b><br>Spikes for the back of a dragon</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/crown.jpg" width="150" alt="Crown"><br><b>Crown</b><br>For a king, a queen or a frog</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/window.jpg" width="150" alt="Window"><br><b>Window</b><br>Somebody is at home: the light is on</td>
+  </tr>
+  <tr>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/door.jpg" width="150" alt="Door"><br><b>Door</b><br>A wooden door with a golden knob</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/cockpit.jpg" width="150" alt="Cockpit"><br><b>Cockpit</b><br>The front of a plane or a fast car. The pilot sits behind the glass</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/flower.jpg" width="150" alt="Flower"><br><b>Flower</b><br>It always blooms</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/tree-top.jpg" width="150" alt="Tree top"><br><b>Tree top</b><br>A fir tree. Put it on a round block</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/antenna.jpg" width="150" alt="Antenna"><br><b>Antenna</b><br>It listens to the stars. The foot is in the middle</td>
+  </tr>
+</table>
+
+Most of these glow. There are also 70 basic bricks: blocks, plates and smooth tiles in many sizes, slopes, round bricks,
+cones, domes, arches and wedges. A plate is half as high as a block.
+
+## The three stories
+
+<p align="center"><img src="docs/screenshots/story.jpg" width="800" alt="A scene: the owl offers to show the dragon the lights of the night"></p>
+
+| Story | Scenes | |
+|---|---|---|
+| **The rocket's first flight** | 8 | A brand-new rocket has the hiccups, and somebody in space needs help. |
+| **The dragon who was afraid of the dark** | 8 | Dragon is big and strong. But at night it needs a friend, and then a friend needs Dragon. |
+| **The lighthouse and the lost ship** | 7 | A storm, a dark night and a little ship far from home. Will it see the light? |
+
+Each lasts between 75 and 90 seconds, longer if a slow voice reads it. To change one, open it in the Story tab and save
+it under a name of your own.
+
+## Reading aloud
+
+*Read aloud* in the Play tab reads the captions and what the actors say, with the voice of the browser. It is off until
+you press it, because browsers let a page speak only after a click, and it applies to this page only: with several
+devices, switch it on where you want to hear it.
+
+- A scene waits for a slow voice, for at most 8 seconds longer than planned.
+- The voice is an English one if the browser has one. Which voices there are depends on the browser and the operating
+  system. If there is none, the page says so.
+
+## Using it with Claude (MCP)
+
+### stdio (Claude Code starts the server)
+
+The repository contains a `.mcp.json`, so after `npm install && npm run build` it is enough to start `claude` in the
+project folder and approve the `glowbricks` server. It runs the built server (`dist/server/index.js --stdio`), so
+rebuild after changing the code. To use it from any folder:
+
+```sh
+claude mcp add --scope user glowbricks -- node /path/to/GlowBricks/dist/server/index.js --stdio
+```
+
+The stdio process also serves the page and the HTTP endpoint. If a GlowBricks server is already running on the port, it
+forwards its tool calls there instead, so there is always one workbench. If that server stops, the stdio process takes
+over at the next tool call; the working copies and everything saved are kept, the undo history and what was playing are
+lost.
+
+### HTTP
+
+With `npm start` running, any client that supports MCP over Streamable HTTP can connect:
+
+```sh
+claude mcp add --transport http glowbricks http://127.0.0.1:3841/mcp
+```
+
+### HTTPS
+
+```sh
+npm run cert      # self-signed certificate for localhost in certs/, needs openssl
+export GLOWBRICKS_TLS_CERT=certs/localhost-cert.pem GLOWBRICKS_TLS_KEY=certs/localhost-key.pem
+npm start         # now https://localhost:3841/, and wss for the page
+```
+
+Clients must trust the certificate. For Claude Code:
+
+```sh
+claude mcp add --transport http glowbricks https://localhost:3841/mcp
+NODE_EXTRA_CA_CERTS=/path/to/GlowBricks/certs/localhost-cert.pem claude
+```
+
+The browser shows a warning that you have to accept once, unless you add the certificate to its trust store.
+
+A stdio process that forwards to a server with other settings than the defaults needs the same `GLOWBRICKS_*` variables
+as that server. With HTTPS it accepts exactly that certificate.
+
+### Tools
+
+The page and MCP use the same 26 commands, so that Claude can do whatever the page can do, and the other way round.
+
+| Tool | Purpose |
+|---|---|
+| `list_bricks` | All bricks, built-in and saved, with size and number of studs |
+| `get_brick` | A brick as JSON, without an id the working copy; also the export |
+| `open_brick` | Put a brick on the workbench: by `id`, given as JSON (the import), or a new empty one |
+| `edit_brick` | Add, change, copy and remove shapes; name, size and colours |
+| `save_brick` | Save the brick, so that builds and stories can use it |
+| `delete_brick` | Delete a saved brick, unless something uses it |
+| `list_builds` | All builds, with size, number of bricks, and which builds contain which |
+| `get_build` | A build as JSON, like `get_brick` |
+| `open_build` | Put a build on the workbench, like `open_brick` |
+| `edit_build` | Add bricks and builds, draw layers with letters, fill, move, turn, mirror, repeat, paint, replace, remove and take apart; set the steps |
+| `save_build` | Save the build. Builds that contain it show the new version |
+| `delete_build` | Delete a saved build, unless something uses it |
+| `extract_build` | Make some pieces of the open build a build of their own |
+| `list_stories` | All stories with their number of scenes |
+| `get_story` | A story as JSON, like `get_brick` |
+| `open_story` | Put a story on the workbench, like `open_brick` |
+| `edit_story` | Add, change, move and remove scenes, actors and what they do |
+| `save_story` | Save the story |
+| `delete_story` | Delete a saved story |
+| `undo`, `redo` | For the brick, the build or the story (`kind`), whoever made the change |
+| `play` | Show a brick, a build, its steps or a story on all pages |
+| `control_player` | Play, pause, next, back, go to a step or scene, start again, stop |
+| `set_options` | Room light, repetition, seconds per automatic step |
+| `get_snapshot` | What something looks like, as text and as a picture, so that Claude can check its work |
+| `get_viewer_url` | Address of the page, including the token if there is one, and how many pages are open |
+
+The `edit_` tools take a list of changes and apply all of them or, if one is impossible, none. Pictures in
+`get_snapshot` are drawn by an open page; without one Claude gets only the text views. The complete reference is in
+[`src/engine/api-doc.ts`](src/engine/api-doc.ts); MCP clients receive it automatically.
+
+### Example
+
+This makes a glowing brick and uses it. First `open_brick` without arguments, then `edit_brick` with
+
+```json
+{ "ops": [
+  { "op": "set", "size": [1, 1, 2], "color": "navy", "accent": "yellow" },
+  { "op": "add_part", "part": { "kind": "box", "pos": [0, 0, 0], "size": [2, 2, 1], "color": "main" } },
+  { "op": "add_part", "part": { "kind": "dome", "pos": [0, 0, 1], "size": [2, 2, 1], "color": "accent", "glow": 1 } }
+] }
+```
+
+and `save_brick` with `{ "name": "Night light" }`. After `open_build`, this is a wall with three of them for
+`edit_build`:
+
+```json
+{ "ops": [
+  { "op": "layer", "z": 0, "rows": ["RRRRRRR"], "legend": { "R": { "family": "block", "color": "red" } } },
+  { "op": "layer", "z": 2, "rows": ["RRRRRRR"], "legend": { "R": { "family": "block", "color": "red" } } },
+  { "op": "add", "brick": "night-light", "at": [0, 0], "id": "light" },
+  { "op": "repeat", "pieces": ["light"], "count": 2, "by": [3, 0, 0] }
+] }
+```
+
+x runs to the right, y to the back and z up. Positions are whole cells, and whole layers in z; a block is 2 layers high
+and a plate 1. With two numbers in `at` a brick falls from above onto what is there. The sizes of shapes in a brick are
+in half cells.
+
+## Reusing builds
+
+A saved build can be put into other builds, like a brick. The castle consists of four times the tower, and the dragon
+castle of the castle and the dragon.
+
+- It is a reference, not a copy. If you change one of your builds and save it, all builds that contain it show the new
+  version.
+- If the new version no longer fits into one of these builds, it is not saved, and the message names the build. Save it
+  under a new name then.
+- What is still used cannot be deleted.
+- A build in a build keeps its colours, but can be made to glow. To paint its bricks, take it apart; that affects only
+  the open build.
+- A build cannot contain itself.
+
+The same goes for your own bricks in builds, and for bricks and builds in stories.
+
+## Your own things as files
+
+Everything you save is a JSON file in the data folder: `data/bricks/`, `data/builds/` and `data/stories/`.
+`data/workbench.json` holds the three working copies. To back everything up, copy the folder.
+
+**Exchange**: *Keep as a file* and *Open a file* are behind the three dots in the Build and Brick tabs; in the Story tab
+they are called *Save to a file* and *Open a file*. The file contains only references to your own bricks and builds in
+it, so open and save those first on the other computer, under the same names.
+
+**By hand**: you can also put a file into the data folder. The file name must be the id (lower-case letters, digits and
+hyphens, not the id of a built-in), and the server reads it when it starts. Files with mistakes are ignored and named in
+the log. This is `data/bricks/night-light.json`:
+
+```json
+{
+  "id": "night-light",
+  "name": "Night light",
+  "size": [1, 1, 2],
+  "color": "#2f6bff",
+  "accent": "#ffe53b",
+  "parts": [
+    { "id": "foot", "kind": "box", "pos": [0, 0, 0], "size": [2, 2, 1], "color": "main" },
+    { "id": "lamp", "kind": "dome", "pos": [0, 0, 1], "size": [2, 2, 1], "color": "accent", "glow": 1 }
+  ]
+}
+```
+
+The formats are described in [`src/engine/types.ts`](src/engine/types.ts).
+
+## Settings
+
+| Environment variable | Default | |
+|---|---|---|
+| `GLOWBRICKS_PORT` | `3841` | Port for page, WebSocket and MCP |
+| `GLOWBRICKS_HOST` | `127.0.0.1` | Address to listen on; anything but loopback requires a token |
+| `GLOWBRICKS_TOKEN` | none | Token that pages and clients must send |
+| `GLOWBRICKS_TLS_CERT`, `GLOWBRICKS_TLS_KEY` | none | PEM files; set both for HTTPS |
+| `GLOWBRICKS_ALLOWED_HOSTS` | none | Further host names, separated by commas, under which the server is reached |
+| `GLOWBRICKS_DATA_DIR` | `data` in the project folder | Where everything saved and the working copies are kept |
+| `GLOWBRICKS_NO_OPEN` | none | `1` stops the browser from being opened at start |
+
+## Access from other devices
+
+By default only the computer on which GlowBricks runs can open the page. To use a tablet or a phone in the home network,
+start it with the address of this computer in that network, for example `192.168.1.20`, and with a token:
+
+```sh
+export GLOWBRICKS_HOST=192.168.1.20 GLOWBRICKS_TOKEN=$(openssl rand -hex 32)
+npm start
+```
+
+- *Open on another device*, in the menu of the Play tab, then shows the complete address,
+  `http://192.168.1.20:3841/?token=<token>`. Open it on the tablet. A firewall on the computer must allow the port.
+- The page removes the token from the address bar and remembers it for this browser tab, so reloading works, but a
+  bookmark or a new tab needs the complete address again. Without a valid token the page says that it has no access.
+- The token is a new one each time you run the first line. To keep the address, write down the token and set the same
+  one again.
+- `127.0.0.1` does not work any more then, on this computer either. With `GLOWBRICKS_HOST=0.0.0.0` the server listens on
+  all addresses, and *Open on another device* and `get_viewer_url` show those for the network as well.
+- MCP clients send the token as a header:
+  `claude mcp add --transport http glowbricks http://<address>:3841/mcp --header "Authorization: Bearer <token>"`
+- **Without HTTPS, the token and everything else travel unencrypted**, and whoever reads the token can change and delete
+  everything. In a home network that you trust this may be acceptable; do not do it in a public one, and do not make the
+  port reachable from the internet. The server logs a warning at startup. Set `GLOWBRICKS_TLS_CERT` and
+  `GLOWBRICKS_TLS_KEY`, or put a reverse proxy with HTTPS in front. The certificate from `npm run cert` is only valid
+  for localhost, so use one for the real address.
+- Requests are accepted for localhost, `GLOWBRICKS_HOST`, and, if that is not loopback, the machine's own name and
+  addresses. Add other names, for example of a reverse proxy, to `GLOWBRICKS_ALLOWED_HOSTS`. Browser requests must come
+  from GlowBricks's own page.
+
+## Security
+
+Unlike in GlowTiles and GlowGrid, no code of users or of Claude is run here. Bricks, builds and stories are data, and
+everything that comes in is checked against fixed formats and [limits](#limits). There are no user accounts. Whoever has
+access, which means every program on this computer, or everybody with the token,
+
+- can see, change and delete all bricks, builds and stories, also for good: undo does not bring back what was deleted
+  from the data folder,
+- can control what all open pages show, and what they read aloud,
+- can fill the data folder, because the number of saved things is not limited,
+- cannot run programs, and cannot read or write files outside of the data folder.
+
+The page loads nothing from other servers.
+
+## Limits
+
+| | |
+|---|---|
+| Brick | 8 x 8 cells, 24 layers, 32 shapes |
+| Build | 2,000 pieces of its own, 6,000 bricks with all builds inside; 6 builds inside each other, the outermost included; 128 x 128 cells, 256 layers |
+| Story | 40 scenes; per scene 24 actors, 100 actions and 6,000 bricks |
+| Changes in one call | 500 |
+| Undo | 100 changes each for brick, build and story |
+| Names | 60 characters; descriptions, captions and spoken lines 300 |
+| MCP request over HTTP | 2 MiB |
+
+The page needs WebGL. If drawing is slow, it lowers the quality by itself. Add `?fps` to the address to see the frame
+rate, and `?stress=5000&fps` for a test with 5,000 bricks.
+
+## Development
+
+```sh
+npm run dev         # server from source, restarts on changes
+npm run dev:web     # page with hot reload on Vite's own port, connected to the server above
+npm test
+npm run typecheck
+npm run build       # page and server into dist/
+npm run e2e         # after a build: the page in a real browser, and MCP over stdio, HTTP and HTTPS
+node scripts/gallery.mjs    # draws the pictures of all bricks, builds and stories again
+```
+
+`npm run e2e` and the gallery need a Chromium; set `GLOWBRICKS_CHROMIUM` to its path. The e2e test uses free ports and
+temporary data folders.
+
+`src/engine` holds the bricks, the rules for putting them together, the changes, steps, stories and everything
+ready-made, without any browser or Node dependency. `src/server` keeps the workbench and has the table of commands that
+pages and MCP share, `src/web` is the page with one file per tab.

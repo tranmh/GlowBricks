@@ -1,0 +1,595 @@
+/* Only for the Play tab, and the words of a scene, which the Story tab shows, too. Shared rules are in ../style.css. */
+
+.play-tab {
+  display: block;
+}
+
+.soft {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Gallery */
+
+.play-gallery {
+  height: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 6px 8px 30px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4185 transparent;
+}
+
+.play-gallery section + section,
+.play-gallery details {
+  margin-top: 26px;
+}
+
+.play-gallery h2,
+.play-gallery summary {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.play-gallery summary {
+  min-height: var(--touch);
+  align-content: center;
+  font-size: 17px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.play-gallery .cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 44%), 1fr));
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.big-card {
+  --kind: var(--build);
+  align-content: start;
+  gap: 2px;
+  padding: 8px 8px 12px;
+  border-radius: 20px;
+  transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+
+.big-card.of-story {
+  --kind: var(--story);
+}
+
+.big-card.of-brick {
+  --kind: var(--brick);
+}
+
+.big-card:hover {
+  border-color: var(--kind);
+  box-shadow: 0 0 30px -8px var(--kind);
+  transform: translateY(-2px);
+}
+
+.big-card .thumb {
+  margin-bottom: 6px;
+  border-radius: 13px;
+}
+
+.card-name {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.card-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.card-note .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--kind);
+}
+
+/* Player */
+
+.play-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+}
+
+.play-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.play-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 21px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play-middle {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+  min-height: 0;
+}
+
+.play-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 270px;
+}
+
+.about {
+  display: grid;
+  gap: 10px;
+}
+
+.about .button.primary {
+  min-height: 58px;
+  font-size: 17px;
+}
+
+.description {
+  font-size: 16px;
+}
+
+[data-mode='steps'] .about {
+  order: 2;
+}
+
+.need ul {
+  display: grid;
+  gap: 8px;
+}
+
+.need li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+}
+
+.need .thumb {
+  flex: none;
+  width: 84px;
+}
+
+.need .count {
+  flex: none;
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffd166;
+}
+
+.step-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  max-width: calc(100% - 24px);
+  padding: 8px 20px 10px;
+  text-align: center;
+  background: #141129d9;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.step-banner.inner {
+  background: #0f3a3fe6;
+  border-color: var(--brick);
+}
+
+.step-banner strong {
+  font-size: 20px;
+}
+
+.step-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.play-bottom {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.transport {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.button.huge {
+  min-height: 62px;
+  min-width: 62px;
+  padding: 0 24px;
+  font-size: 19px;
+  border-radius: 20px;
+}
+
+.button.huge.square {
+  padding: 0;
+}
+
+.button.huge .icon {
+  width: 30px;
+  height: 30px;
+}
+
+.progress {
+  flex: 1;
+}
+
+.progress .field {
+  margin: 0;
+}
+
+.play-strip {
+  position: relative;
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4185 transparent;
+}
+
+.play-strip li {
+  flex: none;
+  width: 104px;
+}
+
+.play-strip .card {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.play-strip .card span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.play-strip .card[aria-current='true'] {
+  border-color: var(--story);
+}
+
+/* How far the scene is. */
+.play-strip .card[aria-current='true']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 5px;
+  background: var(--story);
+  transform: scaleX(var(--time, 0));
+  transform-origin: left;
+}
+
+.the-end {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 14px;
+  background: #0b0a1a99;
+}
+
+.the-end strong {
+  flex-basis: 100%;
+  font-size: clamp(38px, 8vw, 76px);
+  font-weight: 800;
+  text-align: center;
+  text-shadow: 0 0 30px var(--story);
+}
+
+/* Menu */
+
+.menu {
+  position: relative;
+}
+
+.menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 4;
+  display: grid;
+  gap: 6px;
+  width: 270px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid #5a4ea3;
+  border-radius: 16px;
+  box-shadow: 0 14px 50px #000c;
+}
+
+.menu-panel .field {
+  margin: 0;
+}
+
+.button.entry {
+  justify-content: flex-start;
+}
+
+/* Words of a scene */
+
+.scene-words {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.caption {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  width: max-content;
+  max-width: min(44ch, calc(100% - 28px));
+  padding: 10px 20px;
+  font-size: clamp(18px, 2.1vw, 30px);
+  font-weight: 700;
+  line-height: 1.32;
+  text-align: center;
+  text-wrap: balance;
+  background: #0b0a1acc;
+  border-radius: 18px;
+  transform: translateX(-50%);
+}
+
+.bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(24ch, 70%);
+  padding: 9px 16px;
+  font-size: clamp(16px, 1.7vw, 24px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  color: #1b1535;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 4px 18px #0007;
+}
+
+.bubble::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 1px);
+  left: var(--tail, 50%);
+  border: 9px solid transparent;
+  border-top: 13px solid #fff;
+  transform: translateX(-50%);
+}
+
+/* Large picture */
+
+body.large {
+  grid-template-rows: minmax(0, 1fr);
+  background: #000;
+}
+
+body.large > .top,
+body.large > .foot,
+body.large .play-side,
+body.large .play-strip,
+body.large .play-title,
+body.large .play-top > .all,
+body.large .play-top > .change {
+  display: none;
+}
+
+/* Only the icons are left. */
+body.large .play-top .button:not(.square, .entry) {
+  width: var(--touch);
+  padding: 0;
+}
+
+body.large .play-top .button:not(.square, .entry) span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Not over the buttons. */
+body.large .toast {
+  top: 70px;
+  bottom: auto;
+}
+
+body.large .tab-panel {
+  padding: 0;
+}
+
+body.large .play-view {
+  gap: 0;
+}
+
+body.large .stage-slot {
+  border: 0;
+  border-radius: 0;
+}
+
+body.large .play-top {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+}
+
+body.large .play-bottom {
+  position: absolute;
+  right: 0;
+  bottom: 12px;
+  left: 0;
+  z-index: 2;
+  justify-content: center;
+  pointer-events: none;
+}
+
+body.large .progress {
+  display: none;
+}
+
+body.large .transport {
+  padding: 6px;
+  background: #141129b3;
+  border-radius: 24px;
+  pointer-events: auto;
+}
+
+body.large .caption {
+  bottom: 98px;
+}
+
+@media (max-width: 900px) {
+  .play-middle {
+    flex-direction: column;
+  }
+
+  .play-side {
+    flex: none;
+    width: auto;
+    max-height: 34%;
+    gap: 12px;
+    padding: 10px;
+  }
+
+  .about {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .about p {
+    grid-column: 1 / -1;
+  }
+
+  .need ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+
+  .need li {
+    flex: none;
+  }
+
+  .play-bottom {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .transport,
+  .progress,
+  .play-strip {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .play-strip {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 760px) {
+  .play-top .button:not(.square, .entry) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .play-top .button:not(.square, .entry) {
+    width: var(--touch);
+    padding: 0;
+  }
+
+  .play-title {
+    font-size: 17px;
+  }
+
+  .step-banner strong {
+    font-size: 16px;
+  }
+
+  .button.huge {
+    min-height: 54px;
+    padding: 0 16px;
+    font-size: 17px;
+  }
+
+  .transport {
+    gap: 5px;
+  }
+
+  .transport .button {
+    white-space: nowrap;
+  }
+
+  .transport .button:first-of-type + .button span {
+    display: none;
+  }
+}
+
+/* The page scrolls. */
+@media (max-height: 559px), (max-height: 639px) and (max-width: 900px) {
+  body:not(.large) :is(.play-gallery, .play-view) {
+    height: auto;
+  }
+
+  body:not(.large) .play-gallery {
+    overflow: visible;
+  }
+
+  body:not(.large) .play-middle {
+    align-items: flex-start;
+  }
+
+  body:not(.large) .play-middle .stage-slot {
+    flex: 1;
+  }
+}
+
+@media (max-height: 639px) and (max-width: 900px) {
+  body:not(.large) .play-middle {
+    align-items: stretch;
+  }
+
+  body:not(.large) .play-middle .stage-slot {
+    flex: none;
+  }
+}

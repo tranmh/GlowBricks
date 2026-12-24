@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0d0b1e" />
+    <title>GlowBricks</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171335'/%3E%3Cpath fill='%23ffb400' d='M5 14l11-5 11 5-11 5z'/%3E%3Cpath fill='%23ff4f9a' d='M5 14l11 5v8L5 22z'/%3E%3Cpath fill='%238e44ff' d='M27 14l-11 5v8l11-5z'/%3E%3Cpath fill='%23fff3c4' d='M12.500 11.500l2-1.800h3l2 1.800-2 1.900h-3z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <span class="wordmark"><span>Glow</span>Bricks</span>
+      <div id="tabs"></div>
+      <span id="status" class="status" role="status"></span>
+    </header>
+    <main id="main" class="main"></main>
+    <footer class="foot">Not affiliated with any toy brick maker.</footer>
+    <p id="denied" class="fatal" role="alert" hidden>
+      This server needs an access token, and this page has none or a wrong one. Open the page with the address that ends in
+      <code>?token=…</code>. The server uses the token in GLOWBRICKS_TOKEN; Claude can tell you the complete address (tool
+      <code>get_viewer_url</code>).
+    </p>
+    <p id="fatal" class="fatal" role="alert" hidden></p>
+    <div id="toast" class="toast" role="status"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
