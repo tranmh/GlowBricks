@@ -427,6 +427,9 @@ rate, and `?stress=5000&fps` for a test with 5,000 bricks.
 
 ## Development
 
+`make` lists shortcuts for all of this, among them `make start`, `make stop`, `make restart`, `make status` and
+`make backup`. They act on the server on `GLOWBRICKS_PORT`.
+
 ```sh
 npm run dev         # server from source, restarts on changes
 npm run dev:web     # page with hot reload on Vite's own port, connected to the server above
