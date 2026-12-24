@@ -552,10 +552,10 @@ describe('saving and undo', () => {
 
   it('warns if a story no longer has room for a build that grows', async () => {
     await makeBuild('Tile', [{ op: 'fill', brick: 'tile-1x1', from: [0, 0, 0], to: [39, 24, 0] }]);
-    await run('edit_story', { ops: [{ op: 'add_scene', scene: scene({ actors: Array.from({ length: 5 }, (_, i) => ({ id: `t${i}`, build: 'tile', at: [0, 0, 0] })) }) }] });
+    await run('edit_story', { ops: [{ op: 'add_scene', scene: scene({ actors: Array.from({ length: 20 }, (_, i) => ({ id: `t${i}`, build: 'tile', at: [0, 0, 0] })) }) }] });
     expect((await run('save_story', { name: 'Full' })).warnings).toEqual([]);
     await run('edit_build', { ops: [{ op: 'repeat', pieces: { box: { from: [0, 0, 0], to: [39, 9, 0] } }, count: 1, by: [0, 25, 0] }] });
-    expect((await run('save_build', {})).warnings).toEqual([expect.stringMatching(/^The story "Full" now has a problem\. Scene 1: more than 6000 bricks/)]);
+    expect((await run('save_build', {})).warnings).toEqual([expect.stringMatching(/^The story "Full" now has a problem\. Scene 1: more than 24000 bricks/)]);
   });
 
   it('refuses to delete what is in use, and names the users', async () => {

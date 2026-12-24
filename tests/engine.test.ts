@@ -801,7 +801,7 @@ describe('checks', () => {
     expect(check({ actions: [{ actor: 'y', at: 0, do: 'wobble' }] })).toBe('Scene 1: action 1 (wobble): there is no actor "y"');
     expect(check({ actions: [{ actor: 'x', at: -1, do: 'show' }] })).toContain('at and dur');
     expect(check({ actions: [{ actor: 'x', at: 0, do: 'glow', to: 3 }] })).toContain('0 to 1');
-    expect(check({ actors: Array.from({ length: 25 }, (_, i) => ({ ...actor, id: `a${i}` })) })).toContain('at most 24');
+    expect(check({ actors: Array.from({ length: 65 }, (_, i) => ({ ...actor, id: `a${i}` })) })).toContain('at most 64');
   });
 });
 

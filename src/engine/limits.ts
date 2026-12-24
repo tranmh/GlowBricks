@@ -17,9 +17,9 @@ export const LIMITS = {
   coordinate: 1000,
 
   scenesPerStory: 40,
-  actorsPerScene: 24,
-  actionsPerScene: 100,
-  resolvedPiecesPerScene: 6000,
+  actorsPerScene: 64,
+  actionsPerScene: 400,
+  resolvedPiecesPerScene: 24000,
   /** Longest `duration`, `at` and `dur`, in seconds. */
   sceneSeconds: 120,
   actorScale: 20,

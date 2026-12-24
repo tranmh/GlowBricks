@@ -345,8 +345,8 @@ describe('story ops', () => {
   it('count the bricks of all actors, and leave a story with a missing build editable', () => {
     const big: BuildDef = { id: 'big', name: 'Big', pieces: Array.from({ length: 2000 }, (_, i) => ({ id: `p${i}`, brick: 'plate-1x1', pos: [i % 50, Math.floor(i / 50), 0] as Vec3 })) };
     const l = createCatalog({ builds: [big] }, BUILTIN);
-    const four = ['a', 'b', 'c', 'd'].map((id): StoryOp => ({ op: 'add_actor', scene: 0, actor: actor({ id, build: 'big' }) }));
-    expect(() => applyStoryOps(story(scene([], { actors: [] })), four, l)).toThrow(/^Op 4 .*more than 6000 bricks/);
+    const many = Array.from({ length: 13 }, (_, i): StoryOp => ({ op: 'add_actor', scene: 0, actor: actor({ id: `a${i}`, build: 'big' }) }));
+    expect(() => applyStoryOps(story(scene([], { actors: [] })), many, l)).toThrow(/^Op 13 .*more than 24000 bricks/);
     const broken = story(scene([], { actors: [actor({ build: 'gone' })] }));
     const { item, warnings } = edit(broken, { op: 'set_scene', scene: 0, set: { caption: 'Hi' } });
     expect(item.scenes[0].caption).toBe('Hi');
