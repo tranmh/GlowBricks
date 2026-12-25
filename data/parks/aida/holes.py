@@ -10,6 +10,6 @@ for v in o.values():
             x,y,z=[v['lo'][k]+t['pos'][k]+p['pos'][k]-(m['o'][k] if k<2 else 0) for k in range(3)];B[x:x+a,y:y+b,z]+=1;n+=1
 M=(W>0)&(B==0);print('bricks',n,'double or wrong',int(((B>1)|((B>0)&(W==0))).sum()),'missing cells',int(M.sum()))
 H={}
-for x,y,z in np.argwhere(M):H.setdefault((x//32,y//19,z//22),[]).append((int(x),int(y),int(z),m['pal'][W[x,y,z]]['color']))
+for x,y,z in np.argwhere(M):H.setdefault((x//32,y//19,z//27),[]).append((int(x),int(y),int(z),m['pal'][W[x,y,z]]['color']))
 for k,l in sorted(H.items(),key=lambda q:-len(q[1]))[:16]:print(len(l),l[0],l[-1])
 np.save('b.npy',np.where(B>0,W,0))
