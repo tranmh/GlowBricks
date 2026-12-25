@@ -10,7 +10,7 @@
   </tr>
 </table>
 
-<p align="center"><b><a href="docs/user-gallery.md">User gallery: all 20 stories with more than 900,000 bricks</a></b></p>
+<p align="center"><b><a href="docs/user-gallery.md">User gallery: all 24 stories with more than 900,000 bricks</a></b></p>
 <!-- /user-gallery:top -->
 
 A virtual box of glowing building bricks in the browser, made for children. Design single bricks, put them together to
@@ -211,11 +211,17 @@ it under a name of your own.
 
 ## User gallery
 
-Stories and builds that were made with GlowBricks, up to 1,000,000 bricks each. They do not come with it, these are only
+Stories and builds that were made with GlowBricks, up to 10,000,000 bricks each. They do not come with it, these are only
 pictures. Press one to see all its scenes in the [user gallery](docs/user-gallery.md).
 
 <!-- user-gallery:all -->
 <table>
+  <tr>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-frankfurt-skyline"><img src="docs/screenshots/user/frankfurt-skyline/01.jpg" width="200" alt="Frankfurt Skyline: Die Skyline von Frankfurt"></a><br><b>Frankfurt Skyline</b><br><i>10,000,000 bricks, 16 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-hanoi"><img src="docs/screenshots/user/hanoi/01.jpg" width="200" alt="Hanoi: Xin chào, Hanoi!"></a><br><b>Hanoi</b><br><i>1,923,602 bricks, 18 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-das-alte-rom"><img src="docs/screenshots/user/das-alte-rom/01.jpg" width="200" alt="Das alte Rom: Das alte Rom"></a><br><b>Das alte Rom</b><br><i>1,909,469 bricks, 14 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-glowropa"><img src="docs/screenshots/user/glowropa/01.jpg" width="200" alt="Glowropa: Willkommen in Glowropa"></a><br><b>Glowropa</b><br><i>1,808,556 bricks, 15 scenes</i></td>
+  </tr>
   <tr>
     <td width="25%" valign="top"><a href="docs/user-gallery.md#story-aida"><img src="docs/screenshots/user/aida/01.jpg" width="200" alt="AIDA: Leinen los!"></a><br><b>AIDA</b><br><i>1,000,000 bricks, 11 scenes</i></td>
     <td width="25%" valign="top"><a href="docs/user-gallery.md#story-berlin"><img src="docs/screenshots/user/berlin/01.jpg" width="200" alt="Berlin: Berlin"></a><br><b>Berlin</b><br><i>1,000,000 bricks, 8 scenes</i></td>

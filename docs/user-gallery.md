@@ -5,7 +5,11 @@
 Stories and builds that were made with GlowBricks. Names and texts are in the language in which they were written.
 The number of bricks of a story is that of its largest scene. [Back to the README](../README.md)
 
-**Stories with more than 900,000 bricks:** [AIDA](#story-aida) ·
+**Stories with more than 900,000 bricks:** [Frankfurt Skyline](#story-frankfurt-skyline) ·
+[Hanoi](#story-hanoi) ·
+[Das alte Rom](#story-das-alte-rom) ·
+[Glowropa](#story-glowropa) ·
+[AIDA](#story-aida) ·
 [Berlin](#story-berlin) ·
 [Chinesische Mauer](#story-chinesische-mauer) ·
 [Das alte Peking](#story-das-alte-peking) ·
@@ -33,6 +37,167 @@ The number of bricks of a story is that of its largest scene. [Back to the READM
 **Builds:** [Single builds](#single-builds)
 
 ## Stories with more than 900,000 bricks
+
+<a id="story-frankfurt-skyline"></a>
+
+### Frankfurt Skyline
+
+Frankfurt am Main aus 10.000.000 Steinen: Commerzbank, Messeturm, Main Tower, Römer, Dom, Hauptbahnhof, Alte Oper, Eiserner Steg, EZB und Europaturm. Türme etwa im Maßstab, der Stadtplan ist verkleinert.
+
+*10,000,000 bricks, 16 scenes*
+
+<p align="center"><img src="screenshots/user/frankfurt-skyline/01.jpg" width="960" alt="Frankfurt Skyline: Die Skyline von Frankfurt"><br><b>Die Skyline von Frankfurt</b><br>Das ist Frankfurt am Main. Nirgends in Deutschland stehen so viele Hochhäuser. Die Leute sagen auch Mainhattan dazu!</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/02.jpg" width="300" alt="Frankfurt Skyline: Der Commerzbank-Tower"><br><b>Der Commerzbank-Tower</b><br>Der Commerzbank-Tower ist 259 Meter hoch, mit Antenne sogar 300. In dem Turm wachsen neun Gärten mit echten Bäumen!</td>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/03.jpg" width="300" alt="Frankfurt Skyline: Oben auf dem Main Tower"><br><b>Oben auf dem Main Tower</b><br>Auf das Dach vom Main Tower darf jeder hinauf. Der Aufzug ist rasend schnell. Von oben sehen die Autos aus wie Spielzeug.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/04.jpg" width="300" alt="Frankfurt Skyline: Messeturm und Hammermann"><br><b>Messeturm und Hammermann</b><br>Der Messeturm sieht aus wie ein riesiger Bleistift. Davor steht der Hammering Man. Er hebt und senkt den ganzen Tag seinen Hammer.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/05.jpg" width="300" alt="Frankfurt Skyline: Im Hauptbahnhof"><br><b>Im Hauptbahnhof</b><br>Wir heben das Dach vom Hauptbahnhof ab! Jeden Tag steigen hier Hunderttausende Menschen ein, aus und um. Da kommt ein schneller Zug.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/06.jpg" width="300" alt="Frankfurt Skyline: Mit der bunten Straßenbahn"><br><b>Mit der bunten Straßenbahn</b><br>Der Ebbelwei-Express ist eine alte bunte Straßenbahn. Ebbelwei heißt Apfelwein. Für Kinder gibt es Apfelsaft und Brezeln.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/07.jpg" width="300" alt="Frankfurt Skyline: Der Euro"><br><b>Der Euro</b><br>Das große blaue Zeichen steht für den Euro, unser Geld. Die zwölf gelben Sterne kennst du von der Fahne Europas.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/08.jpg" width="300" alt="Frankfurt Skyline: Auf dem Römerberg"><br><b>Auf dem Römerberg</b><br>Das Haus mit den Treppengiebeln heißt Römer. Es ist seit über 600 Jahren das Rathaus. Gegenüber stehen Häuser aus Fachwerk.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/09.jpg" width="300" alt="Frankfurt Skyline: Der Kaiserdom"><br><b>Der Kaiserdom</b><br>Im Dom wurden früher Kaiser gekrönt. Sein Turm ist 95 Meter hoch. Wer hinauf will, muss 328 Stufen steigen!</td>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/10.jpg" width="300" alt="Frankfurt Skyline: Am Eisernen Steg"><br><b>Am Eisernen Steg</b><br>Der Eiserne Steg ist eine Brücke nur für Fußgänger. Er ist über 150 Jahre alt. Unten fahren Ausflugsschiffe und Ruderboote.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/11.jpg" width="300" alt="Frankfurt Skyline: Auf der Zeil"><br><b>Auf der Zeil</b><br>Die Zeil ist eine lange Straße zum Einkaufen. Das Haus aus Glas hat ein riesiges Loch, als hätte jemand den Finger hineingesteckt!</td>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/12.jpg" width="300" alt="Frankfurt Skyline: Bulle und Bär"><br><b>Bulle und Bär</b><br>Vor der Börse stehen ein Bulle und ein Bär. Steigen die Preise, freut sich der Bulle. Fallen sie, brummt der Bär.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/13.jpg" width="300" alt="Frankfurt Skyline: Die Alte Oper"><br><b>Die Alte Oper</b><br>Die Alte Oper war im Krieg zerstört. Viele Menschen haben Geld gespendet, damit sie wieder aufgebaut wird. Heute gibt es hier Konzerte.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/14.jpg" width="300" alt="Frankfurt Skyline: Die Europäische Zentralbank"><br><b>Die Europäische Zentralbank</b><br>In den zwei schiefen Glastürmen wird auf den Euro aufgepasst. Davor steht die alte Großmarkthalle. Dort gab es früher Obst und Gemüse.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/15.jpg" width="300" alt="Frankfurt Skyline: Hoch in der Luft"><br><b>Hoch in der Luft</b><br>Der Europaturm ist 337 Meter hoch. Die Frankfurter nennen ihn Ginnheimer Spargel. Der Ballon sieht aus wie ein Bembel, das ist ein Krug für Apfelwein.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/frankfurt-skyline/16.jpg" width="300" alt="Frankfurt Skyline: Gute Nacht, Frankfurt"><br><b>Gute Nacht, Frankfurt</b><br>Abends gehen in den Türmen die Lichter an. Über dem Main leuchtet ein Feuerwerk. Gute Nacht, Frankfurt!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-hanoi"></a>
+
+### Hanoi
+
+Hanoi aus 1.918.580 Steinen: Hoan-Kiem-See, Altstadt, Zugstraße, Long-Bien-Brücke, Literaturtempel, Mausoleum, Zitadelle, Westsee und Landmark 72. Frei nachgebaut, der Stadtplan ist zusammengerückt.
+
+*1,923,602 bricks, 18 scenes*
+
+<p align="center"><img src="screenshots/user/hanoi/01.jpg" width="960" alt="Hanoi: Xin chào, Hanoi!"><br><b>Xin chào, Hanoi!</b><br>Xin chào! Das heißt Guten Tag. Wir sind in Hanoi, der Hauptstadt von Vietnam. Hier gibt es viele Seen, Tempel und Mopeds.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/02.jpg" width="300" alt="Hanoi: Der See des zurückgegebenen Schwertes"><br><b>Der See des zurückgegebenen Schwertes</b><br>Mitten in Hanoi liegt der Hoan-Kiem-See. Eine Sage erzählt: Eine goldene Schildkröte lieh dem König ein Zauberschwert. Später holte sie es hier wieder ab.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/03.jpg" width="300" alt="Hanoi: Die rote Brücke"><br><b>Die rote Brücke</b><br>Diese rote Brücke heißt Brücke der aufgehenden Sonne. Sie führt zum Jadeberg-Tempel auf einer kleinen Insel.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/04.jpg" width="300" alt="Hanoi: In der Altstadt"><br><b>In der Altstadt</b><br>In der Altstadt sind die Häuser schmal und lang wie Röhren. Und überall sausen Mopeds: mit Blumen, mit Kisten und mit der ganzen Familie!</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/05.jpg" width="300" alt="Hanoi: In der Markthalle"><br><b>In der Markthalle</b><br>Wir heben das Dach vom Dong-Xuan-Markt ab. An den Ständen gibt es Obst, Stoffe und Spielzeug. Was würdest du kaufen?</td>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/06.jpg" width="300" alt="Hanoi: Die Zugstraße"><br><b>Die Zugstraße</b><br>Achtung, der Zug kommt! In dieser Gasse fährt er ganz dicht an den Häusern vorbei. Alle bleiben an der Wand stehen und winken.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/07.jpg" width="300" alt="Hanoi: Die Long-Bien-Brücke"><br><b>Die Long-Bien-Brücke</b><br>Die Long-Bien-Brücke ist über 120 Jahre alt. In der Mitte fährt der Zug, außen fahren die Mopeds. Darunter fließt der Rote Fluss.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/08.jpg" width="300" alt="Hanoi: Die Kathedrale"><br><b>Die Kathedrale</b><br>Die Sankt-Josephs-Kathedrale haben Franzosen gebaut. Ihre zwei Türme sind vom vielen Regen ganz grau geworden.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/09.jpg" width="300" alt="Hanoi: Das Opernhaus"><br><b>Das Opernhaus</b><br>Im gelben Opernhaus gibt es Musik und Tanz. Es sieht ein bisschen aus wie die große Oper in Paris.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/10.jpg" width="300" alt="Hanoi: Das Wasserpuppentheater"><br><b>Das Wasserpuppentheater</b><br>Hier tanzen Puppen auf dem Wasser! Die Spieler stehen versteckt hinter dem Vorhang, bis zum Bauch im Wasser.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/11.jpg" width="300" alt="Hanoi: Der Literaturtempel"><br><b>Der Literaturtempel</b><br>Vor fast tausend Jahren war das die erste Universität von Vietnam. Steinerne Schildkröten tragen Tafeln mit den Namen der besten Schüler.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/12.jpg" width="300" alt="Hanoi: Das Mausoleum"><br><b>Das Mausoleum</b><br>In diesem grauen Haus ruht Ho Chi Minh. Er war der erste Präsident von Nordvietnam. Davor liegt ein riesiger Platz mit Palmen und Rasen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/13.jpg" width="300" alt="Hanoi: Die Einsäulenpagode"><br><b>Die Einsäulenpagode</b><br>Diese kleine Pagode steht auf nur einer Säule. Sie soll aussehen wie eine Lotusblüte, die aus dem Wasser wächst.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/14.jpg" width="300" alt="Hanoi: Flaggenturm und Zitadelle"><br><b>Flaggenturm und Zitadelle</b><br>Auf dem alten Flaggenturm weht die Fahne von Vietnam: ein gelber Stern auf rotem Grund. Dahinter steht das Tor der Königsstadt.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/15.jpg" width="300" alt="Hanoi: Am Westsee"><br><b>Am Westsee</b><br>Der Turm der Tran-Quoc-Pagode hat elf Stockwerke. In jedem sitzen weiße Buddhas. Auf dem See fahren Schwanenboote zwischen Lotusblumen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/16.jpg" width="300" alt="Hanoi: Hanoi wächst in den Himmel"><br><b>Hanoi wächst in den Himmel</b><br>Im Westen stehen neue Hochhäuser. Der Landmark-Turm hat 72 Stockwerke. Ganz oben kann man fast die ganze Stadt sehen.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/17.jpg" width="300" alt="Hanoi: Die Nhat-Tan-Brücke"><br><b>Die Nhat-Tan-Brücke</b><br>Fünf bunte Türme halten diese Brücke. Sie stehen für die fünf alten Tore von Hanoi. Die Seile sehen aus wie Fächer.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/hanoi/18.jpg" width="300" alt="Hanoi: Chúc mừng năm mới!"><br><b>Chúc mừng năm mới!</b><br>Beim Tet-Fest beginnt das neue Jahr. Dann leuchten Lampions, und über dem See gibt es ein Feuerwerk. Chúc mừng năm mới! Frohes neues Jahr!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-das-alte-rom"></a>
+
+### Das alte Rom
+
+Das alte Rom um das Jahr 320 aus 1.909.469 Steinen: Kolosseum, Forum, Circus Maximus, Pantheon, Thermen, Kapitol, Palatin, Tiber und Stadtmauer. Frei nachgebaut und verkleinert, nicht maßstabsgetreu.
+
+*1,909,469 bricks, 14 scenes*
+
+<p align="center"><img src="screenshots/user/das-alte-rom/01.jpg" width="960" alt="Das alte Rom: Das alte Rom"><br><b>Das alte Rom</b><br>Das ist Rom vor 1700 Jahren. Hier wohnten einmal eine Million Menschen. Es war die größte Stadt der Welt!</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/02.jpg" width="300" alt="Das alte Rom: Auf dem Forum"><br><b>Auf dem Forum</b><br>Das Forum ist der große Platz mitten in Rom. Hier wird gehandelt, gebetet und geredet. Ein reicher Herr lässt sich in der Sänfte tragen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/03.jpg" width="300" alt="Das alte Rom: Das Kolosseum"><br><b>Das Kolosseum</b><br>50.000 Menschen passen in das Kolosseum. Durch achtzig Tore kommen sie hinein. Heute wird ein Elefant aus Afrika gezeigt!</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/04.jpg" width="300" alt="Das alte Rom: Wagenrennen"><br><b>Wagenrennen</b><br>Im Circus Maximus rasen die Wagen sieben Runden um die Mitte. Die Leute jubeln für Rot, Weiß, Blau oder Grün. Für wen bist du?</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/05.jpg" width="300" alt="Das alte Rom: Der Palast auf dem Palatin"><br><b>Der Palast auf dem Palatin</b><br>Auf dem Hügel Palatin wohnt der Kaiser. Von diesem Namen kommt unser Wort Palast. Aus seinem Haus kann er das Rennen sehen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/06.jpg" width="300" alt="Das alte Rom: Die Gänse vom Kapitol"><br><b>Die Gänse vom Kapitol</b><br>Auf dem Kapitol steht der Tempel des Jupiter mit goldenem Dach. Eine Sage erzählt: Schnatternde Gänse haben die Römer einmal nachts vor Feinden gewarnt.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/07.jpg" width="300" alt="Das alte Rom: Das Pantheon"><br><b>Das Pantheon</b><br>Wir heben die Kuppel ab! Oben hat sie ein rundes Loch. Man nennt es das Auge. Dort scheint die Sonne herein, und manchmal regnet es auch hinein.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/08.jpg" width="300" alt="Das alte Rom: Wasser aus den Bergen"><br><b>Wasser aus den Bergen</b><br>Elf lange Wasserleitungen bringen frisches Wasser aus den Bergen in die Stadt. Hoch oben auf den Bögen fließt es zu Brunnen und Bädern.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/09.jpg" width="300" alt="Das alte Rom: In den Thermen"><br><b>In den Thermen</b><br>In den Thermen baden die Römer warm, lauwarm und kalt. Der Fußboden ist geheizt! Hier trifft man Freunde und treibt Sport.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/10.jpg" width="300" alt="Das alte Rom: Schiffe auf dem Tiber"><br><b>Schiffe auf dem Tiber</b><br>Schiffe bringen Korn, Öl und Wein. Die leeren Ölkrüge werfen die Römer auf einen Haufen. Daraus ist ein ganzer Berg geworden!</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/11.jpg" width="300" alt="Das alte Rom: In der Subura"><br><b>In der Subura</b><br>Die meisten Römer wohnen zur Miete in hohen Häusern. Unten sind Läden und Garküchen. Das Wasser holt man am Brunnen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/12.jpg" width="300" alt="Das alte Rom: Die große Mauer"><br><b>Die große Mauer</b><br>Kaiser Aurelian ließ eine Mauer um ganz Rom bauen, 19 Kilometer lang. Auf der Via Appia ziehen Soldaten in die Stadt.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/13.jpg" width="300" alt="Das alte Rom: Das Grab des Kaisers"><br><b>Das Grab des Kaisers</b><br>Dieser runde Turm ist das Grab von Kaiser Hadrian. Er steht heute noch und heißt Engelsburg. Vielleicht warst du schon einmal dort?</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-rom/14.jpg" width="300" alt="Das alte Rom: Gute Nacht, Rom"><br><b>Gute Nacht, Rom</b><br>Im Tempel der Vesta brennt ein Feuer, das nie ausgehen darf. Nachts rumpeln die Ochsenkarren durch die Straßen, denn am Tag sind sie verboten. Gute Nacht, Rom!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-glowropa"></a>
+
+### Glowropa
+
+Ein erfundener Europa-Freizeitpark aus 1.807.580 Steinen: neun Länder, fünf Achterbahnen, Riesenrad, Einschienenbahn, Karussells, Märchenschloss, Hotels und fast 12.000 Besucher. Alle Bahnen und Gebäude sind eigene Entwürfe.
+
+*1,808,556 bricks, 15 scenes*
+
+<p align="center"><img src="screenshots/user/glowropa/01.jpg" width="960" alt="Glowropa: Willkommen in Glowropa"><br><b>Willkommen in Glowropa</b><br>Willkommen in Glowropa, dem Freizeitpark, in dem man an einem einzigen Tag durch ganz Europa reisen kann!</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/02.jpg" width="300" alt="Glowropa: Das große Tor"><br><b>Das große Tor</b><br>Durch das große Tor geht es hinein. Oben fährt schon die Einschienenbahn vorbei. Hast du deine Eintrittskarte dabei?</td>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/03.jpg" width="300" alt="Glowropa: Frankreich"><br><b>Frankreich</b><br>In Frankreich dreht sich das Pferdekarussell neben dem eisernen Turm. Es duftet nach frischen Crêpes.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/04.jpg" width="300" alt="Glowropa: Windmühlen und Tulpen"><br><b>Windmühlen und Tulpen</b><br>In Holland blühen die Tulpen in allen Farben. Die Windmühlen warten auf den Wind.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/05.jpg" width="300" alt="Glowropa: Teezeit in England"><br><b>Teezeit in England</b><br>In England dreht man sich in riesigen Teetassen, bis einem schwindelig wird. Der Uhrturm zeigt, wann Teezeit ist.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/06.jpg" width="300" alt="Glowropa: Italien am Kanal"><br><b>Italien am Kanal</b><br>In Italien gleitet eine Gondel leise über den Kanal. Auf dem Platz plätschert der Brunnen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/07.jpg" width="300" alt="Glowropa: Achterbahn Polarlicht"><br><b>Achterbahn Polarlicht</b><br>Klack, klack, klack, hinauf auf den höchsten Berg der Achterbahn. Und jetzt: Hände hoch!</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/08.jpg" width="300" alt="Glowropa: Der Holzwurm"><br><b>Der Holzwurm</b><br>Der Holzwurm ist eine Achterbahn ganz aus Holz. Sie rattert und knarzt, aber sie ist sehr stabil.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/09.jpg" width="300" alt="Glowropa: Am Fjord"><br><b>Am Fjord</b><br>Im hohen Norden schaukeln runde Boote durch den Fjord. Dahinter steht eine Kirche, die ganz aus Holz gebaut ist.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/10.jpg" width="300" alt="Glowropa: Der Schneeberg"><br><b>Der Schneeberg</b><br>In den Alpen sausen die Bobs dreimal um den Berg herum, vom Gipfel bis ins Tal.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/11.jpg" width="300" alt="Glowropa: Feuer und Eis"><br><b>Feuer und Eis</b><br>Auf Island glüht die Lava, und heißes Wasser schießt aus dem Boden. Der Lavablitz fährt mittendurch.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/12.jpg" width="300" alt="Glowropa: Platsch!"><br><b>Platsch!</b><br>In Griechenland stehen weiße Häuser mit blauen Kuppeln. Und wer hier Achterbahn fährt, wird garantiert nass.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/13.jpg" width="300" alt="Glowropa: Sonne, Stiere und Segel"><br><b>Sonne, Stiere und Segel</b><br>Im Süden liegt ein altes Segelschiff im Hafen. Der Kettenflieger dreht seine Runden, und die Füße baumeln in der Luft.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/14.jpg" width="300" alt="Glowropa: Das Schloss am See"><br><b>Das Schloss am See</b><br>Mitten im Park steht das Schloss. Vom Riesenrad und vom Boot aus sieht man es am besten.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/glowropa/15.jpg" width="300" alt="Glowropa: Gute Nacht, Glowropa"><br><b>Gute Nacht, Glowropa</b><br>Am Abend leuchten tausend Lichter, und über dem Schloss knallt das Feuerwerk. Gute Nacht, Glowropa, und bis morgen!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
 
 <a id="story-aida"></a>
 

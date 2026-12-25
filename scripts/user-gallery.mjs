@@ -5,6 +5,7 @@
 //   node scripts/user-gallery.mjs titanic burger     draws only these again
 //   node scripts/user-gallery.mjs titanic:3          draws only scene 4 of this story again (scenes count from 0)
 //   node scripts/user-gallery.mjs --pages            draws nothing, writes only the pages
+//   --without <id>       leaves this story or build out of the pages, can be given several times
 //   --url <address>      another server than http://127.0.0.1:3841/
 //   --workers <number>   browsers at the same time; a scene with a million bricks needs much memory
 //   --software           draws without the graphics card
@@ -32,6 +33,7 @@ const { values, positionals } = parseArgs({
     url: { type: 'string', default: 'http://127.0.0.1:3841/' },
     workers: { type: 'string', default: '3' },
     pages: { type: 'boolean' },
+    without: { type: 'string', multiple: true, default: [] },
     software: { type: 'boolean' },
   },
 });
@@ -101,6 +103,20 @@ const draw = (page, request, moment, width, height) =>
     g.drawImage(full, 0, 0, width, height);
     return small.toDataURL('image/jpeg', 0.84).split(',')[1];
   }, [request, moment, width, height]);
+
+/**
+ * While an item is drawn, the page keeps all builds. Otherwise a large story that the server shows at the moment fills
+ * the memory for builds alone, and those of the item are dropped before they are drawn.
+ */
+const keepBuilds = (page, keep) =>
+  page.evaluate((keep) => {
+    const { client } = window.glowbricks;
+    if (keep) client.forget = () => {};
+    else {
+      delete client.forget;
+      client.forget(new Set());
+    }
+  }, keep);
 
 async function drawItem(page, item, only) {
   const scenes = item.kind === 'build' ? [undefined] : [...item.scenes.keys()].filter((n) => only === undefined || n === only);
@@ -218,6 +234,11 @@ const failures = [];
 let items;
 try {
   items = await collect(first.page);
+  for (const id of values.without) {
+    if (![...items.stories, ...items.builds].some((i) => i.id === id)) throw new Error(`There is nothing of your own called ${id}`);
+  }
+  const shown = (i) => !values.without.includes(i.id);
+  items = { stories: items.stories.filter(shown), builds: items.builds.filter(shown) };
   const all = [...items.stories, ...items.builds];
   const wanted = positionals.map((text) => {
     const [id, scene] = text.split(':');
@@ -230,7 +251,9 @@ try {
   const work = async (tab) => {
     for (let job = queue.shift(); job; job = queue.shift()) {
       try {
+        await keepBuilds(tab.page, true);
         await drawItem(tab.page, job.item, job.only);
+        await keepBuilds(tab.page, false);
       } catch (e) {
         failures.push(`${job.item.id}: ${e.message}`);
       }
