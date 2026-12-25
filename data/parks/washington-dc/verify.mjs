@@ -1,0 +1,5 @@
+// independent check with the engine: node verify.mjs k/m
+import {readFileSync,readdirSync} from 'fs';
+const e=await import('/home/tranmh/work/GlowBricks/dist/engine/index.js');const o=JSON.parse(readFileSync('out.json')),by=new Map(readdirSync('final').map(f=>JSON.parse(readFileSync('final/'+f))).map(b=>[b.id,b])),lib={brick:i=>e.BUILTIN.brick(i),build:i=>by.get(i)};
+const[k,m]=process.argv[2].split('/').map(Number);let n=0,ok=0,loose=0;
+[...o.sec,...Object.values(o.X).map(id=>({id,n:o.cnt[id]}))].forEach((s,i)=>{if(i%m!==k)return;const c=e.checkBuild(by.get(s.id),lib),a=c.analysis;n+=a.pieces.length;loose+=a.loose.length;const bad=c.problems.length||a.overlaps.length||a.limits.length||a.broken.length||a.pieces.length!==s.n||a.loose.length||s.at&&String(a.size.slice(0,2))!=='128,128';if(bad)console.log('BAD',s.id,a.size,a.pieces.length,s.n,'loose',a.loose.length,'overlaps',a.overlaps.length,JSON.stringify([c.problems,a.limits,a.broken]).slice(0,300));else ok++});console.log(process.argv[2],'ok',ok,'bricks',n,'loose',loose);

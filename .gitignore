@@ -1,6 +1,15 @@
 node_modules/
 dist/
-data/
+data/*
+# of the parks only the code, and the small inputs that no script writes from nothing
+!data/parks/
+data/parks/**
+!data/parks/**/
+!data/parks/**/*.py
+!data/parks/**/*.mjs
+!data/parks/**/*.sh
+!data/parks/**/tiles.txt
+!data/parks/washington-dc/lost.json
 backups/
 certs/
 *.log

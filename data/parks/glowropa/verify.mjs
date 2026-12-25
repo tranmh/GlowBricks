@@ -1,0 +1,9 @@
+// independent check of the finished files with the engine: every section by checkBuild, then the whole model for overlaps and hold
+import {readFileSync,readdirSync} from 'fs';
+const e=await import((process.argv[2]??'/home/tranmh/work/GlowBricks')+'/dist/engine/index.js');const o=JSON.parse(readFileSync('out.json'));const by=new Map(readdirSync('final').map(f=>JSON.parse(readFileSync('final/'+f))).map(b=>[b.id,b]));const lib={brick:i=>e.BUILTIN.brick(i),build:i=>by.get(i)};
+let bad=0;for(const[name,p]of[...Object.entries(o.parts),...Object.entries(o.extra)]){const c=e.checkBuild(by.get(p.id),lib),a=c.analysis;const b=c.problems.length||a.overlaps.length||a.limits.length||a.broken.length||a.pieces.length!==p.n||String(a.size)!==String(p.size);if(b){bad++;console.log('BAD',name,JSON.stringify([c.problems,a.limits,a.broken,a.overlaps.length]).slice(0,300))}if(o.extra[name])console.log(name,a.pieces.length,a.size.join('x'),'loose',a.loose.length)}
+console.log('sections',Object.keys(o.parts).length,'bad',bad);
+const[NX,NY,NZ]=[1024,896,200],own=new Int32Array(NX*NY*NZ),smooth=[0],up=[0];let n=0,over=0;const F=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};
+for(const p of Object.values(o.parts)){const r=by.get(p.id),kids=r.pieces.some(q=>q.build)?r.pieces.map(q=>[by.get(q.build),q.pos]):[[r,[0,0,0]]];for(const[b,at]of kids)for(const q of b.pieces){let[w,d]=e.BUILTIN.brick(q.brick).size;if(q.rot)[w,d]=[d,w];n++;up.push(n);smooth.push(q.brick.startsWith('tile')?1:0);const x=q.pos[0]+at[0]+p.lo[0],y=q.pos[1]+at[1]+p.lo[1],z=q.pos[2]+at[2]+p.lo[2];for(let j=0;j<d;j++)for(let i=0;i<w;i++){const k=x+i+NX*(y+j+NY*z);if(own[k])over++;own[k]=n}}}
+for(let k=0;k<own.length;k++){const a=own[k];if(!a)continue;if(k<NX*NY)up[F(a)]=F(0);else{const b=own[k-NX*NY];if(b&&!smooth[b])up[F(a)]=F(b)}}
+let loose=0;for(let i=1;i<=n;i++)if(F(i)!==F(0))loose++;console.log('WHOLE MODEL bricks',n,'overlaps',over,'loose',loose);

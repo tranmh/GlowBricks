@@ -1,0 +1,22 @@
+// node story.mjs: story.json from out.json
+import {readFileSync,writeFileSync} from 'fs';const e=await import('/home/tranmh/work/GlowBricks/dist/engine/index.js'),o=JSON.parse(readFileSync('out.json')),CY=o.L/2;
+const at=(p,d=[0,0,0])=>[p.lo[0]+p.size[0]/2-o.ox+d[0],p.lo[1]+p.size[1]/2-o.oy-CY+d[1],p.lo[2]+d[2]],ID=s=>s.toLowerCase().replaceAll(' ','-');
+const all=Object.entries(o.parts),G=g=>all.filter(([,p])=>p.group===g);
+const car=(off={},turn={})=>all.map(([n,p])=>({id:ID(n),build:p.id,at:at(p,off[p.group]),...(turn[p.group]?{turn:turn[p.group]}:{})}));
+const mv=(g,d,t,dur)=>G(g).map(([n,p])=>({actor:ID(n),do:'move',at:t,dur,to:at(p,d)})),glow=(g,to,t,dur=.4)=>G(g).map(([n])=>({actor:ID(n),do:'glow',at:t,dur,to})),turn=(g,by,t,dur)=>G(g).map(([n])=>({actor:ID(n),do:'turn',at:t,dur,by}));
+const cam=(target,yaw,pitch,distance,to)=>({target,yaw,pitch,distance,...(to?{to}:{})}),S=(title,backdrop,lights,caption,duration,camera,actors,actions=[])=>({title,backdrop,lights,caption,duration,camera,actors,actions});
+const steer=(a,t,d)=>[...turn('wheel-fl',a,t,d),...turn('wheel-fr',a,t,d)];
+const scenes=[
+ S('Der Carrera GT','day',.9,'Das ist der Porsche Carrera GT in Silber und Schwarz, gebaut aus 9.500.000 Steinen. Er ist genau so groß wie der echte!',14,cam([0,0,95],38,14,820,{yaw:20,pitch:18,distance:740}),car(),[...glow('headlights',0,.5),...glow('headlights',1,1.2)]),
+ S('Von der Seite','day',.9,'Ein Stein ist acht Millimeter breit. So wird das Auto 4,61 Meter lang, 1,92 Meter breit und nur 1,17 Meter hoch.',12,cam([0,0,120],90,4,800,{yaw:75,pitch:8,distance:760}),car()),
+ S('Das Gesicht','day',.9,'Vorne hat er runde Doppelscheinwerfer. Durch die drei großen Öffnungen strömt Luft und kühlt das Wasser für den Motor.',12,cam([0,-230,100],-8,9,430,{yaw:32,pitch:14,distance:420}),car()),
+ S('Räder und Bremsen','day',.95,'Fünf Speichen und in der Mitte nur eine einzige Mutter: links rot, rechts blau. Die gelben Bremssättel packen Scheiben aus Keramik.',13,cam([90,-160,85],62,8,330,{yaw:48,pitch:12,distance:380}),car(),[...steer(20,2,2),...steer(-38,5,3),...steer(18,9,2)]),
+ S('Bitte einsteigen','day',.95,'Das schwarze Dach kann man abnehmen, und die Türen gehen auf. Innen gibt es zwei Schalensitze und einen Schaltknauf aus Holz.',15,cam([10,10,150],36,34,620,{target:[10,0,130],yaw:14,pitch:50,distance:520}),car(),[...mv('roof',[0,0,330],1,3),...mv('door-left',[120,0,0],2.5,3),...mv('door-right',[-120,0,0],2.5,3)]),
+ S('Der V10','day',.95,'Unter der Haube mit den zwei Buckeln sitzt der Motor: zehn Zylinder und 612 PS. Damit fährt der Carrera GT 330 Kilometer in der Stunde.',14,cam([0,150,150],155,30,560,{yaw:168,pitch:48,distance:400}),car(),mv('cover',[0,0,300],1,3)),
+ S('Der Flügel fährt aus','sunset',.9,'Ab 120 Kilometern in der Stunde fährt hinten der Flügel hoch. Er drückt das Auto fest auf die Straße.',13,cam([0,210,130],200,11,470,{yaw:148,pitch:17,distance:480}),car(),[...mv('wing',[0,0,42],2,3),...glow('taillights',1,7),...glow('foglights',1,7)]),
+ S('Alle Teile','day',.95,'So passt alles zusammen: Räder, Türen, Dach, Haube, Flügel und in der Mitte der Innenraum mit dem Motor.',16,cam([0,0,190],40,22,900,{yaw:62,pitch:28,distance:960}),car(),[...mv('wheel-fl',[110,0,0],1,3),...mv('wheel-rl',[110,0,0],1,3),...mv('wheel-fr',[-110,0,0],1,3),...mv('wheel-rr',[-110,0,0],1,3),...mv('door-left',[90,0,120],3,3),...mv('door-right',[-90,0,120],3,3),...mv('roof',[0,-10,200],4.5,3),...mv('cover',[0,40,190],5.5,3),...mv('wing',[0,90,130],6.5,3),...mv('headlights',[0,-90,20],7.5,2),...mv('taillights',[0,90,0],7.5,2)]),
+ S('Gute Nacht','night',.3,'Am Abend leuchten die Scheinwerfer und die roten Lichter. Gute Nacht, Carrera GT!',14,cam([0,0,95],-28,12,780,{yaw:-150,pitch:18,distance:780}),car(),[...glow('headlights',1,.5,1),...glow('taillights',1,4,1),...glow('foglights',1,4,1)]),
+];
+const story={id:'carrera-gt',name:'Porsche Carrera GT',description:`Ein Porsche Carrera GT in Silber und Schwarz in Lebensgröße aus ${o.total.toLocaleString('de-DE')} Steinen: 1 Zelle = 8 mm. Türen, Dach, Motorhaube, Flügel und Räder lassen sich abnehmen.`,scenes};
+const m=new Map(),lib={brick:i=>e.BUILTIN.brick(i),build:i=>{if(!m.has(i))try{m.set(i,JSON.parse(readFileSync('final/'+i+'.json')))}catch{m.set(i,undefined)}return m.get(i)}};
+console.log('actors',scenes[0].actors.length,'bricks',o.total,'problems',e.validateStory(story,lib));writeFileSync('story.json',JSON.stringify(story));

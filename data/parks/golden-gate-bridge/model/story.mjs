@@ -1,0 +1,18 @@
+import {o,put,cam,S,finish} from '../scenes.mjs';
+const Z=28,both=k=>[put(k,0,Z,k.toLowerCase().replaceAll(' ','-')+'-north'),put(k,180,Z,k.toLowerCase().replaceAll(' ','-')+'-south')];
+const twice=Object.keys(o).filter(k=>/^(Span|High|Tower|Pylon north)/.test(k)),south=['Pylon at the fort','Fort arch 1','Fort arch 2','Fort span'];
+const land=()=>[{id:'headland-north',build:o.Headland.id,at:[0,772,18],scale:2.0},{id:'headland-south',build:o.Headland.id,at:[0,-866,18],scale:2.0,turn:180}];
+const sea=()=>[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,y],i)=>({id:'sea-'+(i+1),build:o['Sea tile'].id,at:[448*x,448*y,0],scale:14}));
+const ship=(x,y=60)=>({id:'ship',build:o['Container ship'].id,at:[x,y,Z],scale:1.4,turn:90});
+const all=(x=170,y)=>[...twice.flatMap(both),...south.map(k=>put(k,180,Z)),...land(),...sea(),ship(x,y)];
+const sail=(x,dur)=>[{actor:'ship',at:0,dur,do:'move',to:[x,60,Z]}];
+const scenes=[
+ S('Golden Gate Bridge','day',1,'This is the Golden Gate Bridge in San Francisco. Its colour has a name of its own: International Orange.',14,cam([0,0,120],62,9,1500,{yaw:42,distance:1420}),all(260),sail(120,14)),
+ S('A ship below','sunset',1,'The road hangs so high above the water that big ships can pass below it.',14,cam([0,60,110],70,5,520,{yaw:50,pitch:7,distance:460}),all(190),sail(-70,14)),
+ S('The tower','day',1,'Each tower is 227 metres high. The two big cables run over the top.',13,cam([0,-480,200],25,6,620,{target:[0,-480,280],yaw:58,pitch:8,distance:460}),all()),
+ S('On the road','day',1,'Six lanes lead across the bridge, with a path on each side for walking and cycling.',14,cam([0,-300,150],0,13,120,{target:[0,-40,150]}),all()),
+ S('Under the road','sunset',1,'Look from below: thousands of steel beams keep the road stiff in the wind.',13,cam([0,-330,110],52,-12,200,{target:[0,-250,118],yaw:30,pitch:-10,distance:170}),all()),
+ S('The arch over the old fort','day',1,'In the south the bridge makes a big arch, so that an old fort could stay where it is.',13,cam([0,-790,90],78,6,340,{yaw:55,pitch:9,distance:310}),all()),
+ S('Lights over the bay','night',.15,'At night the lamps shine all the way across. Good night, San Francisco!',14,cam([0,0,130],50,8,1380,{target:[0,-300,150],yaw:32,distance:900}),all()),
+];
+finish('golden-gate-bridge','Golden Gate Bridge','The orange suspension bridge in San Francisco with cars, cables and both towers. The bridge alone has 960,000 bricks.',scenes,.66);

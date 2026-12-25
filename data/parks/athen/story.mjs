@@ -1,0 +1,32 @@
+import {readFileSync,writeFileSync,readdirSync} from 'fs';
+const e=await import('/home/tranmh/work/GlowBricks/dist/engine/index.js');const o=JSON.parse(readFileSync('out.json')),X=o.extra,G=o.g,TP=o.tp,SEA=1;
+const at=(x,y,z)=>[x-360,y-420,z];
+const town=(roof=true)=>Object.entries(o.parts).filter(([k])=>roof||!k.startsWith('Dach')).map(([k,p])=>({id:k.toLowerCase().replaceAll(' ','-'),build:p.id,at:at(p.lo[0]+p.size[0]/2,p.lo[1]+p.size[1]/2,p.lo[2])}));
+const ex=(k,n,x,y,z,turn=0,scale)=>({id:k+(n?'-'+n:''),build:X[k].id,at:at(x,y,z),...(turn?{turn}:{}),...(scale?{scale}:{})});
+const ships=l=>l.map(([x,y,t],i)=>ex('trireme',i+1,x,y,SEA,t)),dol=l=>l.map(([x,y,z,t],i)=>ex('dolphin',i+1,x,y,z,t)),cars=l=>l.map(([x,y,t],i)=>ex('chariot',i+1,x,y,G,t));
+const cam=(target,yaw,pitch,distance,to)=>({target:at(...target),yaw,pitch,distance,...(to?{to:{...to,...(to.target?{target:at(...to.target)}:{})}}:{})});
+const S=(title,backdrop,lights,caption,duration,camera,actors,actions=[])=>({title,backdrop,lights,caption,duration,camera,actors,actions});
+const mv=(actor,to,a,dur)=>({actor,at:a,dur,do:'move',to:at(...to)});
+const N=Object.values(o.parts).reduce((s,p)=>s+p.n,0),fleet=[[178,118,0],[222,120,0],[120,30,60],[300,34,-70],[470,28,80]];
+const round=Math.floor((N+3000)/10000)*10000;
+const scenes=[
+ S('Das alte Athen','day',1,`Das ist Athen in Griechenland, so ähnlich wie vor 2000 Jahren. Die ganze Stadt ist aus über ${round.toLocaleString('de-DE')} Steinen gebaut.`,15,cam([360,410,10],-24,38,1000,{yaw:18,pitch:32,distance:900}),[...town(),...ships(fleet)]),
+ S('Im Hafen','day',1,'Im Hafen von Piräus fahren die Trieren hinaus. So heißen die schnellen Ruderschiffe. Delfine begleiten sie.',14,cam([205,70,8],-28,20,190,{target:[205,60,8],yaw:14,pitch:24,distance:200}),[...town(),...ships([[200,104,0],[172,124,20],[228,124,-20],[100,30,60]]),...dol([[232,30,0,-20],[246,40,-2,-20],[166,24,0,30]])],[mv('trireme-1',[200,14,SEA],0,14),{actor:'dolphin-1',at:1,do:'hop',times:6},{actor:'dolphin-2',at:2,do:'hop',times:6},{actor:'dolphin-3',at:3,do:'hop',times:6}]),
+ S('Der lange Weg in die Stadt','day',1,'Zwei lange Mauern beschützen die Straße vom Hafen zur Stadt. Am Tor passen Wächter auf.',13,cam([200,235,14],-22,20,190,{target:[200,262,14],yaw:12,pitch:23,distance:165}),[...town(),...cars([[204,185,180]])],[mv('chariot-1',[204,250,G],0,13)]),
+ S('Auf dem Marktplatz','day',1,'Der Marktplatz heißt Agora. Hier kauft man Fisch, Feigen und Oliven, und alle erzählen sich das Neueste.',14,cam([274,650,8],-24,34,150,{target:[262,650,8],yaw:18,pitch:38,distance:130}),town()),
+ S('Der Tempel des Hephaistos','sunset',1,'Auf dem kleinen Hügel neben dem Markt steht der Tempel des Hephaistos. Er ist der Gott der Schmiede und des Feuers.',13,cam([150,655,28],36,16,105,{yaw:-10,pitch:20,distance:112}),town()),
+ S('Das große Fest','day',1,'Ganz Athen feiert die Göttin Athene! Ein Schiff auf Rädern bringt ihr ein neues Kleid.',14,cam([270,655,10],-50,28,125,{target:[285,625,10],yaw:-20,pitch:30,distance:120}),[...town(),ex('parade',0,256,673,G,31)],[mv('parade',[279,635,G],0,14)]),
+ S('Hinauf zur Akropolis','day',1,'Die Akropolis ist ein hoher Felsen mitten in der Stadt. Über eine breite Treppe kommt man zum großen Tor.',13,cam([240,478,44],-72,14,170,{target:[250,478,54],yaw:-50,pitch:24,distance:165}),town()),
+ S('Der Parthenon','day',1,'Der Parthenon ist der schönste Tempel von allen. Die alten Griechen haben ihre Tempel bunt bemalt, mit Rot, Blau und Gold.',14,cam([396,456,76],-38,14,150,{yaw:-62,pitch:22,distance:135}),town()),
+ S('Die goldene Athene','day',.9,'Wir nehmen das Dach ab! Drinnen steht die Göttin Athene aus Gold und Elfenbein. In der Hand hält sie eine kleine Siegesgöttin.',14,cam([404,456,70],-68,38,90,{target:[408,456,70],yaw:-92,pitch:21,distance:56}),town(false)),
+ S('Die Mädchen aus Stein','day',1,'Am Erechtheion tragen Mädchen aus Stein das Dach auf dem Kopf. Daneben wächst der Olivenbaum der Athene.',13,cam([390,506,66],-64,14,44,{yaw:-48,pitch:17,distance:36}),town()),
+ S('Im Theater','day',1,'Im Theater passen Tausende Menschen auf die Stufen. Die Schauspieler tragen Masken, und man hört sie bis ganz oben.',14,cam([440,372,16],-24,34,130,{yaw:20,pitch:40,distance:120}),town()),
+ S('Das Wagenrennen','day',1,'Auf die Plätze, fertig, los! Im Stadion rennen die Pferde um die Wette. Wer gewinnt?',14,cam([478,190,8],-26,30,88,{target:[622,190,8],yaw:24,pitch:32,distance:92}),[...town(),...cars([[472,182,90],[472,198,90]])],[mv('chariot-1',[628,182,G],1,12),mv('chariot-2',[636,198,G],1,12)]),
+ S('Der Tempel des Zeus','day',1,'Der Tempel des Zeus war riesig. Über hundert Säulen tragen sein Dach, und jede ist so hoch wie ein Haus.',13,cam([592,372,24],-40,18,200,{yaw:-10,pitch:24,distance:180}),town()),
+ S('Der Turm der Winde','sunset',1,'Dieser Turm hat acht Seiten, für jeden Wind eine. Oben zeigt eine Figur, woher der Wind weht.',12,cam([468,622,20],-28,16,90,{yaw:14,pitch:24,distance:95}),town()),
+ S('Am Kap des Poseidon','sunset',1,'Hoch über dem Meer wohnt Poseidon, der Gott des Meeres. Die Seeleute winken ihm zu, wenn sie nach Hause kommen.',14,cam([616,84,36],-36,12,170,{yaw:-8,pitch:16,distance:165}),[...town(),...ships([[660,26,90]]),...dol([[596,28,0,90],[584,20,-2,90]])],[mv('trireme-1',[560,28,SEA],0,14),mv('dolphin-1',[540,40,0],0,14),mv('dolphin-2',[520,30,-2],0,14)]),
+ S('Gute Nacht, Athen','night',.2,'Die Sonne ist untergegangen, und in den Häusern brennen die Lampen. Athenes Eule fliegt leise über die Stadt. Gute Nacht!',16,cam([396,452,80],-32,15,190,{target:[370,440,30],yaw:-14,pitch:30,distance:520}),[...town(),ex('owl',0,362,372,112,-20,1.5)],[mv('owl',[405,385,122],0,16)]),
+];
+const story={id:'das-alte-athen',name:'Das alte Athen',description:`Das alte Athen aus über ${round.toLocaleString('de-DE')} Steinen: Akropolis mit Parthenon, Agora, Theater, Stadion, Zeustempel, Hafen und Kap Sounion. Frei nachgebaut und zusammengerückt, mit Bauten aus mehreren Jahrhunderten.`,scenes};
+const by=new Map(readdirSync('final').map(f=>JSON.parse(readFileSync('final/'+f))).map(b=>[b.id,b]));const lib={brick:i=>e.BUILTIN.brick(i),build:i=>by.get(i)};console.log('problems',e.validateStory(story,lib));
+const n=new Map([...Object.values(o.parts),...Object.values(X)].map(v=>[v.id,v.n]));for(const s of scenes)console.log(s.title,s.actors.length,s.actors.reduce((t,a)=>t+n.get(a.build),0),e.sceneSeconds(s));writeFileSync('story.json',JSON.stringify(story));
