@@ -18,6 +18,7 @@ import {
   selectBricks,
   toScene,
   type Actor,
+  LAYER_HEIGHT,
   type ActorPose,
   type BrickDef,
   type BuildAnalysis,
@@ -51,7 +52,7 @@ export interface Box {
 
 export const boxCentre = ({ min, max }: Box): Vec3 => [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
 /** Half the diagonal in cells. */
-const boxRadius = ({ min, max }: Box): number => Math.hypot(max[0] - min[0], max[1] - min[1], (max[2] - min[2]) / 2) / 2;
+const boxRadius = ({ min, max }: Box): number => Math.hypot(max[0] - min[0], max[1] - min[1], (max[2] - min[2]) * LAYER_HEIGHT) / 2;
 
 /** The angles of `shot` that do not depend on what is shown: yaw and pitch in degrees. */
 export const ANGLES: Readonly<Record<Exclude<ShotAngle, 'camera'>, { yaw: number; pitch: number }>> = {
@@ -65,7 +66,7 @@ export function flatBrick({ id, color, accent }: BrickDef, look: Look = {}): Fla
   return {
     path: 'brick', brickId: id, pos: [0, 0, 0], rot: 0,
     color: look.color ?? color, accent: look.accent ?? accent, glow: look.glow ?? 0,
-    ...(look.glowColor ? { glowColor: look.glowColor } : {}),
+    ...(look.glowColor !== undefined && look.glowColor !== null ? { glowColor: look.glowColor } : {}),
     effect: look.effect ?? 'steady', studsHidden: false,
   };
 }

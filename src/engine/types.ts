@@ -3,8 +3,12 @@
 export type Vec3 = [number, number, number];
 /** Quarter turns counter-clockwise, seen from above. */
 export type Turn = 0 | 1 | 2 | 3;
-/** Stored as '#rrggbb'; names are accepted on input. */
-export type Color = string;
+/**
+ * An LDraw colour code (see ldraw/colors.ts), or a direct colour 0x2000000 + 0xrrggbb. All new data has these numbers. A
+ * string is either '#rrggbb' in a file from before there were codes, which means the direct colour, or input: ops accept
+ * names and hex as well and turn them into codes. See color.ts.
+ */
+export type Color = number | string;
 export type Effect = 'steady' | 'pulse' | 'blink' | 'flicker' | 'rainbow';
 export type PartKind = 'box' | 'slope' | 'wedge' | 'cylinder' | 'cone' | 'dome' | 'ring' | 'arch';
 
@@ -41,6 +45,8 @@ export interface BrickDef {
   parts: Part[];
   /** Id of the mirror-image brick, if the shape is chiral. */
   mirror?: string;
+  /** Only there for old models: it has the height of no real brick. Boxes of bricks do not offer it. */
+  classic?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -155,6 +161,9 @@ export interface StoryDef {
 export type Sel = 'all' | string[] | { box: { from: Vec3; to: Vec3 } };
 export type Look = { color?: Color; accent?: Color; glow?: number; glowColor?: Color | null; effect?: Effect };
 
+/** Families of straight and round bricks that a drawing can be made of. 'block' and 'round' are classic. */
+export type BasicFamily = 'brick' | 'plate' | 'tile' | 'round-brick' | 'block' | 'round';
+
 export type BuildOp =
   | ({
       op: 'add';
@@ -174,7 +183,7 @@ export type BuildOp =
       at?: [number, number];
       /** rows[0] is the back row; '.' and space are empty. */
       rows: string[];
-      legend: Record<string, ({ family: 'block' | 'plate' | 'tile' | 'round' } | { brick: string }) & Look>;
+      legend: Record<string, ({ family: BasicFamily } | { brick: string }) & Look>;
     }
   | ({ op: 'fill'; brick: string; from: Vec3; to: Vec3; rot?: Turn } & Look)
   | { op: 'move'; pieces: Sel; by: Vec3 }

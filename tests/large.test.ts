@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   analyseBuild, applyBuildOps, brickOf, BUILTIN, childBuilds, compactBuild, compileBrick, countSteps, createCatalog, dropLayer, dropMass, EFFECTS, Grid, headOf,
-  massOfBuild, massOf, measurer, ownId, ownPieces, pieceAt, playbackSteps, renderBuild, resolveBuild, SEEN, seenBricks, selectBricks, toHex,
+  LAYER_HEIGHT, massOfBuild, massOf, measurer, ownId, ownPieces, pieceAt, playbackSteps, renderBuild, resolveBuild, SEEN, seenBricks, selectBricks, toHex,
   type BuildDef, type Catalog, type Piece, type Turn,
 } from '../src/engine/index.js';
 import { isPlainBuild, itemSchemas } from '../src/server/schemas.js';
@@ -48,7 +48,7 @@ describe('compact builds', () => {
       }));
       expect(shown, def.id).toEqual(pieces.map((p) => ({
         brickId: p.brickId, pos: p.pos, rot: p.rot, color: toHex(p.color), accent: toHex(p.accent),
-        glow: Math.round(p.glow * 255), glowColor: p.glowColor && toHex(p.glowColor), effect: p.effect, own: ownId(p.path),
+        glow: Math.round(p.glow * 255), glowColor: p.glowColor === undefined ? undefined : toHex(p.glowColor), effect: p.effect, own: ownId(p.path),
       })));
       expect([...ownPieces(def, lib)].map((i) => def.pieces[i].id), def.id).toEqual(pieces.map((p) => ownId(p.path)));
     }
@@ -159,7 +159,18 @@ describe('a large build', () => {
     expect([others.length, geometry.instanceCount]).toEqual([0, 8]);
     geometry.computeBoundingBox();
     const { min, max } = geometry.boundingBox!;
-    expect([max.x - min.x, max.y - min.y, max.z - min.z]).toEqual([2, 2, 1]);
+    [2, 4 * LAYER_HEIGHT, 1].forEach((size, a) => expect(max.getComponent(a) - min.getComponent(a)).toBeCloseTo(size, 5));
+  });
+
+  it('keeps the colours of old and of new pieces', () => {
+    const def = build('mixed', [
+      { id: 'a', brick: 'brick-1x1', pos: [0, 0, 0], color: '#123456', accent: 0, glow: 1, glowColor: 0 },
+      { id: 'b', brick: 'brick-1x1', pos: [1, 0, 0], color: 0x2123456, accent: 320 },
+    ]);
+    const bricks = compactBuild(def, big);
+    expect([...bricks.color]).toEqual([0x123456, 0x123456]);
+    expect(pieceAt(bricks, 0)).toMatchObject({ color: 0x2123456, accent: 0x2000000 + 0x1b2a34, glowColor: 0x2000000 + 0x1b2a34 });
+    expect(toHex(pieceAt(bricks, 1).accent)).toBe(toHex(320));
   });
 
   it('can be cut down to a layer', () => {

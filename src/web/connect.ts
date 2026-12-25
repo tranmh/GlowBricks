@@ -78,6 +78,9 @@ export function connect(client: Client, draw: (request: ShotRequest) => Promise<
     retryNow();
   });
 
+  client.onFetch = (path, { headers, ...init }) =>
+    fetch(path, { ...init, headers: { ...(headers as Record<string, string> | undefined), ...(token ? { authorization: `Bearer ${token}` } : {}) } });
+
   client.onShot = async (id, request) => {
     try {
       await client.load(request.kind, request.id);

@@ -40,7 +40,7 @@
  * The ghost: transparent bricks, red where they do not fit
  *   aim(ray, pieces, options?)        where pieces land that are held at the pointer: next to or on top of what
  *                                     it points at, and down until they rest. For something new pass one piece
- *                                     { id: 'new', brick: 'block-2x4', pos: [0, 0, 0], rot, color, ... }
+ *                                     { id: 'new', brick: 'brick-2x4', pos: [0, 0, 0], rot, color, ... }
  *                                     `without`: ids that are being moved and are therefore not in the way
  *   ghost(pieces | null, fits?)       shows them. Usually: const spot = stage.aim(...); stage.ghost(spot?.pieces, spot?.fits)
  *

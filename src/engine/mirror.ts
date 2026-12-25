@@ -1,7 +1,8 @@
 import { compileBrick, occupiedCells, turnBrick } from './brick.js';
+import { isColor, toHex } from './color.js';
 import { addTurns, turnBox, turnSize } from './parts.js';
 import { brickOf, type FlatPiece, type Library } from './resolve.js';
-import type { Part, Piece, Turn, Vec3 } from './types.js';
+import type { Color, Part, Piece, Turn, Vec3 } from './types.js';
 
 export type Axis = 'x' | 'y';
 /** Bricks from the lowest corner of the piece that they belong to. */
@@ -25,6 +26,9 @@ function plainTurn({ kind, tip }: Part, turn: Turn): number {
   return kind === 'cone' || kind === 'dome' ? turn : turn % 2;
 }
 
+/** A code, a direct colour and old hex may all be the same colour. */
+const shade = (color: Color): string => (isColor(color) ? toHex(color) : String(color));
+
 /** What it looks like, part by part, or its mirror image. `colors` false compares the shape alone. */
 function look({ size, pieces }: Solid, lib: Library, axis: Axis | null, colors: boolean): string {
   const out: string[] = [];
@@ -46,8 +50,8 @@ function look({ size, pieces }: Solid, lib: Library, axis: Axis | null, colors: 
       const words: (string | number | boolean | Vec3)[] = [part.kind, tip, plainTurn(part, turn), pos, box, part.studs !== false];
       if (colors) {
         const glow = Math.max(part.glow ?? 0, piece.glow);
-        words.push(part.color === 'main' ? piece.color : part.color === 'accent' ? piece.accent : part.color);
-        words.push(glow, (glow > 0 && piece.glowColor) || '', piece.effect);
+        words.push(shade(part.color === 'main' ? piece.color : part.color === 'accent' ? piece.accent : part.color));
+        words.push(glow, glow > 0 && piece.glowColor !== undefined ? shade(piece.glowColor) : '', piece.effect);
       }
       out.push(words.join());
     }

@@ -45,7 +45,7 @@ try {
   const items = await page.evaluate(() => {
     const { client, playbackSteps, sceneSeconds } = window.glowbricks;
     return {
-      brick: client.bricks.map(({ id, name, group }) => ({ id, name, group })),
+      brick: client.bricks.map(({ id, name, group, classic }) => ({ id, name, group, classic })),
       build: client.builds.map(({ id, name }) => ({ id, name, group: 'build', steps: playbackSteps(client.item('build', id), client.lib).length })),
       story: client.stories.map(({ id, name }) => ({
         id, name, group: 'story', scenes: client.item('story', id).scenes.map((s) => ({ caption: s.caption, seconds: sceneSeconds(s) })),
@@ -75,7 +75,8 @@ try {
   const cards = new Map();
   const ids = new Set();
   for (const item of all) {
-    if (wanted.length && !wanted.includes(item.id)) continue;
+    // Classic bricks are only there for old models.
+    if (wanted.length ? !wanted.includes(item.id) : item.classic) continue;
     const { kind, id, name, group } = item;
     // A brick and a build may have the same id.
     const file = ids.has(id) ? `${id}-${kind}` : id;

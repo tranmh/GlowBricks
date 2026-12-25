@@ -8,6 +8,7 @@ import { PRESET_STORIES } from './stories.js';
 export * from './basics.js';
 export * from './bricks.js';
 export * from './builds/index.js';
+export * from './ldraw-files.js';
 export * from './stories.js';
 
 /** All built-in bricks in palette order. */

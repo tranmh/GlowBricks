@@ -4,6 +4,8 @@ export * from './builder.js';
 export * from './color.js';
 export * from './compact.js';
 export * from './grid.js';
+export * from './ldraw/colors.js';
+export * from './ldraw/index.js';
 export * from './limits.js';
 export * from './ops-brick.js';
 export * from './ops-build.js';

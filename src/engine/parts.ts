@@ -1,4 +1,4 @@
-import type { Part, PartKind, Turn, Vec3 } from './types.js';
+import type { BrickDef, Part, PartKind, Turn, Vec3 } from './types.js';
 
 // ---------------------------------------------------------------------------------------------
 // Quarter turns. `w` and `d` are always the footprint BEFORE turning.
@@ -156,4 +156,19 @@ export function partShape(part: Pick<Part, 'kind' | 'size' | 'turn' | 'tip'>): P
     topFlat: (x, y) => shape.topFlat(...back(x, y)),
     bottomFlat: (x, y) => shape.bottomFlat(...back(x, y)),
   };
+}
+
+/** The part whose flat top carries (most of) the stud on this cell: the stud has its colour. */
+export function studPart({ parts }: Pick<BrickDef, 'parts'>, [cx, cy, z]: Readonly<Vec3>): Part {
+  const carries = (part: Part): number => {
+    if (part.studs === false || part.pos[2] + part.size[2] !== z + 1) return 0;
+    const shape = partShape(part);
+    let n = 0;
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const [x, y] = [2 * cx + i - part.pos[0], 2 * cy + j - part.pos[1]];
+      if (x >= 0 && y >= 0 && x < part.size[0] && y < part.size[1] && shape.topFlat(x, y)) n++;
+    }
+    return n;
+  };
+  return parts.reduce((best, part) => (carries(part) > carries(best) ? part : best));
 }

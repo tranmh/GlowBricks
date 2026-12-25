@@ -47,7 +47,7 @@ export function onPlane(ray: Ray, z: number): Vec3 | null {
 
 /** The coordinate on `axis` where a line through `through`, parallel to that axis, comes closest to the ray. */
 export function alongAxis(ray: Ray, through: Vec3, axis: 0 | 1 | 2): number {
-  // Lengths count in cells: a layer is only half as high.
+  // Lengths count in cells: a layer is less than half as high.
   const unit = (a: number) => (a === 2 ? LAYER_HEIGHT : 1);
   const d = ray.dir.map((v, a) => v * unit(a));
   const w = ray.origin.map((v, a) => (v - through[a]) * unit(a));

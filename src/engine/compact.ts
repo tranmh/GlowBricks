@@ -1,10 +1,10 @@
 import { compileBrick, turnBrick } from './brick.js';
-import { isColor, resolveColor } from './color.js';
+import { DIRECT, isColor, resolveColor } from './color.js';
 import { type Mass } from './grid.js';
 import { EFFECTS, LIMITS } from './limits.js';
 import { addTurns } from './parts.js';
 import { expandBricks, findHead, headOf, measurer, MISSING_BRICK, ownPieces, partsOf, type FlatPiece, type Library, type Measures, type Parts } from './resolve.js';
-import type { BrickDef, BuildDef, Turn, Vec3 } from './types.js';
+import type { BrickDef, BuildDef, Color, Turn, Vec3 } from './types.js';
 
 /**
  * All bricks of a build like resolveBuild().pieces and in the same order, but as lists of numbers: with hundreds of
@@ -125,7 +125,7 @@ export class Paths {
 const NO_EFFECT = 255;
 type Arrays = Pick<CompactBuild, 'def' | 'pos' | 'rot' | 'color' | 'accent' | 'glowColor' | 'glow' | 'effect' | 'phase'> & Measures;
 
-const numberOf = (color: string): number => {
+const numberOf = (color: Color): number => {
   // What is not a colour is reported by the checks, which must get that far.
   if (!isColor(color)) return 0x808080;
   const [red, green, blue] = resolveColor(color);
@@ -146,8 +146,8 @@ export function compactBuild(build: BuildDef, lib: Library): CompactBuild {
     if (place === undefined) places.set(def, (place = defs.push(def) - 1));
     return place;
   };
-  const colors = new Map<string, number>();
-  const colorOf = (color: string): number => {
+  const colors = new Map<Color, number>();
+  const colorOf = (color: Color): number => {
     let rgb = colors.get(color);
     if (rgb === undefined) colors.set(color, (rgb = numberOf(color)));
     return rgb;
@@ -239,14 +239,12 @@ function origins(build: BuildDef, lib: Library): Pick<CompactBuild, 'parts' | 'p
   return { parts, paths: new Paths(build, parts, lib) };
 }
 
-const hex = (rgb: number): string => `#${rgb.toString(16).padStart(6, '0')}`;
-
-/** One of the bricks as an object. Whether its studs are hidden is not known here. */
+/** One of the bricks as an object, with direct colours: codes are not kept. Whether its studs are hidden is not known here. */
 export function pieceAt({ defs, def, pos, rot, color, accent, glow, glowColor, effect, paths }: CompactBuild, i: number): FlatPiece {
   return {
     path: paths.at(i), brickId: defs[def[i]].id, pos: [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], rot: rot[i] as Turn,
-    color: hex(color[i]), accent: hex(accent[i]), glow: glow[i] / 255,
-    ...(glowColor[i] < 0 ? {} : { glowColor: hex(glowColor[i]) }),
+    color: DIRECT + color[i], accent: DIRECT + accent[i], glow: glow[i] / 255,
+    ...(glowColor[i] < 0 ? {} : { glowColor: DIRECT + glowColor[i] }),
     effect: EFFECTS[effect[i]], studsHidden: false,
   };
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   BACKDROPS,
+  BASIC_FAMILIES,
   checkBuild,
   EFFECTS,
   isColor,
@@ -16,6 +17,7 @@ import {
   type BuildDef,
   type BuildOp,
   type Camera,
+  type Color,
   type CommandArgs,
   type CommandName,
   type DocTypes,
@@ -78,6 +80,8 @@ function tagged<U extends object, D extends keyof U & string>(tag: D, members: M
 const num = z.number();
 const text = z.string();
 const flag = z.boolean();
+/** What is a colour is left to the engine, which knows the nearest names. */
+const color = z.union([z.number(), z.string()], { error: 'use an LDraw colour code, an LDraw colour name or "#rrggbb"' }) as unknown as Schema<Color>;
 /** Not a tuple: its JSON schema differs between the drafts, and some clients know only one of them. */
 const vec3 = z.array(z.number()).length(3) as unknown as Schema<Vec3>;
 const vec2 = z.array(z.number()).length(2) as unknown as Schema<[number, number]>;
@@ -97,7 +101,7 @@ const part: Shape<Part> = {
   size: vec3,
   turn: optional(turn),
   tip: optional(oneOf(['up', 'down', 'side'])),
-  color: text,
+  color,
   glow: optional(num),
   studs: optional(flag),
 };
@@ -106,10 +110,11 @@ const brick: Shape<BrickDef> = {
   name: text,
   description: optional(text),
   size: vec3,
-  color: text,
-  accent: text,
+  color,
+  accent: color,
   parts: z.array(strict(part)),
   mirror: optional(text),
+  classic: optional(flag),
 };
 const piece: Shape<Piece> = {
   id: text,
@@ -117,10 +122,10 @@ const piece: Shape<Piece> = {
   build: optional(text),
   pos: vec3,
   rot: optional(turn),
-  color: optional(text),
-  accent: optional(text),
+  color: optional(color),
+  accent: optional(color),
   glow: optional(num),
-  glowColor: optional(text),
+  glowColor: optional(color),
   effect: optional(effect),
 };
 const step: Shape<Step> = { title: optional(text), note: optional(text), pieces: z.array(text) };
@@ -140,8 +145,8 @@ const actor: Shape<Actor> = {
   turn: optional(num),
   scale: optional(num),
   hidden: optional(flag),
-  color: optional(text),
-  accent: optional(text),
+  color: optional(color),
+  accent: optional(color),
   glow: optional(num),
   effect: optional(effect),
 };
@@ -181,10 +186,11 @@ const sel = z.union([z.literal('all'), z.array(text), strict({ box: strict({ fro
   error: 'use "all", a list of piece ids, or {box: {from: [x, y, z], to: [x, y, z]}}',
 }) as Schema<Sel>;
 const look: Shape<Look> = {
-  color: optional(text),
-  accent: optional(text),
+  color: optional(color),
+  accent: optional(color),
   glow: optional(num),
-  glowColor: z.string().nullable().optional(),
+  // Light may have any colour, also as [r, g, b]. The engine makes a number of it.
+  glowColor: z.union([z.number(), z.string(), z.array(z.number()).length(3), z.null()], { error: 'use a colour, "#rrggbb", [r, g, b], or null for the own one' }).optional() as unknown as Schema<Color | null | undefined>,
   effect: optional(effect),
 };
 type Legend = Extract<BuildOp, { op: 'layer' }>['legend'];
@@ -206,8 +212,8 @@ const buildOp = tagged<BuildOp, 'op'>('op', {
     rows: z.array(text),
     legend: z.record(
       z.string(),
-      z.union([strict({ family: oneOf(['block', 'plate', 'tile', 'round']), ...look }), strict({ brick: text, ...look })], {
-        error: 'use {family: "block", "plate", "tile" or "round"} or {brick: id}, with color, accent, glow, glowColor or effect',
+      z.union([strict({ family: oneOf(BASIC_FAMILIES), ...look }), strict({ brick: text, ...look })], {
+        error: 'use {family: "brick", "plate", "tile" or "round-brick"} or {brick: id}, with color, accent, glow, glowColor or effect',
       }),
     ) as unknown as Schema<Legend>,
   },
@@ -232,7 +238,7 @@ const brickOp = tagged<BrickOp, 'op'>('op', {
   set_part: { id: text, set: strict(partial(part)) },
   remove_part: { id: text },
   copy_part: { id: text, by: vec3 },
-  set: { name: optional(text), description: optional(text), size: optional(vec3), color: optional(text), accent: optional(text) },
+  set: { name: optional(text), description: optional(text), size: optional(vec3), color: optional(color), accent: optional(color) },
 });
 
 const storyOp = tagged<StoryOp, 'op'>('op', {
@@ -304,6 +310,15 @@ export const COMMAND_SCHEMAS: { readonly [K in CommandName]: Schema<CommandArgs[
     name: nameSchema.describe('Name of the new build'),
     expect_revision: expectRevision,
   }),
+  export_ldraw: strict<CommandArgs['export_ldraw']>({
+    id: text.optional().describe('Default: the working copy'),
+    link: flag.optional().describe('Only the address of the file, without its counts and text: nothing is made before it is fetched'),
+  }),
+  import_ldraw: strict<CommandArgs['import_ldraw']>({
+    text: text.optional().describe('The contents of the file'),
+    file: text.optional().describe('Instead of text: the name that POST /api/ldraw has answered to an upload'),
+    name: nameSchema.optional().describe('Name for the build, if the file has none that comes from GlowBricks'),
+  }),
   list_stories: nothing,
   get_story: getId,
   open_story: strict<CommandArgs['open_story']>({
@@ -348,7 +363,7 @@ export const COMMAND_SCHEMAS: { readonly [K in CommandName]: Schema<CommandArgs[
 
 /** Every id exists here, as an item without cells. What a file refers to may be missing; that is shown as a warning. */
 const ANYTHING: Library = {
-  brick: (id) => ({ id, name: id, size: [1, 1, 1], color: '#ffffff', accent: '#ffffff', parts: [] }),
+  brick: (id) => ({ id, name: id, size: [1, 1, 1], color: 15, accent: 15, parts: [] }),
   build: (id) => ({ id, name: id, pieces: [] }),
 };
 
@@ -396,7 +411,7 @@ export function isPlainBuild(value: unknown): value is BuildDef {
     if (rot !== undefined && rot !== 0 && rot !== 1 && rot !== 2 && rot !== 3) return false;
     if (glow !== undefined && !(typeof glow === 'number' && glow >= 0 && glow <= 1)) return false;
     if (p.effect !== undefined && !(EFFECTS as readonly unknown[]).includes(p.effect)) return false;
-    for (const color of [p.color, p.accent, p.glowColor]) if (color !== undefined && !(typeof color === 'string' && isColor(color))) return false;
+    for (const color of [p.color, p.accent, p.glowColor]) if (color !== undefined && (Array.isArray(color) || !isColor(color))) return false;
   }
   if (ids.size !== pieces.length || max.some((v, a) => v - min[a] > LIMITS.buildExtent[a])) return false;
   if (steps === undefined) return true;

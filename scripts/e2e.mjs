@@ -3,23 +3,32 @@
 //
 //   npm run build && npm run e2e
 //   npm run e2e -- path https      only these parts: page, path, stdio, http, https
+//
+// GLOWBRICKS_DIST is the folder with the build, if it is not dist/, for example while a server runs from there. It needs
+// package.json and node_modules beside it:
+//   B=$(mktemp -d); ln -s "$PWD"/{package.json,node_modules} "$B"
+//   npx vite build --outDir "$B/dist/web" && npx tsc -p tsconfig.build.json --outDir "$B/dist"
+//   GLOWBRICKS_DIST="$B/dist" npm run e2e
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { COMMANDS } from '../dist/server/commands.js';
-import { loadConfig } from '../dist/server/config.js';
-import { startServer } from '../dist/server/http.js';
-import { createProxyServer } from '../dist/server/proxy.js';
-import { Workbench } from '../dist/server/state.js';
 import { launch, openPage, ROOT } from './browser.mjs';
+
+const DIST = resolve(process.env.GLOWBRICKS_DIST || join(ROOT, 'dist'));
+const built = (file) => import(pathToFileURL(join(DIST, 'server', file)).href);
+const { COMMANDS } = await built('commands.js');
+const { loadConfig } = await built('config.js');
+const { startServer } = await built('http.js');
+const { createProxyServer } = await built('proxy.js');
+const { Workbench } = await built('state.js');
 
 // ---------------------------------------------------------------------------------------------
 // Tools for all parts
@@ -135,7 +144,7 @@ async function checkPage(part) {
   ok('no toast for what was started long ago');
 
   // When Claude shows something, a page on another tab offers to go there.
-  await mcp.callTool({ name: 'play', arguments: { kind: 'brick', id: 'cone-2x2' } });
+  await mcp.callTool({ name: 'play', arguments: { kind: 'brick', id: 'cone-brick-2x2' } });
   const watch = page.locator('#toast button', { hasText: 'Watch' });
   await watch.waitFor();
   // Nothing else may take its place.
@@ -208,7 +217,7 @@ async function checkPage(part) {
   // The most important tools are in view, and an effect is offered only for what glows.
   await open('build');
   await run('open_build', {});
-  await run('edit_build', { ops: [{ op: 'add', brick: 'block-2x4', at: [0, 0] }, { op: 'add', brick: 'block-2x2', at: [0, 0] }, { op: 'add', brick: 'cone-2x2', at: [0, 0] }] });
+  await run('edit_build', { ops: [{ op: 'add', brick: 'brick-2x4', at: [0, 0] }, { op: 'add', brick: 'brick-2x2', at: [0, 0] }, { op: 'add', brick: 'cone-brick-2x2', at: [0, 0] }] });
   const panel = await visible('.build-tab .looks-panel').boundingBox();
   assert.equal(await page.evaluate(() => document.querySelector('.build-tab .looks-panel').scrollTop), 0);
   for (const name of ['Make reusable', 'Steps']) {
@@ -233,7 +242,7 @@ async function checkPage(part) {
     await page.keyboard.press(press);
     hints.push((await visible('.build-tab .hint').textContent()).split(':')[0]);
   }
-  assert.deepEqual(hints, ['Block 2x4', 'Block 2x2', 'Block 2x4']);
+  assert.deepEqual(hints, ['Brick 2x4', 'Brick 2x2', 'Brick 2x4']);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Tab');
   assert.notEqual(await page.evaluate(() => document.activeElement.tagName), 'CANVAS');
@@ -265,7 +274,7 @@ async function checkPage(part) {
   // A step without a title is not announced twice.
   const banner = visible('.step-banner');
   await run('open_build', {});
-  await run('edit_build', { ops: [{ op: 'add', brick: 'block-2x2', at: [0, 0] }, { op: 'add', brick: 'block-2x2', at: [0, 0] }, { op: 'steps', steps: [{ pieces: ['p1'] }, { title: 'Roof', pieces: ['p2'] }] }] });
+  await run('edit_build', { ops: [{ op: 'add', brick: 'brick-2x2', at: [0, 0] }, { op: 'add', brick: 'brick-2x2', at: [0, 0] }, { op: 'steps', steps: [{ pieces: ['p1'] }, { title: 'Roof', pieces: ['p2'] }] }] });
   await run('play', { kind: 'build', mode: 'steps' });
   await open('play');
   await until(() => banner.innerText(), (t) => t.trim() === 'Step 1 of 2', 'the banner');
@@ -278,14 +287,14 @@ async function checkPage(part) {
   await run('open_story', {});
   await visible('.no-scenes button').filter({ hasText: 'Make the first scene' }).click();
   await until(() => item('story'), (s) => s.scenes.length === 1, 'the first scene');
-  await run('edit_story', { ops: [{ op: 'add_actor', scene: 0, actor: { id: 'cone', brick: 'cone-2x2', at: [0, 0, 0] } }, { op: 'set_scene', scene: 0, set: { caption: 'A cone stands all alone in the dark and waits for its friends.' } }] });
+  await run('edit_story', { ops: [{ op: 'add_actor', scene: 0, actor: { id: 'cone', brick: 'cone-brick-2x2', at: [0, 0, 0] } }, { op: 'set_scene', scene: 0, set: { caption: 'A cone stands all alone in the dark and waits for its friends.' } }] });
   const side = page.locator('.story-side');
   await side.locator('.kinds label', { hasText: 'Scene' }).click();
   await side.locator('.backdrop', { hasText: 'Night' }).click();
   await until(() => item('story'), ({ scenes: [s] }) => s.backdrop === 'night' && s.lights === 0.3, 'the light of the night');
   await page.locator('.film .row-label', { hasText: 'cone' }).click();
   await side.locator('fieldset', { hasText: /^Colour/ }).locator('label[title="Red"], label.swatch:not(.named)').first().click();
-  await until(() => item('story'), ({ scenes: [s] }) => /^#[0-9a-f]{6}$/.test(s.actors[0].color), 'the colour of the actor');
+  await until(() => item('story'), ({ scenes: [s] }) => Number.isInteger(s.actors[0].color), 'the colour of the actor');
   await side.locator('fieldset', { hasText: /^Colour/ }).locator('label', { hasText: 'As it is' }).click();
   await until(() => item('story'), ({ scenes: [s] }) => s.actors[0].color === undefined, 'its own colour');
   await side.locator('.doing', { hasText: 'Say' }).click();
@@ -386,7 +395,7 @@ async function checkPath(part) {
   await visible('.brick-tab label.swatch[title="Yellow"]').click();
   await visible('.brick-tab .looks-panel input[type=range]').first().focus();
   await page.keyboard.press('End');
-  await until(() => item('brick'), ({ parts }) => parts[1].kind === 'dome' && parts[1].color === '#ffe53b' && parts[1].glow === 1, 'the glowing dome');
+  await until(() => item('brick'), ({ parts }) => parts[1].kind === 'dome' && parts[1].color === 14 && parts[1].glow === 1, 'the glowing dome');
   await visible('.brick-tab .files .button').filter({ hasText: 'Save' }).click();
   await giveName('Night light', 'Save');
   await toast('“Night light” is saved.');
@@ -413,20 +422,20 @@ async function checkPath(part) {
   await page.waitForTimeout(500);
   await placeAt(-4, -2);
   await letGo();
-  await take('Basic', 'Block 2x2');
+  await take('Basic', 'Brick 2x2');
   await placeAt(0, 0);
   await letGo();
   await take('Mine', 'Night light');
-  await placeAt(0, 0, 2);
+  await placeAt(0, 0, 3);
   await letGo();
-  const [, block, light] = await pieces();
-  assert.deepEqual([block.brick, light.brick, light.pos[2]], ['block-2x2', 'night-light', 2]);
+  const [, brick, light] = await pieces();
+  assert.deepEqual([brick.brick, light.brick, light.pos[2]], ['brick-2x2', 'night-light', 3]);
   ok('the brick is placed in a build, also on top of another one');
 
   // Two of the pieces become a build of their own.
   await page.mouse.move(5, 5);
-  const onBlock = await pixels([block.pos[0] + 1, block.pos[1], 1]);
-  await page.mouse.click(onBlock.x, onBlock.y);
+  const onBrick = await pixels([brick.pos[0] + 1, brick.pos[1], 1]);
+  await page.mouse.click(onBrick.x, onBrick.y);
   await visible('.build-tab .action-bar .tool').filter({ hasText: 'Several' }).click();
   const onLight = await pixels([light.pos[0] + 0.5, light.pos[1], light.pos[2] + 1]);
   await page.mouse.click(onLight.x, onLight.y);
@@ -434,7 +443,7 @@ async function checkPath(part) {
   await page.locator('.build-tab .tool-grid .tool', { hasText: 'Make reusable' }).click();
   await giveName('Lamp post', 'Make it');
   await until(pieces, (all) => all.length === 2 && all[1].build === 'lamp-post', 'the build inside the build');
-  assert.deepEqual((await saved('builds', 'lamp-post')).pieces.map((p) => p.brick), ['block-2x2', 'night-light']);
+  assert.deepEqual((await saved('builds', 'lamp-post')).pieces.map((p) => p.brick), ['brick-2x2', 'night-light']);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+s');
   await giveName('Garden', 'Save');
@@ -476,6 +485,50 @@ async function checkPath(part) {
   await until(pieces, (all) => all.length === 3, 'the build from the file');
   assert.deepEqual(await pieces(), before);
   ok('a build is kept as a file and opened again');
+
+  // From another program: a small file as text, and a large one as an upload. What is missing is said.
+  const more = async (label) => {
+    await button('Name, files and more').click();
+    await page.locator('dialog[open] button', { hasText: label }).click();
+  };
+  const choose = async (path) => {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), more('Import LDraw')]);
+    await chooser.setFiles(path);
+  };
+  const at = (file, x, y = 0, turn = '1 0 0 0 1 0 0 0 1') => `1 14 ${x} ${y} 0 ${turn} ${file}`;
+  const model = [at('3001.dat', 0), at('3001.dat', 0, -24), at('973.dat', 200), at('3005.dat', 0, -80, '0.707107 0 0.707107 0 1 0 -0.707107 0 0.707107')];
+  const report = page.locator('dialog[open]', { hasText: '2 parts could not come along' });
+  for (const [name, text] of [['Small tower', model.join('\n')], ['Large tower', [...model, ...Array(20_000).fill('0 // nothing but a comment')].join('\n')]]) {
+    const path = join(part.dataDir, `${name}.ldr`);
+    await writeFile(path, text);
+    await choose(path);
+    // What came out of a file before is not saved.
+    await page.locator('dialog[open] button', { hasText: 'Go on without' }).click();
+    await report.waitFor();
+    assert.match(await report.innerText(), new RegExp(`“${name}” is open[^]*2 bricks are here[^]*no such brick[^]*973\\.dat[^]*tilted`));
+    await report.locator('button', { hasText: 'All right' }).click();
+    assert.deepEqual((await pieces()).map((p) => [p.brick, p.color, p.pos[2]]), [['brick-2x4', 14, 0], ['brick-2x4', 14, 3]]);
+  }
+  for (let i = 0; i < 2; i++) await button('Undo').click();
+  await until(pieces, (all) => all.length === 3, 'the build from before');
+  assert.deepEqual(await pieces(), before);
+  ok('models from other programs are imported, with a list of what is missing, and undo takes them back');
+
+  // Out as an LDraw file, and in again: it is the saved build.
+  const [mpd] = await Promise.all([page.waitForEvent('download'), more('Export LDraw')]);
+  assert.match(mpd.suggestedFilename(), /^street(-2)?\.mpd$/);
+  const ldraw = join(part.dataDir, 'street.mpd');
+  await mpd.saveAs(ldraw);
+  const written = await readFile(ldraw, 'utf8');
+  for (const line of [/^0 FILE lamp-post\.ldr$/m, /^0 FILE garden\.ldr$/m, /^1 \d+ .* 3003\.dat$/m, /^0 FILE glowbricks-night-light.*\.dat$/m]) assert.match(written, line);
+  await page.evaluate(() => window.glowbricks.client.cmd('open_build', {}).then(() => undefined));
+  await choose(ldraw);
+  await until(pieces, (all) => all.length === 3, 'the build from the LDraw file');
+  // Its lowest corner is at 0, 0, 0 now.
+  const moved = (await pieces())[0].pos.map((v, a) => v - before[0].pos[a]);
+  assert.deepEqual(await pieces(), before.map((p) => ({ ...p, pos: p.pos.map((v, a) => v + moved[a]) })));
+  await toast('“Street” is open. 7 bricks are here.');
+  ok('a build is exported as an LDraw file and comes back the same');
 
   // Its steps, on both pages. The lamp post and the garden are built first, each once.
   await page.locator('.build-tab .tool-grid .tool', { hasText: 'Steps' }).click();
@@ -603,8 +656,8 @@ async function checkMcp(part, mcp, options = {}) {
 
   await call(mcp, 'open_build');
   await call(mcp, 'edit_build', { ops: [
-    { op: 'add', brick: 'block-2x2', at: [0, 0], color: 'navy' },
-    { op: 'add', brick: 'block-2x2', at: [0, 0], color: 'navy' },
+    { op: 'add', brick: 'brick-2x2', at: [0, 0], color: 'navy' },
+    { op: 'add', brick: 'brick-2x2', at: [0, 0], color: 'navy' },
     { op: 'add', brick: 'lamp', at: [0, 0] },
   ] });
   await call(mcp, 'save_build', { name: 'Lamp post' });
@@ -648,10 +701,10 @@ async function checkMcp(part, mcp, options = {}) {
   const [before, revision] = [await color(), (await call(mcp, 'get_build')).data.revision];
   assert.equal(await red.isChecked(), false);
   await visible('.build-tab label.swatch[title="Red"]').click();
-  await until(color, (now) => now === '#e53935', 'the red piece, read through MCP');
+  await until(color, (now) => now === 4, 'the red piece, read through MCP');
   const now = await call(mcp, 'get_build');
   assert.equal(now.data.revision, revision + 1);
-  assert.ok(now.text.includes('#e53935'));
+  assert.ok(/"color": ?4\b/.test(now.text));
   ok('what is painted in the page is read back through MCP');
   assert.equal(await red.isChecked(), true);
   const { text } = await call(mcp, 'undo', { kind: 'build' });
@@ -668,7 +721,7 @@ async function checkMcp(part, mcp, options = {}) {
 
 /** Starts the server like `npm start`, and gives its address. */
 async function startProcess({ dataDir, later }, env = {}) {
-  const child = spawn(process.execPath, [join(ROOT, 'dist/server/index.js')], {
+  const child = spawn(process.execPath, [join(DIST, 'server/index.js')], {
     cwd: dataDir,
     env: { ...getDefaultEnvironment(), GLOWBRICKS_PORT: '0', GLOWBRICKS_DATA_DIR: dataDir, GLOWBRICKS_NO_OPEN: '1', ...env },
     stdio: ['ignore', 'ignore', 'pipe'],
@@ -692,7 +745,7 @@ async function startProcess({ dataDir, later }, env = {}) {
 async function checkStdio(part) {
   const { command, args } = JSON.parse(await readFile(join(ROOT, '.mcp.json'), 'utf8')).mcpServers.glowbricks;
   // As Claude Code fills it in.
-  const filled = args.map((arg) => arg.replace('${CLAUDE_PROJECT_DIR:-.}', ROOT.replace(/\/$/, '')));
+  const filled = args.map((arg) => arg.replace('${CLAUDE_PROJECT_DIR:-.}/dist', DIST));
   const start = (port) => newClient(new StdioClientTransport({
     command, args: filled, cwd: part.dataDir, stderr: 'ignore',
     env: { ...getDefaultEnvironment(), GLOWBRICKS_PORT: String(port), GLOWBRICKS_DATA_DIR: part.dataDir, GLOWBRICKS_NO_OPEN: '1' },

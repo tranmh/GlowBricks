@@ -22,10 +22,10 @@ export interface PaletteActions {
 type Group = 'basic' | 'special' | 'saved' | 'builds';
 
 const FAMILIES: readonly (readonly [string, RegExp])[] = [
-  ['Blocks', /^block-/],
+  ['Bricks', /^brick-/],
   ['Plates', /^plate-/],
   ['Round', /^(round|cone|dome)/],
-  ['Slopes', /^slope/],
+  ['Slopes', /^slope-brick/],
   ['Smooth tiles', /^tile-/],
   ['Arches and wedges', /^(arch|wedge)/],
 ];
@@ -135,13 +135,15 @@ export function palette({ client, thumbs }: App, actions: PaletteActions) {
 
   function render(): void {
     cards = [];
+    // Old models have them, but nothing new should be made of them.
+    const offered = client.bricks.filter((b) => !b.classic);
     const words = search.value.trim().toLowerCase();
     const matches = ({ name, id }: { name: string; id: string }) => !words || name.toLowerCase().includes(words) || id.includes(words);
     const builds = possible().filter(matches);
     let content: HTMLElement[];
     if (words) {
       // Everywhere, not only in the open group.
-      content = [...section('Bricks', client.bricks.filter(matches), brickCard), ...section('Builds', builds, buildCard)];
+      content = [...section('Bricks', offered.filter(matches), brickCard), ...section('Builds', builds, buildCard)];
       if (!content.length) content = [el('p', { className: 'empty', textContent: 'There is no brick with this name.' })];
     } else if (group === 'builds') {
       content = [
@@ -149,10 +151,10 @@ export function palette({ client, thumbs }: App, actions: PaletteActions) {
         ...section('Ready-made', builds.filter((b) => b.builtin), buildCard),
       ];
     } else if (group === 'basic') {
-      const basic = client.bricks.filter((b) => b.group === 'basic');
+      const basic = offered.filter((b) => b.group === 'basic');
       content = FAMILIES.flatMap(([title, pattern]) => section(title, basic.filter((b) => pattern.test(b.id)), brickCard));
     } else {
-      const bricks = client.bricks.filter((b) => b.group === group);
+      const bricks = offered.filter((b) => b.group === group);
       content = bricks.length
         ? [cardBox(bricks, brickCard)]
         : [el('p', { className: 'empty', textContent: 'You have no bricks of your own yet. Make one in the Brick tab!' })];

@@ -4,6 +4,8 @@ import {
   actorPoint,
   applyStoryOps,
   BUILTIN,
+  colorCode,
+  LAYER_HEIGHT,
   cameraEye,
   createCatalog,
   docDigest,
@@ -12,7 +14,6 @@ import {
   sceneAt,
   sceneEnd,
   sceneSeconds,
-  toHex,
   type Action,
   type Actor,
   type ActorPose,
@@ -184,15 +185,15 @@ describe('places', () => {
     // Counter-clockwise: what was in front comes to the right.
     near(actorPoint({ ...pose, turn: 90 }, [1, 0, 0]), [12, 20, 1]);
     near(actorPoint({ ...pose, scale: 2 }, [2, 2, 6]), [12, 20, 13]);
-    // It leans to the right; six layers are three cells.
-    near(actorPoint({ ...pose, tilt: 90 }, [1, 2, 6]), [13, 20, 1]);
+    // It leans to the right; five layers are two cells.
+    near(actorPoint({ ...pose, tilt: 90 }, [1, 2, 5]), [12, 20, 1]);
   });
 
   it('of the camera', () => {
     const camera = { target: [1, 2, 4] as Vec3, yaw: 0, pitch: 0, distance: 10 };
     near(cameraEye(camera), [1, -8, 4]);
     near(cameraEye({ ...camera, yaw: 90 }), [11, 2, 4]);
-    near(cameraEye({ ...camera, pitch: 90 }), [1, 2, 24]);
+    near(cameraEye({ ...camera, pitch: 90 }), [1, 2, 4 + 10 / LAYER_HEIGHT]);
   });
 });
 
@@ -285,30 +286,38 @@ describe('story ops', () => {
     const s = story(scene([], { actors: [brick()] }));
     const set = (def: StoryDef, change: Partial<Actor>) => edit(def, { op: 'set_actor', scene: 0, id: 'a', set: change });
 
-    const red = set(s, { color: 'Red', accent: '#ABCDEF' });
-    expect(red.item.scenes[0].actors[0]).toMatchObject({ color: toHex('red'), accent: '#abcdef' });
+    const blue = set(s, { color: 'Blue', accent: '#ABCDEF' });
+    expect(blue.item.scenes[0].actors[0]).toMatchObject({ color: 1, accent: colorCode('#abcdef') });
     // The next scene goes on with it, the picture and the text views show it.
-    const [first, next] = edit(red.item, { op: 'add_scene', continue: true }).item.scenes;
-    expect(next.actors[0]).toMatchObject({ color: toHex('red'), accent: '#abcdef' });
-    expect(at(first, 1)).toMatchObject({ color: toHex('red'), accent: '#abcdef' });
-    expect(renderStory(red.item, lib)).toMatch(/\br\b[^]*- a \(block-1x1\).*color #[0-9a-f]{6}, accent #abcdef/);
+    const [first, next] = edit(blue.item, { op: 'add_scene', continue: true }).item.scenes;
+    expect(next.actors[0]).toMatchObject({ color: 1, accent: colorCode('#abcdef') });
+    expect(at(first, 1)).toMatchObject({ color: 1, accent: colorCode('#abcdef') });
+    expect(renderStory(blue.item, lib)).toMatch(/\bb\b[^]*- a \(block-1x1\).*color 1 \(Blue\), accent \d+ \(/);
 
     // Its own colour, and a build in its place, take the fields away.
-    expect(set(red.item, { color: own.color }).item.scenes[0].actors[0]).not.toHaveProperty('color');
-    expect(set(red.item, { accent: own.accent }).item.scenes[0].actors[0]).not.toHaveProperty('accent');
-    expect(set(red.item, { build: 'test-tower' }).item.scenes[0].actors[0]).toStrictEqual({ id: 'a', build: 'test-tower', at: [0, 0, 0] });
-    expect(set(red.item, { brick: 'cone-1x1' }).item.scenes[0].actors[0]).toMatchObject({ brick: 'cone-1x1', color: toHex('red') });
+    expect(set(blue.item, { color: own.color }).item.scenes[0].actors[0]).not.toHaveProperty('color');
+    expect(set(blue.item, { accent: own.accent }).item.scenes[0].actors[0]).not.toHaveProperty('accent');
+    expect(set(blue.item, { build: 'test-tower' }).item.scenes[0].actors[0]).toStrictEqual({ id: 'a', build: 'test-tower', at: [0, 0, 0] });
+    expect(set(blue.item, { brick: 'cone-1x1' }).item.scenes[0].actors[0]).toMatchObject({ brick: 'cone-1x1', color: 1 });
 
     // Wherever actors come from, colours are stored in the same way.
-    expect(edit(s, { op: 'add_actor', scene: 0, actor: brick({ id: 'b', color: 'gold' }) }).item.scenes[0].actors[1].color).toBe(toHex('gold'));
-    expect(edit(s, { op: 'add_scene', scene: { actors: [brick({ color: 'gold' })] } }).item.scenes[1].actors[0].color).toBe(toHex('gold'));
-    expect(edit(s, { op: 'set_scene', scene: 0, set: { actors: [brick({ accent: 'gold' })] } }).item.scenes[0].actors[0].accent).toBe(toHex('gold'));
+    expect(edit(s, { op: 'add_actor', scene: 0, actor: brick({ id: 'b', color: 'gold' }) }).item.scenes[0].actors[1].color).toBe(191);
+    expect(edit(s, { op: 'add_scene', scene: { actors: [brick({ color: 'gold' })] } }).item.scenes[1].actors[0].color).toBe(191);
+    expect(edit(s, { op: 'set_scene', scene: 0, set: { actors: [brick({ accent: 'gold' })] } }).item.scenes[0].actors[0].accent).toBe(191);
+
+    // A colour that some actor has already is no new one, also a direct one of an old story.
+    const old = story(scene([], { actors: [brick({ color: '#123456' })] }), scene());
+    const copied = edit(old, { op: 'add_actor', scene: 1, actor: brick({ id: 'b', color: '#123456', accent: '#123457' }) });
+    expect(copied.item.scenes[1].actors.at(-1)).toMatchObject({ color: 0x2123456, accent: 272 });
+    expect(edit(old, ...copied.ops).item).toEqual(copied.item);
+    // Only the very colour of the brick is its own; the code that is near to it is stored.
+    expect(set(s, { color: colorCode(own.color) }).item.scenes[0].actors[0]).toMatchObject({ color: 4 });
 
     const why = 'a build keeps its own colours; only glow and effect can be set';
     expect(refusal(story(scene()), { op: 'set_actor', scene: 0, id: 'a', set: { color: 'red' } })).toContain(why);
-    expect(refusal(red.item, { op: 'set_actor', scene: 0, id: 'a', set: { build: 'test-tower', color: 'red' } })).toContain(why);
+    expect(refusal(blue.item, { op: 'set_actor', scene: 0, id: 'a', set: { build: 'test-tower', color: 'red' } })).toContain(why);
     expect(refusal(s, { op: 'add_actor', scene: 0, actor: actor({ id: 'b', accent: 'red' }) })).toContain(why);
-    expect(refusal(s, { op: 'set_actor', scene: 0, id: 'a', set: { color: 'reddish' } })).toContain('invalid color "reddish": use "#rrggbb" or a colour name');
+    expect(refusal(s, { op: 'set_actor', scene: 0, id: 'a', set: { color: 'reddish' } })).toContain('invalid color: "reddish" is no colour: use an LDraw code');
   });
 
   it('rename and remove actors together with what refers to them', () => {

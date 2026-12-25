@@ -1,24 +1,24 @@
 /** Painting one layer from above, square by square. The bricks are put together from the squares. */
-import { analyseBuild, applyBuildOps, LIMITS, OpError, type BuildDef, type BuildOp, type Library, type Look } from '../../engine/index.js';
+import { analyseBuild, applyBuildOps, LIMITS, OpError, toHex, type BasicFamily, type BuildDef, type Color, type BuildOp, type Library, type Look } from '../../engine/index.js';
 import { ask, colorPicker, el, iconButton, SWATCHES, toggle } from '../ui.js';
 import { arrowOf, friendly, localChoices, stepper } from './build-shared.js';
 
 type LayerOp = Extract<BuildOp, { op: 'layer' }>;
-type Family = 'block' | 'plate' | 'tile' | 'round';
+type Family = Exclude<BasicFamily, 'block' | 'round'>;
 interface Brush {
   family: Family;
-  color: string;
+  color: Color;
   glow: boolean;
 }
 
 const CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-const HEIGHT: Readonly<Record<Family, number>> = { block: 2, plate: 1, tile: 1, round: 2 };
+const HEIGHT: Readonly<Record<Family, number>> = { brick: 3, plate: 1, tile: 1, 'round-brick': 3 };
 /** Squares on a side of the sheet. */
 const SIDE = 20;
 const PIXELS = 800;
 
 /** Resolves to the op that adds the layer, or null. */
-export async function paintLayer(build: BuildDef, lib: Library, firstColor: string | undefined): Promise<LayerOp | null> {
+export async function paintLayer(build: BuildDef, lib: Library, firstColor: Color | undefined): Promise<LayerOp | null> {
   const { grid, bricks, count, origin, size } = analyseBuild(build, lib);
   const colorAt = (x: number, y: number, z: number): string | undefined => {
     const number = grid.numberAt(x, y, z);
@@ -26,7 +26,7 @@ export async function paintLayer(build: BuildDef, lib: Library, firstColor: stri
   };
   const top = count ? origin[2] + size[2] : 0;
   const cells = new Map<string, Brush>();
-  const brush: Brush = { family: 'block', color: firstColor ?? SWATCHES[0].color, glow: false };
+  const brush: Brush = { family: 'brick', color: firstColor ?? SWATCHES[0].color, glow: false };
   let erase = false;
   let z = top;
   const corner = [0, 1].map((a) => (count ? Math.round(origin[a] + size[a] / 2) : 0) - SIDE / 2);
@@ -76,9 +76,9 @@ export async function paintLayer(build: BuildDef, lib: Library, firstColor: stri
         }
         const cell = cells.get(`${x},${y}`);
         if (!cell) continue;
-        g.fillStyle = cell.color;
+        g.fillStyle = toHex(cell.color);
         g.beginPath();
-        if (cell.family === 'round') g.arc(left + px / 2, upper + px / 2, px / 2 - 2, 0, 7);
+        if (cell.family === 'round-brick') g.arc(left + px / 2, upper + px / 2, px / 2 - 2, 0, 7);
         else g.roundRect(left + 1, upper + 1, px - 2, px - 2, 5);
         g.fill();
         if (cell.family !== 'tile') {
@@ -166,8 +166,8 @@ export async function paintLayer(build: BuildDef, lib: Library, firstColor: stri
     draw();
   } });
   level.set(z);
-  const family = localChoices<Family>('Bricks', [
-    { value: 'block', label: 'Blocks' }, { value: 'plate', label: 'Plates' }, { value: 'tile', label: 'Tiles' }, { value: 'round', label: 'Round' },
+  const family = localChoices<Family>('Kind', [
+    { value: 'brick', label: 'Bricks' }, { value: 'plate', label: 'Plates' }, { value: 'tile', label: 'Tiles' }, { value: 'round-brick', label: 'Round' },
   ], brush.family, (v) => {
     brush.family = v;
     draw();

@@ -38,7 +38,7 @@ export function neededFor(build: BuildDef, frame: StepFrame, lib: Library): Need
       add(`build ${child}`, () => ({ kind: 'build', id: child, name: nameOf(child) }));
       continue;
     }
-    const look: Look = { color, accent, ...(glow ? { glow, effect } : {}), ...(glowColor ? { glowColor } : {}) };
+    const look: Look = { color, accent, ...(glow ? { glow, effect } : {}), ...(glowColor !== undefined ? { glowColor } : {}) };
     add(`brick ${brickId} ${JSON.stringify(look)}`, () => ({ kind: 'brick', id: brickId, name: brickOf(lib, brickId).name, look }));
   }
   return [...found.values()];

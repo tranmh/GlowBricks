@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN, playbackSteps, resolveBuild, type BuildDef } from '../src/engine/index.js';
+import { BUILTIN, DIRECT, playbackSteps, resolveBuild, type BuildDef } from '../src/engine/index.js';
 import { neededFor } from '../src/web/tabs/play-parts.js';
 
 const build = (pieces: BuildDef['pieces'], steps?: BuildDef['steps']): BuildDef => ({ id: 'x', name: 'x', pieces, ...(steps ? { steps } : {}) });
@@ -13,7 +13,7 @@ describe('what is needed for a building step', () => {
     ]);
     const [frame] = playbackSteps(def, BUILTIN);
     expect(neededFor(def, frame, BUILTIN).map(({ id, count, look }) => [id, count, look?.color])).toEqual([
-      ['block-2x2', 2, '#ff0000'], ['block-2x2', 1, '#00ff00'],
+      ['block-2x2', 2, DIRECT + 0xff0000], ['block-2x2', 1, DIRECT + 0x00ff00],
     ]);
   });
 

@@ -14,6 +14,7 @@
  *   client.load(kind, id)      any item with all builds inside it; id null = the working copy
  *   client.bricks/builds/stories   the infos of everything in the library, built-in ones first
  *   client.player, client.positionMs()   what everybody is watching, and the time inside the scene now
+ *   client.fetch(path, init)   an address of the server that is no command: large files. Rejects with an Error to show
  *   client.narrate(key, speaking)        see narrationKey() in the protocol. Say true when reading aloud begins and
  *                              false when it is over. A pause makes the server forget who reads: when `playing`
  *                              becomes true again with the same key, begin again and say true again. At the end
@@ -138,6 +139,8 @@ export class Client {
   player: PlayerState = IDLE;
   /** Draws what the server asks for. Set by main.ts. */
   onShot: ((id: string, request: ShotRequest) => void) | null = null;
+  /** fetch() with the token. Set by connect.ts, missing without a server. */
+  onFetch: ((path: string, init: RequestInit) => Promise<Response>) | null = null;
   private playerSince = 0;
   private transport: Transport | null = null;
   private nextId = 1;
@@ -154,7 +157,7 @@ export class Client {
     brick: (id) => BUILTIN.brick(id) ?? this.savedBricks.get(id),
     build: (id) => {
       const known = BUILTIN.build(id) ?? this.fetched.build.get(id)?.def;
-      if (!known) void this.fetch('build', id);
+      if (!known) void this.fetchItem('build', id);
       return known;
     },
   };
@@ -165,7 +168,7 @@ export class Client {
       shown: item, predictions: [], lastId: 0, reloading: false,
     });
     this.copies = {
-      brick: fresh<'brick'>({ id: UNSAVED, name: 'New brick', size: [2, 2, 2], color: '#e53935', accent: '#f2f2f2', parts: [] }),
+      brick: fresh<'brick'>({ id: UNSAVED, name: 'New brick', size: [2, 2, 3], color: 4, accent: 15, parts: [] }),
       build: fresh<'build'>({ id: UNSAVED, name: 'New build', pieces: [] }),
       story: fresh<'story'>({ id: UNSAVED, name: 'New story', scenes: [] }),
     };
@@ -235,6 +238,19 @@ export class Client {
       this.emit('notice', (e as Error).message);
       return null;
     }
+  }
+
+  /** For files that are too large for a command. */
+  async fetch(path: string, init: RequestInit = {}): Promise<Response> {
+    if (!this.onFetch) throw new Error('There is no connection to the server');
+    let response: Response;
+    try {
+      response = await this.onFetch(path, init);
+    } catch {
+      throw new Error('The connection to the server was lost');
+    }
+    if (!response.ok) throw new Error((await response.text()).slice(0, 300) || `The server has answered with ${response.status}`);
+    return response;
   }
 
   private command<K extends CommandName>(id: number, name: K, args: CommandArgs[K], brief = false): Promise<Result<K>> {
@@ -391,7 +407,7 @@ export class Client {
 
   /** An item with everything inside it, fetched if necessary. */
   async load<K extends DocKind>(kind: K, id: string | null): Promise<DocTypes[K] | undefined> {
-    if (id !== null && kind !== 'brick' && !this.item(kind, id)) await this.fetch(kind as 'build' | 'story', id);
+    if (id !== null && kind !== 'brick' && !this.item(kind, id)) await this.fetchItem(kind as 'build' | 'story', id);
     const item = this.item(kind, id);
     const inside =
       kind === 'build' && item
@@ -449,7 +465,7 @@ export class Client {
       return !info || (this.item('build', build) !== undefined && info.children.every((c) => complete(c, seen)));
     };
     if (kind === 'build') return id === null || complete(id) ? 0 : (infos.get(id)?.pieces ?? 0);
-    if (id !== null && !this.item('story', id)) await this.fetch('story', id);
+    if (id !== null && !this.item('story', id)) await this.fetchItem('story', id);
     const actors = this.item('story', id)?.scenes[scene]?.actors ?? [];
     const seen = new Set<string>();
     if (actors.every((a) => a.build === undefined || complete(a.build, seen))) return 0;
@@ -486,7 +502,7 @@ export class Client {
       [...ids].map(async (id) => {
         if (seen.has(id)) return;
         seen.add(id);
-        if (!this.item('build', id)) await this.fetch('build', id);
+        if (!this.item('build', id)) await this.fetchItem('build', id);
         const def = this.item('build', id);
         if (def) await this.loadBuilds(childBuilds(def), seen);
       }),
@@ -494,7 +510,7 @@ export class Client {
   }
 
   /** Gets a saved build or story, once at a time. Does nothing for an id that the library does not have. */
-  private fetch(kind: 'build' | 'story', id: string): Promise<unknown> {
+  private fetchItem(kind: 'build' | 'story', id: string): Promise<unknown> {
     const key = `${kind} ${id}`;
     const running = this.fetching.get(key);
     if (running) return running;
@@ -529,7 +545,7 @@ export class Client {
       for (const [id, { revision }] of this.fetched[kind]) {
         const now = infos.get(id);
         if (now === undefined) this.fetched[kind].delete(id);
-        else if (now !== revision) void this.fetch(kind, id);
+        else if (now !== revision) void this.fetchItem(kind, id);
       }
     }
   }

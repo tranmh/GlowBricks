@@ -1,12 +1,12 @@
 import { compileBrick, cellIndex } from './brick.js';
-import { resolveColor } from './color.js';
+import { colorName, isDirect, ldrawColor, resolveColor, storedColor } from './color.js';
 import { compactBuild, massOfBuild, pieceAt, selectBricks, type CompactBuild } from './compact.js';
 import { Grid } from './grid.js';
 import { partShape, turnSize, unturnCell } from './parts.js';
 import type { ShotAngle, StepFrame } from './protocol.js';
 import { analyseBuild, analysisWarnings, type FlatPiece, type Library } from './resolve.js';
 import { sceneAt, sceneSeconds, type ActorPose } from './story.js';
-import type { BrickDef, BuildDef, Piece, Scene, StoryDef, Turn, Vec3 } from './types.js';
+import type { BrickDef, BuildDef, Color, Piece, Scene, StoryDef, Turn, Vec3 } from './types.js';
 
 export interface TextViewOptions {
   /** One view only. 'iso' and 'camera' cannot be drawn as text and give all three, as does no angle at all. */
@@ -15,9 +15,14 @@ export interface TextViewOptions {
   layer?: number;
 }
 
+/** Real colours that are just beyond a border between two of the letters: Black is a little blue, for example. */
+const LETTERS: ReadonlyMap<number, string> = new Map(([[0, 'k'], [27, 'g'], [13, 'p']] as const).map(([code, letter]) => [ldrawColor(code)!.rgb, letter]));
+
 /** A letter for a colour: lower case, as for a piece that does not glow. */
-export function colorLetter(color: string): string {
+export function colorLetter(color: Color): string {
   const [r, g, b] = resolveColor(color);
+  const special = LETTERS.get(r * 0x10000 + g * 0x100 + b);
+  if (special) return special;
   const v = Math.max(r, g, b);
   const d = v - Math.min(r, g, b);
   if (v < 48) return 'k';
@@ -33,6 +38,9 @@ export function colorLetter(color: string): string {
 }
 const LEGEND =
   '. empty  r red  o orange  y yellow  g green  c cyan  b blue  m purple/magenta  p pink  n brown  w white  s grey  k black. UPPER CASE = glowing.';
+
+/** '4 (Red)', or '#rrggbb' for a direct colour. */
+const colorText = (color: Color): string => (isDirect(storedColor(color)) ? colorName(color) : `${storedColor(color)} (${colorName(color)})`);
 
 /** The part that shows in each step of a brick's half-cell lattice, or -1. Of parts in one place the last one counts. */
 const paints = new WeakMap<BrickDef, Int8Array>();
@@ -305,8 +313,8 @@ export function renderScene(scene: Scene, seconds: number, lib: Library, options
       ...(a.scale === 1 ? [] : [`scale ${num(a.scale)}`]),
       ...(a.hidden ? ['hidden'] : []),
       ...(a.lift ? ['being built'] : []),
-      ...(a.color === undefined ? [] : [`color ${a.color}`]),
-      ...(a.accent === undefined ? [] : [`accent ${a.accent}`]),
+      ...(a.color === undefined ? [] : [`color ${colorText(a.color)}`]),
+      ...(a.accent === undefined ? [] : [`accent ${colorText(a.accent)}`]),
       ...(a.glow === undefined ? [] : [`glow ${num(a.glow)}`]),
       ...(a.effect === undefined ? [] : [a.effect]),
       ...(a.say === undefined ? [] : [`says "${a.say}"`]),

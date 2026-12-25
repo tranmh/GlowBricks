@@ -62,7 +62,7 @@ export function addShape(def: BrickDef, kind: PartKind, under: Part | undefined)
   }
   const top = (p: Part) => p.pos[2] + p.size[2];
   const base = under ?? def.parts.reduce((a, b) => (top(b) > top(a) ? b : a));
-  const size: Vec3 = kind === 'arch' ? [4, 2, 2] : [2, 2, 2];
+  const size: Vec3 = kind === 'arch' ? [4, 2, 3] : [2, 2, 3];
   const pos = base.pos.map((p, a) => (a === 2 ? top(base) : Math.max(0, Math.floor((p + base.size[a] / 2 - size[a] / 2) / 2) * 2))) as Vec3;
   for (const a of [0, 1, 2]) pos[a] = Math.min(pos[a], most(a) - size[a]);
   return [...growth(def, roomFor(def, pos, size)), { op: 'add_part', part: { kind, pos, size, color: 'accent' } }];

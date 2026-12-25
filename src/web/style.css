@@ -611,6 +611,20 @@ textarea {
   cursor: pointer;
 }
 
+button.swatch {
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* The whole table scrolls inside of its dialog. */
+.all-colors {
+  max-height: 50vh;
+  margin: 10px 0;
+  padding: 4px;
+  overflow-y: auto;
+}
+
 .toggle {
   display: flex;
   align-items: center;

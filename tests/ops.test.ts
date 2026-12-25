@@ -26,6 +26,7 @@ import {
   type BrickOp,
   type BuildDef,
   type BuildOp,
+  type Color,
   type Library,
   type Part,
   type Piece,
@@ -100,7 +101,7 @@ describe('add', () => {
     ]);
     expect(short(item)).toEqual([['block-2x4', '0,0,0', 0], ['plate-1x1', '1,3,2', 0], ['plate-1x1', '1,3,3', 0], ['block-1x2', '-3,0,0', 1]]);
     expect(ops[2]).toEqual({ op: 'add', brick: 'plate-1x1', at: [1, 3, 3], rot: 0, id: 'top' });
-    expect(ops[1]).toMatchObject({ color: '#ff0000', id: 'p2' });
+    expect(ops[1]).toMatchObject({ color: 4, id: 'p2' });
     expect(created).toEqual(['p1', 'p2', 'top', 'p3']);
     expect(summary).toBe('added 4 pieces');
     expect(size).toEqual([5, 4, 4]);
@@ -662,6 +663,73 @@ describe('builder', () => {
   });
 });
 
+describe('colours in ops', () => {
+  const one = build([piece('a', 'brick-1x1', [0, 0, 0])]);
+
+  it('become codes, whatever they are given as', () => {
+    const { item, ops } = apply(one, [{ op: 'paint', pieces: ['a'], color: 'Dark Red', accent: '#ffffff', glow: 1, glowColor: 0x2000000 + 0xb40000 }]);
+    expect(item.pieces[0]).toMatchObject({ color: 320, accent: 15 });
+    expect(ops[0]).toMatchObject({ color: 320, accent: 15 });
+    // Black is code 0, and also a colour for light.
+    expect(run(one, [{ op: 'paint', pieces: ['a'], color: 0, glow: 1, glowColor: 0 }]).pieces[0]).toMatchObject({ color: 0, glowColor: 0 });
+  });
+
+  it('are refused with the names that are near, and so are 16 and 24', () => {
+    expect(refusal(one, { op: 'paint', pieces: ['a'], color: 'Dark_Greeen' })).toMatch(/^Op 1 \(paint\): invalid color: .*nearest names are Dark_Green/);
+    for (const color of [16, 24]) expect(refusal(one, { op: 'add', brick: 'brick-1x1', at: [3, 0], color })).toContain('stands for the colour of a whole part');
+  });
+
+  it('leave the direct colours of old models alone where they do not touch them', () => {
+    const old = build([piece('a', 'block-1x1', [0, 0, 0], 0, { color: '#123456' }), piece('b', 'block-1x1', [2, 0, 0], 0, { color: 0x2654321 })]);
+    const { pieces } = run(old, [{ op: 'move', pieces: ['a'], by: [0, 1, 0] }, { op: 'repeat', pieces: ['b'], count: 1, by: [2, 0, 0] }]);
+    expect(pieces.map((p) => p.color)).toEqual(['#123456', 0x2654321, 0x2654321]);
+  });
+
+  it('are kept as they are for light', () => {
+    for (const [glowColor, stored] of [['red', 0x2ff0000], ['#12ab34', 0x212ab34], [[1, 2, 3], 0x2010203], [4, 4], ['Dark_Red', 320], [0x2b40000, 0x2b40000]] as [Color, number][]) {
+      const look = { glow: 1, glowColor };
+      const { item, ops } = apply(one, [
+        { op: 'paint', pieces: ['a'], ...look }, { op: 'layer', z: 0, at: [2, 0], rows: ['A'], legend: { A: { family: 'plate', ...look } } }, { op: 'fill', brick: 'plate-1x1', from: [4, 0, 0], to: [4, 0, 0], ...look },
+      ]);
+      expect(item.pieces.map((p) => p.glowColor)).toEqual([stored, stored, stored]);
+      expect(apply(one, ops).item).toEqual(item);
+    }
+    expect(refusal(one, { op: 'paint', pieces: ['a'], glowColor: 'reddish' })).toContain('invalid glowColor');
+  });
+
+  it('stay when the build has them already, so that a copy looks like the piece', () => {
+    const old = build([piece('a', 'block-1x1', [0, 0, 0], 0, { color: '#123456', accent: 0x2654321 })]);
+    const { item, ops } = apply(old, [
+      { op: 'paint', pieces: ['a'], color: 4 },
+      { op: 'add', brick: 'brick-1x1', at: [2, 0], color: '#123456', accent: 0x2123456 },
+      { op: 'add', brick: 'brick-1x1', at: [4, 0], color: 0x2654321, accent: '#123457' },
+    ]);
+    expect(item.pieces.map((p) => [p.color, p.accent])).toEqual([[4, 0x2654321], [0x2123456, 0x2123456], [0x2654321, 272]]);
+    expect(apply(old, ops).item).toEqual(item);
+    // Those of a build inside count as soon as it is taken apart.
+    const child = { ...old, id: 'child' };
+    const outer = build([piece('c', '@child', [0, 0, 0])]);
+    const add: BuildOp = { op: 'add', brick: 'brick-1x1', at: [2, 0], color: '#123456' };
+    expect(run(outer, [add], lib([child])).pieces.at(-1)!.color).toBe(272);
+    expect(run(outer, [{ op: 'ungroup', pieces: 'all' }, add], lib([child])).pieces.at(-1)!.color).toBe(0x2123456);
+  });
+
+  it('take the colour of a piece away when it is that of a brick with a direct colour', () => {
+    const own: BrickDef = { ...BUILTIN.brick('brick-1x1')!, id: 'own', color: 0x2fdfdfd };
+    const l = lib([], [own]);
+    const def = build([piece('a', 'own', [0, 0, 0], 0, { color: 4 })]);
+    expect(run(def, [{ op: 'paint', pieces: ['a'], color: own.color }], l).pieces[0]).not.toHaveProperty('color');
+    expect(run(def, [{ op: 'paint', pieces: ['a'], color: 1 }], l).pieces[0]).toMatchObject({ color: 1 });
+    // The code that is nearest to it is another colour, and one that somebody has chosen.
+    expect(run(def, [{ op: 'paint', pieces: ['a'], color: 15 }], l).pieces[0]).toMatchObject({ color: 15 });
+    // Next to it a brick of another kind gets the nearest code. The ops that come back give the same.
+    const two = build([...def.pieces, piece('b', 'brick-1x1', [2, 0, 0])]);
+    const { item, ops } = apply(two, [{ op: 'paint', pieces: 'all', color: '#fdfdfd' }], l);
+    expect(item.pieces.map((p) => p.color)).toEqual([undefined, 15]);
+    expect(apply(two, ops, l).item).toEqual(item);
+  });
+});
+
 describe('the example in the instructions', () => {
   it('works as it is written there', () => {
     const line = INSTRUCTIONS.split('\n').find((s) => s.startsWith('[{"op"'))!;
@@ -669,9 +737,9 @@ describe('the example in the instructions', () => {
     expect(ops).toEqual(EXAMPLE_OPS);
     const { item, warnings, size } = apply(EMPTY, ops);
     expect(warnings).toEqual([]);
-    expect(size).toEqual([6, 6, 8]);
-    expect(item.pieces.find((p) => p.id === 'chimney')).toMatchObject({ pos: [2, 3, 6], glow: 1 });
-    expect(item.pieces.at(-1)).toMatchObject({ brick: 'cone-1x1', pos: [5, 0, 1] });
+    expect(size).toEqual([6, 6, 11]);
+    expect(item.pieces.find((p) => p.id === 'chimney')).toMatchObject({ pos: [2, 3, 8], glow: 1 });
+    expect(item.pieces.at(-1)).toMatchObject({ brick: 'cone-brick-1x1', pos: [5, 0, 1] });
     // The doorway is open.
     expect(analyseBuild(item, lib()).grid.at(2, 1, 1)).toBeUndefined();
   });
@@ -708,8 +776,8 @@ describe('brick ops', () => {
     );
     expect(created).toEqual(['p1', 'eye', 'p2']);
     expect(ops[0]).toMatchObject({ part: { id: 'p1' } });
-    expect(item).toMatchObject({ name: 'Face', color: '#0000ff' });
-    expect(item.parts[1]).toStrictEqual({ id: 'eye', kind: 'box', pos: [0, 0, 1], size: [1, 1, 1], color: '#ffb400', glow: 1 });
+    expect(item).toMatchObject({ name: 'Face', color: 1 });
+    expect(item.parts[1]).toStrictEqual({ id: 'eye', kind: 'box', pos: [0, 0, 1], size: [1, 1, 1], color: 191, glow: 1 });
     expect(item.parts[2]).toMatchObject({ kind: 'cylinder', tip: 'side', pos: [3, 0, 1] });
     expect(summary).toBe('added 3 parts, changed 1 part and more');
     expect(warnings).toEqual([]);
@@ -737,8 +805,8 @@ describe('brick ops', () => {
   it('take a field that is undefined as not given', () => {
     const def: BrickDef = { ...empty, parts: [{ ...box, id: 'a' }] };
     const { item, ops } = edit(def, { op: 'set', name: undefined, size: undefined, color: 'blue' }, { op: 'set_part', id: 'a', set: { pos: undefined, color: undefined, glow: 0.5 } });
-    expect(item).toStrictEqual({ ...def, color: '#0000ff', parts: [{ ...box, id: 'a', glow: 0.5 }] });
-    expect(ops).toStrictEqual([{ op: 'set', color: '#0000ff' }, { op: 'set_part', id: 'a', set: { glow: 0.5 } }]);
+    expect(item).toStrictEqual({ ...def, color: 1, parts: [{ ...box, id: 'a', glow: 0.5 }] });
+    expect(ops).toStrictEqual([{ op: 'set', color: 1 }, { op: 'set_part', id: 'a', set: { glow: 0.5 } }]);
   });
 
   it('forget the mirror partner once the shape differs, but not for other colours', () => {

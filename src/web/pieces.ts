@@ -5,7 +5,7 @@
  * The bricks come in units: a build, a single brick or an actor of a story. A unit moves as a whole.
  */
 import * as THREE from 'three';
-import { brickOf, type CompactBuild, EFFECTS, LAYER_HEIGHT, ownId, type BrickDef, type Effect, type FlatPiece, type Library, type Vec3 } from '../engine/index.js';
+import { brickOf, type CompactBuild, EFFECTS, LAYER_HEIGHT, ownId, type BrickDef, type Color, type Effect, type FlatPiece, type Library, type Vec3 } from '../engine/index.js';
 import { Bulk, idleBulks, type BulkUnit } from './bulk.js';
 import { brickGeometry, toLinear, type StudDetail } from './geometry.js';
 
@@ -327,8 +327,8 @@ function send(attribute: THREE.InstancedBufferAttribute, from: number, to: numbe
 }
 
 const OWN_COLOR: Vec3 = [-1, -1, -1];
-const linears = new Map<string, Vec3>();
-export function linearOf(color: string): Vec3 {
+const linears = new Map<Color, Vec3>();
+export function linearOf(color: Color): Vec3 {
   let rgb = linears.get(color);
   if (!rgb) {
     if (linears.size > 4096) linears.clear();

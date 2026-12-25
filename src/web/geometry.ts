@@ -2,22 +2,23 @@
  * The shape of a brick as triangles. Pure: no WebGL and no DOM, so that the tests can compare it with what
  * the engine says a brick occupies.
  *
- * Parts are made in their canonical frame (see engine/parts.ts) in lattice steps, x right, y back, z up. A
- * step is half a cell on every axis. They are then turned and put into the frame of the brick: scene
- * coordinates (y up), with the origin in the middle of the underside.
+ * Parts are made in their canonical frame (see engine/parts.ts), x right, y back, z up. All lengths are in cells there, so
+ * that bevels and round shapes are the same in all directions; the lattice of the parts has steps of half a cell in x and
+ * y, but of a layer in z. They are then turned and put into the frame of the brick: scene coordinates (y up), with the
+ * origin in the middle of the underside.
  */
 import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from 'three';
-import { archFrame, compileBrick, partShape, resolveColor, slopeRidge, turnSize, type BrickDef, type Part, type Vec3 } from '../engine/index.js';
+import { archFrame, compileBrick, LAYER_HEIGHT, resolveColor, slopeRidge, studPart, turnSize, type BrickDef, type Color, type Part, type Vec3 } from '../engine/index.js';
 
-/** Length of a lattice step in cells. */
-const STEP = 0.5;
-/** In steps, like everything below. */
-const BEVEL = 0.04 / STEP;
+/** Length of a lattice step on each axis, in cells. */
+const STEP: Readonly<Vec3> = [0.5, 0.5, LAYER_HEIGHT];
+/** In cells, like everything below. */
+const BEVEL = 0.04;
 /** Thickness of the thin end of a slope. */
-const LIP = 0.3;
-/** Across the flats, and how far a stud rises above the brick, in cells. */
-export const STUD_WIDTH = 0.56;
-export const STUD_HEIGHT = 0.16;
+const LIP = 0.15;
+/** Across the flats, and how far a stud rises above the brick: 12 and 4 LDraw units, as with real ones. */
+export const STUD_WIDTH = 0.6;
+export const STUD_HEIGHT = 0.2;
 
 /** 'coarse' is for bricks that are only a few pixels large: no studs, no bevels, and round parts with few corners. */
 export type StudDetail = 'full' | 'low' | 'none' | 'coarse';
@@ -39,7 +40,7 @@ type Map3 = (x: number, y: number, z: number) => P3;
 
 const linear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 /** Colours are stored as sRGB, shading is linear. */
-export const toLinear = (color: string): Vec3 => {
+export const toLinear = (color: Color): Vec3 => {
   const [r, g, b] = resolveColor(color);
   return [linear(r / 255), linear(g / 255), linear(b / 255)];
 };
@@ -213,7 +214,7 @@ interface Ring {
 
 /** Turns a profile around the t axis. The rings go from the base up, along the outside; `ru`, `rv` are the radii. */
 function lathe(out: Target, rings: readonly Ring[], ru: number, rv: number, at: Map3): void {
-  const segments = coarse ? 8 : Math.min(48, Math.max(24, Math.round(18 + 5 * Math.max(ru, rv))));
+  const segments = coarse ? 8 : Math.min(48, Math.max(24, Math.round(18 + 10 * Math.max(ru, rv))));
   let previous: number[] = [];
   rings.forEach(({ k, inset: i, t, normal: [side, along] }, r) => {
     const ids: number[] = [];
@@ -245,18 +246,18 @@ function roundRings(kind: Part['kind'], radius: number, length: number, solidTop
     case 'cone': {
       const tip = 0.14;
       const slope = (radius * (1 - tip)) / length;
-      const foot = Math.min(0.24, length * 0.2);
+      const foot = Math.min(0.12, length * 0.2);
       return [
         ...base,
         ring(1, 0, foot, 1, 0),
         ring(1, 0, foot, 1, slope),
-        ring(tip, 0, length - 0.06, 1, slope),
+        ring(tip, 0, length - 0.03, 1, slope),
         ring(tip * 0.55, 0, length, ...UP),
         ring(0, 0, length, ...UP),
       ];
     }
     case 'dome': {
-      const foot = Math.min(0.2, length * 0.15);
+      const foot = Math.min(0.1, length * 0.15);
       const rings = [...base, ring(1, 0, foot, 1, 0)];
       const steps = coarse ? 3 : 9;
       for (let s = 1; s <= steps; s++) {
@@ -288,28 +289,30 @@ function roundRings(kind: Part['kind'], radius: number, length: number, solidTop
 // Parts
 // ---------------------------------------------------------------------------------------------
 
-/** Adds a part in its canonical frame. `size` is that of the frame, i.e. before turning. */
-function addShape(out: Target, { kind, tip, studs }: Pick<Part, 'kind' | 'tip' | 'studs'>, [w, d, h]: Vec3): void {
+/** Adds a part in its canonical frame. `steps` is the size of the frame in lattice steps, i.e. before turning. */
+function addShape(out: Target, { kind, tip, studs }: Pick<Part, 'kind' | 'tip' | 'studs'>, steps: Vec3): void {
+  const [w, d, h] = steps.map((s, a) => s * STEP[a]);
   switch (kind) {
     case 'box':
       return prism(out, [[0, 0], [w, 0], [w, d], [0, d]], h, (x, y, z) => [x, y, z]);
     case 'wedge':
       return prism(out, [[0, 0], [w, 0], [0, d]], h, (x, y, z) => [x, y, z]);
     case 'slope': {
-      const flat = d - slopeRidge(d, tip);
+      const flat = d - slopeRidge(steps[1], tip) * STEP[1];
       const lip = Math.min(LIP, h / 2);
       const outline: P2[] =
         tip === 'down'
           ? [[0, h - lip], [flat, 0], [d, 0], [d, h], [0, h]]
           : flat < d
             ? [[0, 0], [d, 0], [d, h], [flat, h], [0, lip]]
-            : [[0, 0], [d, 0], [d, h], [d - 0.25, h], [0, lip]];
+            : [[0, 0], [d, 0], [d, h], [d - 0.125, h], [0, lip]];
       const sides = outline.filter((p, i) => p[0] !== outline.at(i - 1)![0] || p[1] !== outline.at(i - 1)![1]);
       return prism(out, sides, w, (y, z, x) => [x, y, z]);
     }
     case 'arch': {
-      const { pillar, lintel } = archFrame(w, h);
-      const top = h - lintel;
+      const frame = archFrame(steps[0], steps[2]);
+      const pillar = frame.pillar * STEP[0];
+      const top = h - frame.lintel * STEP[2];
       const outline: P2[] =
         w <= 2 * pillar || top <= 0
           ? [[0, 0], [w, 0], [w, h], [0, h]]
@@ -359,8 +362,8 @@ const HEXAGON: readonly P2[] = Array.from({ length: 6 }, (_, i): P2[] => {
  * stud stands on a flat ear that grows out of the round body.
  */
 function addEar(out: Target): void {
-  const height = 0.5;
-  const radius = STUD_WIDTH / 2 / STEP + 0.16;
+  const height = 0.25;
+  const radius = STUD_WIDTH / 2 + 0.08;
   lathe(moved(out, [0, 0, -height]), roundRings('cylinder', radius, height, true), radius, radius, (u, v, t) => [u, v, t]);
 }
 
@@ -370,10 +373,10 @@ const needsEar = ({ kind, tip, pos, size }: Part, [cx, cy]: Vec3): boolean => {
   return Math.hypot(x, y) > 0.95;
 };
 
-/** A stud with its foot at the origin; sizes in steps. */
+/** A stud with its foot at the origin; sizes in cells. */
 function addStud(out: Target, detail: 'full' | 'low'): void {
-  const radius = STUD_WIDTH / 2 / STEP;
-  const height = STUD_HEIGHT / STEP;
+  const radius = STUD_WIDTH / 2;
+  const height = STUD_HEIGHT;
   const outline = detail === 'full' ? HEXAGON : HEXAGON.filter((_, i) => i % 2 === 0).map((p, i): P2 => {
     const q = HEXAGON[i * 2 + 1];
     return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
@@ -398,34 +401,19 @@ function addStud(out: Target, detail: 'full' | 'low'): void {
     strip(radius, 0, [1, 0], radius, height, [1, 0]);
     return cap(radius, height);
   }
-  const bevel = 0.07;
+  const bevel = 0.035;
   const [outer, middle, inner] = [radius * 0.74, radius * 0.6, radius * 0.46];
   strip(radius, 0, [1, 0], radius, height - bevel, [1, 0]);
   strip(radius, height - bevel, [1, 0], radius - bevel, height, [0, 1]);
   strip(radius - bevel, height, [0, 1], outer, height, [0, 1]);
-  strip(outer, height, [-0.6, 1], middle, height - 0.05, [0, 1], 1);
-  strip(middle, height - 0.05, [0, 1], inner, height, [0.6, 1], 1);
+  strip(outer, height, [-0.6, 1], middle, height - 0.025, [0, 1], 1);
+  strip(middle, height - 0.025, [0, 1], inner, height, [0.6, 1], 1);
   cap(inner, height);
 }
 
 // ---------------------------------------------------------------------------------------------
 // Bricks
 // ---------------------------------------------------------------------------------------------
-
-/** The part whose flat top carries (most of) the stud on this cell. */
-function studPart(def: BrickDef, [cx, cy, z]: Vec3): Part {
-  const carries = (part: Part) => {
-    const shape = partShape(part);
-    const [i, j] = [2 * cx - part.pos[0], 2 * cy - part.pos[1]];
-    let n = 0;
-    for (const [x, y] of [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]) {
-      if (x < 0 || y < 0 || x >= part.size[0] || y >= part.size[1]) continue;
-      if (part.studs !== false && part.pos[2] + part.size[2] === z + 1 && shape.topFlat(x, y)) n++;
-    }
-    return n;
-  };
-  return def.parts.reduce((best, part) => (carries(part) > carries(best) ? part : best));
-}
 
 const cache = new WeakMap<BrickDef, Partial<Record<StudDetail, MeshData>>>();
 
@@ -445,19 +433,19 @@ export function brickMesh(def: BrickDef, detail: StudDetail = 'full'): MeshData 
 function makeMesh(def: BrickDef, detail: StudDetail): MeshData {
   const out = new Builder();
   const [w, d] = def.size;
-  // Steps from the lowest corner of the brick to the scene, with the middle of the underside at the origin.
-  const toBrick: Map3 = (x, y, z) => [x * STEP - w / 2, z * STEP, d / 2 - y * STEP];
+  // Cells from the lowest corner of the brick to the scene, with the middle of the underside at the origin.
+  const toBrick: Map3 = (x, y, z) => [x - w / 2, z, d / 2 - y];
   const toBrickDirection: Map3 = (x, y, z) => [x, z, -y];
 
   for (const part of def.parts) {
-    const [px, py, pz] = part.pos;
-    const [sx, sy] = part.size;
+    const [px, py, pz] = part.pos.map((v, a) => v * STEP[a]);
+    const [sx, sy] = part.size.map((v, a) => v * STEP[a]);
     // The canonical box is turned about its middle, so that it fills the box as placed.
     const size = turnSize(part.size, part.turn ?? 0);
     const [c, s] = [[1, 0], [0, 1], [-1, 0], [0, -1]][part.turn ?? 0];
     out.frame(
       (x, y, z) => {
-        const [u, v] = [x - size[0] / 2, y - size[1] / 2];
+        const [u, v] = [x - (size[0] * STEP[0]) / 2, y - (size[1] * STEP[1]) / 2];
         return toBrick(px + sx / 2 + u * c - v * s, py + sy / 2 + u * s + v * c, pz + z);
       },
       (x, y, z) => toBrickDirection(x * c - y * s, x * s + y * c, z),
@@ -469,7 +457,7 @@ function makeMesh(def: BrickDef, detail: StudDetail): MeshData {
   if (detail !== 'none' && detail !== 'coarse') {
     for (const stud of compileBrick(def).studs) {
       const [cx, cy, z] = stud;
-      out.frame((x, y, h) => toBrick(2 * cx + 1 + x, 2 * cy + 1 + y, z + 1 + h), toBrickDirection);
+      out.frame((x, y, h) => toBrick(cx + 0.5 + x, cy + 0.5 + y, (z + 1) * LAYER_HEIGHT + h), toBrickDirection);
       const part = studPart(def, stud);
       out.paint(part);
       if (needsEar(part, stud)) addEar(out);

@@ -7,7 +7,7 @@
  *   into cubes, see PieceSet.chooseDetail(). The largest builds are divided into tiles, each with a detail of its own.
  */
 import * as THREE from 'three';
-import { compileBrick, EFFECTS, LAYER_HEIGHT, occupiedCells, SEEN, seenBricks, turnBrick, type BrickDef, type CompactBuild, type Effect, type Vec3 } from '../engine/index.js';
+import { compileBrick, DIRECT, EFFECTS, LAYER_HEIGHT, occupiedCells, SEEN, seenBricks, turnBrick, type BrickDef, type CompactBuild, type Effect, type Vec3 } from '../engine/index.js';
 import { brickGeometry, type StudDetail } from './geometry.js';
 import { brickMaterial, lightOf, MARKS, type Style } from './pieces.js';
 
@@ -343,7 +343,7 @@ function measureBits(bits: number): Inside {
   let shape = boxes.get(id);
   if (!shape) {
     const parts: BrickDef['parts'] = [{ id: 'body', kind: 'box', pos: [0, 0, 0], size: [size[0] * 2, size[1] * 2, size[2]], color: 'main' }];
-    boxes.set(id, (shape = { id, name: id, size, color: '#ffffff', accent: '#ffffff', parts }));
+    boxes.set(id, (shape = { id, name: id, size, color: 15, accent: 15, parts }));
   }
   return { cells, low, shape, gaps: cells * 2 < size[0] * size[1] * size[2] };
 }
@@ -599,7 +599,6 @@ function lampsOf(build: CompactBuild): Lamp[] {
 function makeLamps({ count, defs, def, pos, rot, color, accent, glow, glowColor, origin }: CompactBuild): Lamp[] {
   const slices = new Map<number, { low: Vec3; high: Vec3; light: Vec3; full: Vec3 }>();
   const shines = defs.map((d) => d.parts.some((p) => p.glow));
-  const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`;
   const one: Vec3 = [0, 0, 0];
   // Most bricks have one of a few looks.
   const known = new Map<string, readonly [Vec3, Vec3]>();
@@ -607,7 +606,7 @@ function makeLamps({ count, defs, def, pos, rot, color, accent, glow, glowColor,
     const key = `${def[i]} ${color[i]} ${accent[i]} ${glow[i]} ${glowColor[i]}`;
     let lights = known.get(key);
     if (!lights) {
-      const look = { color: hex(color[i]), accent: hex(accent[i]), glow: glow[i] / 255, ...(glowColor[i] < 0 ? {} : { glowColor: hex(glowColor[i]) }) };
+      const look = { color: DIRECT + color[i], accent: DIRECT + accent[i], glow: glow[i] / 255, ...(glowColor[i] < 0 ? {} : { glowColor: DIRECT + glowColor[i] }) };
       lightOf(defs[def[i]], look, 0, one);
       const light: Vec3 = [...one];
       lightOf(defs[def[i]], look, 1, one);

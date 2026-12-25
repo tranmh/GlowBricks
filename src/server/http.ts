@@ -6,15 +6,18 @@ import https from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { hostname, networkInterfaces } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
-import type { Duplex } from 'node:stream';
+import { Readable, type Duplex } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { LIMITS, type DocChange, type DocKind, type ServerMessage, type ShotRequest } from '../engine/index.js';
+import { EXPORT_HEADERS, LdrawError, LIMITS, UNSAVED, type DocChange, type DocKind, type ServerMessage, type ShotRequest } from '../engine/index.js';
 import { runCommand, type Outcome } from './commands.js';
 import { assertSafeBinding, isLoopback, localUrl, log, networkUrls, VERSION, type Config } from './config.js';
+import { exportBuild, MAX_UPLOAD_BYTES, slices } from './ldraw.js';
 import { createMcpServer, type McpContext } from './mcp.js';
 import { clientMessageSchema, describeIssues } from './schemas.js';
-import type { Workbench } from './state.js';
+import { RequestError, type Workbench } from './state.js';
+import { isSafeId } from './store.js';
 
 /** Clients often disappear without closing their session; beyond this number the oldest unused one goes. */
 const MAX_MCP_SESSIONS = 64;
@@ -91,6 +94,13 @@ function createAccessCheck(config: Config) {
         if (!own || from.host !== own.host) return 'Origin not allowed';
       }
       return null;
+    },
+    /**
+     * For what a plain GET makes the server work hard on: other web sites can send one, as an image or a link, and their
+     * browser gives no Origin with it. This header is only from browsers; other programs and typed addresses may do it.
+     */
+    refuseSite(req: IncomingMessage): string | null {
+      return req.headers['sec-fetch-site'] === 'cross-site' ? 'Not for other web sites. Open the address in a new tab' : null;
     },
     isAuthorized(req: IncomingMessage, queryToken?: string | null): boolean {
       if (!config.token) return true;
@@ -217,6 +227,43 @@ export async function startServer(config: Config, openBench: () => Workbench): P
     res.writeHead(204).end();
   }
 
+  // --- LDraw files -----------------------------------------------------------------------------
+
+  /** A build as a file. `id` is that of a saved or built-in one, or UNSAVED for the working copy. */
+  async function sendLdraw(id: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (req.method !== 'GET') return sendText(res, 405, 'Method not allowed', { allow: 'GET' });
+    const wanted = id === UNSAVED ? null : id;
+    if (!isSafeId(id) || (wanted !== null && !bench.lib.build(wanted))) return sendText(res, 404, 'There is no such build');
+    let file;
+    try {
+      file = exportBuild(bench, wanted);
+    } catch (e) {
+      if (e instanceof RequestError || e instanceof LdrawError) return sendText(res, 400, e.message);
+      throw e;
+    }
+    res.writeHead(200, {
+      'content-type': 'text/plain; charset=utf-8',
+      'content-length': Buffer.byteLength(file.text),
+      // Made of an id, so that there is nothing in it to be escaped.
+      [EXPORT_HEADERS.missing]: file.missing.length,
+      [EXPORT_HEADERS.importable]: String(file.importable),
+      'content-disposition': `attachment; filename="${file.file}"`,
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+    });
+    // Whoever has asked may be gone before the end.
+    await pipeline(Readable.from(slices(file.text)), res).catch(() => res.destroy());
+  }
+
+  /** Keeps a file for import_ldraw. Its name comes from this server, and nothing of the request is used for it. */
+  async function receiveLdraw(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    if (req.method !== 'POST') return sendText(res, 405, 'Method not allowed', { allow: 'POST' });
+    const body = await readBody(req, MAX_UPLOAD_BYTES);
+    if (!body) return sendText(res, 413, `The file is too large: at most ${MAX_UPLOAD_BYTES / 1024 / 1024} MB are possible`, { connection: 'close' });
+    if (!body.length) return sendText(res, 400, 'The file is empty');
+    sendText(res, 201, JSON.stringify({ file: bench.uploads.add(body) }), { 'content-type': 'application/json' });
+  }
+
   // --- Page files ----------------------------------------------------------------------------
 
   async function serveFile(pathname: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -263,10 +310,12 @@ export async function startServer(config: Config, openBench: () => Workbench): P
     if (pathname === '/api/health') {
       return sendText(res, 200, JSON.stringify({ name: 'glowbricks', version: VERSION }), { 'content-type': 'application/json' });
     }
-    const refusal = access.refuseHost(req);
-    if (refusal) return sendRpcError(res, 403, refusal);
     const shot = /^\/api\/shot\/([\w-]+)$/.exec(pathname)?.[1];
-    if (pathname !== '/mcp' && pathname !== '/api/auth' && !shot) return serveFile(pathname, req, res);
+    const ldraw = /^\/api\/ldraw\/([\w-]+)\.mpd$/.exec(pathname)?.[1];
+    const upload = pathname === '/api/ldraw';
+    const refusal = access.refuseHost(req) ?? (ldraw ? access.refuseSite(req) : null);
+    if (refusal) return sendRpcError(res, 403, refusal);
+    if (pathname !== '/mcp' && pathname !== '/api/auth' && !shot && !ldraw && !upload) return serveFile(pathname, req, res);
     if (!access.isAuthorized(req)) {
       return sendRpcError(res, 401, 'Missing or wrong token: send "Authorization: Bearer <GLOWBRICKS_TOKEN>"', {
         'www-authenticate': 'Bearer',
@@ -274,6 +323,8 @@ export async function startServer(config: Config, openBench: () => Workbench): P
     }
     // Lets the viewer find out why its WebSocket was refused: browsers do not tell a 401 from a network failure.
     if (pathname === '/api/auth') return void res.writeHead(204, { 'cache-control': 'no-store' }).end();
+    if (ldraw) return sendLdraw(ldraw, req, res);
+    if (upload) return receiveLdraw(req, res);
     return shot ? handleShot(shot, req, res) : handleMcp(req, res);
   }
 

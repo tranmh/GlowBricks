@@ -72,7 +72,7 @@ export function actorPalette({ client, thumbs }: App, events: PickEvents): { nod
     const found = <T extends { name: string }>(items: readonly T[]) => items.filter((i) => i.name.toLowerCase().includes(wanted));
     const group = (title: string, cards: (() => HTMLElement)[]) => (cards.length ? [el('h3', { textContent: title }), cardBox(cards, (make) => make())] : []);
     const builds = (mine: boolean) => found(client.builds.filter((b) => b.builtin !== mine)).map((b) => () => card('build', b.id, b.name));
-    const bricks = (own: boolean) => found(client.bricks.filter((b) => (b.group === 'saved') === own));
+    const bricks = (own: boolean) => found(client.bricks.filter((b) => (b.group === 'saved') === own && !b.classic));
     const groups = [
       ...group('My things', [...builds(true), ...bricks(true).map((b) => () => card('brick', b.id, b.name))]),
       ...group('Builds', builds(false)),

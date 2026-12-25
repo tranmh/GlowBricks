@@ -1,16 +1,16 @@
 import { cellIndex } from './brick.js';
-import { isColor, toHex } from './color.js';
+import { colorCode, isDirect } from './color.js';
 import { compactBuild, massOfBuild } from './compact.js';
 import { dropMass, Grid, type Mass, type Overlap } from './grid.js';
-import { EFFECTS, LIMITS } from './limits.js';
+import { BASIC_FAMILIES, EFFECTS, LIMITS } from './limits.js';
 import { mirrorImage, sameCells, type MirrorImage, type Solid } from './mirror.js';
-import { addVec, given, idProblem, Ids, isWhole, list, newProblems, OpError, plural, setVerb, Tally, withFields, type Applied, type IdOptions } from './ops-common.js';
+import { addVec, codeFor, given, idProblem, Ids, isOwn, isWhole, lightFor, list, newProblems, noteDirect, OpError, plural, setVerb, Tally, withFields, type Applied, type IdOptions } from './ops-common.js';
 import { addTurns, turnBox, turnSize } from './parts.js';
-import { basicBrick, type BasicFamily } from './presets/basics.js';
+import { basicBrick } from './presets/basics.js';
 import { resolveBuild, wouldCycle, type BuildAnalysis, type Library } from './resolve.js';
 import { ownId, stepsOf, stepWarnings } from './steps.js';
 import { areasOf, courseOf, mergeArea, tileArea, type Area, type Rect } from './tiling.js';
-import type { BuildDef, BuildOp, Look, Piece, Sel, Step, Turn, Vec3 } from './types.js';
+import type { BasicFamily, BuildDef, BuildOp, Color, Look, Piece, Sel, Step, Turn, Vec3 } from './types.js';
 import { checkBuild, nameProblems } from './validate.js';
 
 type Op<K extends BuildOp['op']> = Extract<BuildOp, { op: K }>;
@@ -33,7 +33,7 @@ export interface BuildResult extends Applied<BuildDef, BuildOp> {
 const isTurn = (v: unknown): v is Turn => v === 0 || v === 1 || v === 2 || v === 3;
 const at = (v: readonly number[]) => `(${v.join(', ')})`;
 const LAYER_SIZES = [[4, 2], [2, 2], [4, 1], [2, 1], [1, 1]] as const;
-const STRAIGHT: readonly BasicFamily[] = ['block', 'plate', 'tile'];
+const STRAIGHT: readonly BasicFamily[] = ['brick', 'plate', 'tile', 'block'];
 
 /**
  * A build that is being changed op by op. After an op that throws it must not be used any more; use
@@ -52,6 +52,8 @@ export class BuildSession {
   private readonly created = new Set<string>();
   private readonly done: BuildOp[] = [];
   private op = '';
+  /** The direct colours that the build had at first or got from builds inside. Made when it is needed: old builds are large. */
+  private known: Set<number> | undefined;
 
   constructor(
     private def: BuildDef,
@@ -248,16 +250,22 @@ export class BuildSession {
     if (!this.lib.brick(id)) this.fail(`there is no brick "${id}"; list_bricks shows all`);
   }
 
-  private look({ color, accent, glow, glowColor, effect }: Look): Look {
+  private knownColors = (): Set<number> => (this.known ??= noteDirect(this.def.pieces, new Set()));
+
+  /** `bricks`: what will have this look. A colour that one of them has by itself stays as it is, for dress(). */
+  private look({ color, accent, glow, glowColor, effect }: Look, bricks: Iterable<string | undefined>): Look {
     const out: Look = {};
-    for (const [key, value] of Object.entries({ color, accent, glowColor }) as ['color' | 'accent' | 'glowColor', string | null | undefined][]) {
+    const fail = (reason: string) => this.fail(reason);
+    for (const [key, value] of Object.entries({ color, accent }) as ['color' | 'accent', Color | null | undefined][]) {
       if (value === undefined) continue;
-      if (value === null) {
-        if (key === 'glowColor') out.glowColor = null;
-        else this.fail(`${key} must be a colour`);
-      } else if (typeof value === 'string' && isColor(value)) out[key] = toHex(value);
-      else this.fail(`invalid ${key} "${String(value).slice(0, 40)}": use "#rrggbb" or a colour name`);
+      if (value === null) this.fail(`${key} must be a colour`);
+      out[key] = codeFor(value, key, fail, (direct) => {
+        if (this.knownColors().has(direct)) return true;
+        for (const id of new Set(bricks)) if (id !== undefined && isOwn(direct, this.lib.brick(id)?.[key])) return true;
+        return false;
+      });
     }
+    if (glowColor !== undefined) out.glowColor = glowColor === null ? null : lightFor(glowColor, fail);
     if (glow !== undefined) {
       if (!(glow >= 0 && glow <= 1)) this.fail('glow must be from 0 to 1');
       out.glow = glow;
@@ -275,6 +283,14 @@ export class BuildSession {
       this.fail(`${this.pieces.has(piece.id) ? this.name(piece.id) : `"${piece.build}"`} is a build and keeps its own colours; only glow, glowColor and effect can be set`);
     }
     const out: Piece = { ...piece, ...look };
+    // Bricks from before there were codes have direct colours. These only come from the brick itself, or from the build. A
+    // code is always kept, also if it is that of the brick, so that the piece stays red when it becomes another brick.
+    for (const key of ['color', 'accent'] as const) {
+      const color = look[key];
+      if (typeof color !== 'number' || !isDirect(color)) continue;
+      if (out.brick !== undefined && isOwn(color, this.lib.brick(out.brick)?.[key])) delete out[key];
+      else if (!this.knownColors().has(color)) out[key] = colorCode(color);
+    }
     if (glowColor === null) delete out.glowColor;
     else if (glowColor !== undefined) out.glowColor = glowColor;
     if (out.glow === 0) delete out.glow;
@@ -357,7 +373,7 @@ export class BuildSession {
         return op;
       case 'paint': {
         const pieces = this.select(op.pieces);
-        const look = this.look(op);
+        const look = this.look(op, pieces.map((p) => p.brick));
         if (!Object.keys(look).length) this.fail('say what to change: color, accent, glow, glowColor or effect');
         for (const p of pieces.map((piece) => this.dress(piece, look))) this.pieces.set(p.id, p);
         this.tally.add('painted', pieces.length, 'piece');
@@ -422,7 +438,7 @@ export class BuildSession {
       if (problem) this.fail(problem);
       this.ids.note(op.id);
     }
-    const look = this.look(op);
+    const look = this.look(op, [brick]);
     if (!isWhole(op.at, 2) && !isWhole(op.at, 3)) this.fail('at must be [x, y] or [x, y, z] in whole cells and layers');
 
     let pos: Vec3 = [op.at[0], op.at[1], op.at[2] ?? 0];
@@ -466,8 +482,8 @@ export class BuildSession {
       if ([...char].length !== 1) this.fail(`the legend must name single characters, not "${char}"`);
       if (char === '.' || char === ' ') this.fail(`"${char}" always means empty and cannot be in the legend`);
       if ('brick' in entry) this.checkBrick(entry.brick);
-      else if (!basicBrick(entry.family, 1, 1)) this.fail(`the family of "${char}" must be block, plate, tile or round`);
-      const look = this.look(entry);
+      else if (!basicBrick(entry.family, 1, 1)) this.fail(`the family of "${char}" must be one of ${BASIC_FAMILIES.join(', ')}`);
+      const look = this.look(entry, ['brick' in entry ? entry.brick : basicBrick(entry.family, 1, 1)?.id]);
       looks.set(char, look);
       legend[char] = 'brick' in entry ? { brick: entry.brick, ...look } : { family: entry.family, ...look };
     }
@@ -525,7 +541,7 @@ export class BuildSession {
     this.checkBrick(brick);
     if (op.rot !== undefined && !isTurn(op.rot)) this.fail('rot must be 0, 1, 2 or 3');
     if (!isWhole([...op.from, ...op.to], 6)) this.fail('from and to must be whole numbers: cells, cells, layers');
-    const look = this.look(op);
+    const look = this.look(op, [brick]);
     const from = op.from.map((v, a) => Math.min(v, op.to[a])) as Vec3;
     const room = op.from.map((v, a) => Math.abs(v - op.to[a]) + 1) as Vec3;
     const def = this.lib.brick(brick)!;
@@ -678,6 +694,7 @@ export class BuildSession {
       const space = this.shape(group, 0).size;
       const low: Vec3 = [Infinity, Infinity, Infinity];
       for (const p of child.pieces) p.pos.forEach((v, a) => (low[a] = Math.min(low[a], v)));
+      noteDirect(child.pieces, this.knownColors());
       const inner = child.pieces.map((p): Piece => {
         const local = addVec(p.pos, [-low[0], -low[1], -low[2]]);
         const piece: Piece = { ...p, id: this.ids.next(), pos: addVec(group.pos, turnBox(local, this.sizeOf(p), space, rot)) };

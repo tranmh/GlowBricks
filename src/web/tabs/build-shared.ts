@@ -170,6 +170,8 @@ export interface FileActions {
   exportFile(): void;
   importFile(): void;
   rename(set: { name?: string; description?: string }): void;
+  /** More buttons below those for files. */
+  more?: readonly { label: string; icon: IconName; title: string; run(): void }[];
 }
 
 /** Undo and redo, the name, and new, open and save, on top of the picture. */
@@ -197,6 +199,10 @@ export function fileBar(client: Client, actions: FileActions): { nodes: HTMLElem
             const node: HTMLButtonElement = button(label, () => node.closest('dialog')!.close(value), { icon: symbol });
             return node;
           }),
+          ...(actions.more ?? []).map(({ label, icon: symbol, title: tip }, i) => {
+            const node: HTMLButtonElement = button(label, () => node.closest('dialog')!.close(`more:${i}`), { icon: symbol, title: tip });
+            return node;
+          }),
         ),
       ],
       [{ value: 'ok', label: 'Done', kind: 'primary' }],
@@ -204,6 +210,7 @@ export function fileBar(client: Client, actions: FileActions): { nodes: HTMLElem
     if (answer === 'as') actions.saveAs();
     if (answer === 'export') actions.exportFile();
     if (answer === 'import') actions.importFile();
+    if (answer.startsWith('more:')) actions.more?.[Number(answer.slice(5))].run();
   };
   name.addEventListener('click', () => void about());
   const save = button('Save', actions.save, { icon: 'save', kind: 'primary', title: 'Save (Ctrl+S)' });

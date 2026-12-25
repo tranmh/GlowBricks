@@ -1,21 +1,14 @@
-import { toHex } from './color.js';
 import { LIMITS } from './limits.js';
-import { defined, given, idProblem, newProblems, OpError, setVerb, Tally, withFields, type Applied } from './ops-common.js';
+import { codeFor, defined, given, idProblem, isOwn, newProblems, noteDirect, OpError, setVerb, Tally, withFields, type Applied } from './ops-common.js';
 import { findHead, measurer, type Library } from './resolve.js';
 import { newScene, sceneEnd } from './story.js';
-import type { Actor, BuildDef, Scene, StoryDef, StoryOp } from './types.js';
-import { nameProblems, normalizeActor, validateStory } from './validate.js';
+import type { Actor, BrickDef, BuildDef, Scene, StoryDef, StoryOp } from './types.js';
+import { nameProblems, validateStory } from './validate.js';
 
 const without = <T>(items: readonly T[], index: number): T[] => items.filter((_, i) => i !== index);
 const insert = <T>(items: readonly T[], index: number, item: T): T[] => [...items.slice(0, index), item, ...items.slice(index)];
 
 const EMPTY: BuildDef = { id: 'empty', name: 'Empty', pieces: [] };
-
-/** The fields of a scene that are given, with the colours of its actors as '#rrggbb'. */
-const sceneFields = (given: Partial<Scene>): Partial<Scene> => {
-  const set = defined(given);
-  return set.actors ? { ...set, actors: set.actors.map(normalizeActor) } : set;
-};
 
 /** Applies all ops in order, or throws an OpError and changes nothing. Scenes and actions count from 0. */
 export function applyStoryOps(def: StoryDef, ops: readonly StoryOp[], lib: Library): Applied<StoryDef, StoryOp> {
@@ -45,6 +38,22 @@ export function applyStoryOps(def: StoryDef, ops: readonly StoryOp[], lib: Libra
   const done = ops.map((op, i): StoryOp => {
     const fail = (reason: string): never => {
       throw new OpError(i + 1, op.op, reason);
+    };
+    let known: Set<number> | undefined;
+    /** Whether an actor of the story has this direct colour already. */
+    const isKnown = (color: number) => (known ??= noteDirect(item.scenes.flatMap((s) => s.actors), new Set())).has(color);
+    /** `own`: the brick of the actor, whose colours can be named as they are. */
+    const code = <A extends Partial<Actor>>(actor: A, own?: BrickDef): A => {
+      const out = { ...actor };
+      for (const key of ['color', 'accent'] as const) {
+        if (out[key] !== undefined) out[key] = codeFor(out[key], key, fail, (color) => isKnown(color) || isOwn(color, own?.[key]));
+      }
+      return out;
+    };
+    /** The fields of a scene that are given. With a whole list of actors come those that were there before. */
+    const sceneFields = (given: Partial<Scene>): Partial<Scene> => {
+      const set = defined(given);
+      return set.actors ? { ...set, actors: set.actors.map((a) => code(a)) } : set;
     };
     const count = item.scenes.length;
     const sceneOf = (n: number): Scene =>
@@ -111,7 +120,7 @@ export function applyStoryOps(def: StoryDef, ops: readonly StoryOp[], lib: Libra
         return op;
       }
       case 'add_actor': {
-        const actor = normalizeActor(op.actor);
+        const actor = code(op.actor);
         checkId(op.scene, actor.id);
         change(op.scene, { actors: [...sceneOf(op.scene).actors, actor] });
         created.add(actor.id);
@@ -120,8 +129,11 @@ export function applyStoryOps(def: StoryDef, ops: readonly StoryOp[], lib: Libra
       }
       case 'set_actor': {
         const from = actorOf(op.scene, op.id);
-        const fields = defined(op.set);
-        const actor = normalizeActor({ ...from, ...fields });
+        const given = defined(op.set);
+        const brick = given.brick ?? (given.build === undefined ? from.brick : undefined);
+        const own = brick === undefined ? undefined : lib.brick(brick);
+        const fields = code(given, own);
+        const actor: Actor = { ...from, ...fields };
         // It becomes the one or the other. A build keeps its own colours.
         if (fields.brick !== undefined && fields.build === undefined) delete actor.build;
         if (fields.build !== undefined && fields.brick === undefined) {
@@ -129,10 +141,7 @@ export function applyStoryOps(def: StoryDef, ops: readonly StoryOp[], lib: Libra
           for (const key of ['color', 'accent'] as const) if (fields[key] === undefined) delete actor[key];
         }
         // The colour that the brick has anyway is left out.
-        const own = actor.brick === undefined ? undefined : lib.brick(actor.brick);
-        for (const key of ['color', 'accent'] as const) {
-          if (own && fields[key] !== undefined && actor[key] === toHex(own[key])) delete actor[key];
-        }
+        for (const key of ['color', 'accent'] as const) if (isOwn(fields[key], own?.[key])) delete actor[key];
         const { actors, actions, camera } = sceneOf(op.scene);
         const set: Partial<Scene> = { actors: actors.map((a) => (a === from ? actor : a)) };
         if (actor.id !== from.id) {

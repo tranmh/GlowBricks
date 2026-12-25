@@ -22,6 +22,8 @@ import type { App, Tab } from '../app.js';
 import type { Drag, Ray, Spot, StageHit } from '../stage.js';
 import { askName, button, colorPicker, effectPicker, el, glowSlider, iconButton, pickJson, saveJson, toast } from '../ui.js';
 import { paintLayer } from './build-layer.js';
+import { exportLdraw, pickLdraw, showReport, type Imported } from './build-ldraw.js';
+import { withLook, type Paint } from './build-look.js';
 import { palette, type Pick } from './build-palette.js';
 import {
   arrowOf, cameraBar, count, fileBar, frameAll, friendly, gallery, handOver, hintLine, leaveUnsaved, localChoices, mayReplace, panelSwitch, press, screenAxis, stepper,
@@ -45,7 +47,7 @@ type ToolName = 'copies' | 'mirror' | 'fill' | 'steps';
 /** How far above the finger a brick is held, in pixels, so that one can see it. */
 const LIFT = 70;
 /** What a new brick is filled with if none has been chosen. */
-const FILL_BRICK = 'block-2x4';
+const FILL_BRICK = 'brick-2x4';
 const COLOR_KEYS = ['color', 'accent', 'glowColor'] as const;
 
 const toEntry = ({ id, name, builtin, pieces, description }: BuildInfo): Entry => ({ id, name, own: !builtin, detail: `${description ?? name} (${count(pieces, 'brick')})` });
@@ -132,22 +134,14 @@ export function create(app: App): Tab {
     void change([{ op: 'remove', pieces }]);
   }
 
-  /** For the brick at the pointer, the chosen bricks, or else those to come. A colour 'own' is that of the brick. */
-  function paint(set: { [K in keyof Look]?: Look[K] | 'own' }, preview = false): void {
+  /** For the brick at the pointer, the chosen bricks, or else those to come. */
+  function paint(set: Paint, preview = false): void {
     if (held || !selected.size) {
-      const dress = <T extends Look>(on: T): T => {
-        const out = { ...on } as T;
-        for (const [key, value] of Object.entries(set) as [keyof Look, never][]) {
-          if (value === 'own' || value === null || value === 0 || value === 'steady') delete out[key];
-          else out[key] = value;
-        }
-        return out;
-      };
       if (!held || held.from?.kind === 'brick') {
-        look = dress(look);
+        look = withLook(look, set);
         box.setLook(Object.keys(look).length ? look : undefined);
       }
-      if (held) held.pieces = held.pieces.map((p) => dressed(p, dress(p) as Look));
+      if (held) held.pieces = held.pieces.map((p) => dressed(p, withLook(p, set)));
       aimAgain();
       if (!preview) refresh();
       return;
@@ -181,7 +175,7 @@ export function create(app: App): Tab {
     return {
       id, ...(build === undefined ? { brick } : { build }), pos, ...(rot ? { rot } : {}),
       ...(color !== undefined && build === undefined ? { color } : {}), ...(accent !== undefined && build === undefined ? { accent } : {}),
-      ...(glow ? { glow } : {}), ...(glowColor ? { glowColor } : {}), ...(effect !== undefined ? { effect } : {}),
+      ...(glow ? { glow } : {}), ...(glowColor !== undefined && glowColor !== null ? { glowColor } : {}), ...(effect !== undefined ? { effect } : {}),
     };
   }
 
@@ -407,7 +401,7 @@ export function create(app: App): Tab {
   function fillOps(from: Vec3, to: Vec3): BuildOp[] {
     const piece = held?.pieces[0];
     const brick = piece?.brick ?? FILL_BRICK;
-    const height = client.lib.brick(brick)?.size[2] ?? 2;
+    const height = client.lib.brick(brick)?.size[2] ?? 3;
     const rot = piece?.rot as Turn | undefined;
     const { color, accent, glow, glowColor, effect } = piece ?? look;
     const how = Object.fromEntries(Object.entries({ color, accent, glow, glowColor, effect }).filter(([, v]) => v !== undefined)) as Look;
@@ -545,7 +539,7 @@ export function create(app: App): Tab {
   }
 
   /** Whatever is on the table stays in the history, so that undo brings it back. */
-  async function replaceWith(load: () => Promise<{ text: string } | null>): Promise<void> {
+  async function replaceWith(load: () => Promise<unknown>): Promise<void> {
     const answer = await leaveUnsaved(client, 'build');
     if (!answer || (answer === 'save' && !(await save()))) return;
     const left = client.doc('build');
@@ -571,6 +565,10 @@ export function create(app: App): Tab {
     open: () => void openOther(),
     exportFile: () => void exportFile(),
     importFile: () => void importFile(),
+    more: [
+      { label: 'Import LDraw', icon: 'open' as const, title: 'Open a model from another brick program (.ldr or .mpd)', run: () => void importModel() },
+      { label: 'Export LDraw', icon: 'export' as const, title: 'Keep it as a file for other brick programs (.mpd)', run: () => void exportLdraw(client) },
+    ],
   };
 
   async function openOther(): Promise<void> {
@@ -596,6 +594,14 @@ export function create(app: App): Tab {
     } catch (e) {
       toast((e as Error).message);
     }
+  }
+
+  async function importModel(): Promise<void> {
+    const load = await pickLdraw(client);
+    if (!load) return;
+    let result: Imported | null = null;
+    await replaceWith(async () => (result = await load()));
+    if (result) await showReport(result);
   }
 
   // -------------------------------------------------------------------------------------------
@@ -703,7 +709,7 @@ export function create(app: App): Tab {
   const pickers = {
     color: colorPicker('Colour', (v) => paint({ color: v }), { extra: [{ value: 'own', label: 'As it is' }] }),
     accent: colorPicker('Second colour', (v) => paint({ accent: v }), { extra: [{ value: 'own', label: 'As it is' }] }),
-    glowColor: colorPicker('Colour of the light', (v) => paint({ glowColor: v }), { extra: [{ value: 'own', label: 'Same as brick' }] }),
+    glowColor: colorPicker('Colour of the light', (v) => paint({ glowColor: v }), { light: true, extra: [{ value: 'own', label: 'Same as brick' }] }),
   };
   const which = localChoices<(typeof COLOR_KEYS)[number]>('What to colour', [
     { value: 'color', label: 'Brick' }, { value: 'accent', label: 'Extras' }, { value: 'glowColor', label: 'Light' },
@@ -808,7 +814,7 @@ export function create(app: App): Tab {
       toolBody.replaceChildren(tools[next].node);
       side.scrollTo(0, 0);
     }
-    if (next === 'fill' && !held) void hold({ kind: 'brick', id: FILL_BRICK, name: 'Block 2x4' });
+    if (next === 'fill' && !held) void hold({ kind: 'brick', id: FILL_BRICK, name: 'Brick 2x4' });
     refresh();
   }
 

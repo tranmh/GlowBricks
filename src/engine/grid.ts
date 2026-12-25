@@ -1,8 +1,8 @@
 import { cellIndex, occupiedCells, turnBrick, type CompiledBrick } from './brick.js';
 import type { Turn, Vec3 } from './types.js';
 
-/** Height of a layer; a cell is 1 wide. */
-export const LAYER_HEIGHT = 0.5;
+/** Height of a layer; a cell is 1 wide. As with real bricks: a plate is 8 LDraw units high, and a stud takes 20 x 20. */
+export const LAYER_HEIGHT = 0.4;
 /** Build coordinates (x right, y back, z up in layers) to those of the 3D scene (y up, z towards the viewer). */
 export const toScene = ([x, y, z]: Readonly<Vec3>): Vec3 => [x, z * LAYER_HEIGHT, 0 - y];
 export const fromScene = ([x, y, z]: Readonly<Vec3>): Vec3 => [x, 0 - z, y / LAYER_HEIGHT];

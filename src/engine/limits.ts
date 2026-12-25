@@ -1,4 +1,4 @@
-import type { BackdropId, BrickOp, BuildOp, Effect, PartKind, StoryOp, Vec3 } from './types.js';
+import type { BackdropId, BasicFamily, BrickOp, BuildOp, Effect, PartKind, StoryOp, Vec3 } from './types.js';
 
 /** Upper bounds on what people and Claude can make. The engine's validators and the server enforce them. */
 export const LIMITS = {
@@ -45,6 +45,8 @@ const all = <T extends string>(members: Record<T, true>) => Object.keys(members)
 export const PART_KINDS = all<PartKind>({
   box: true, slope: true, wedge: true, cylinder: true, cone: true, dome: true, ring: true, arch: true,
 });
+/** The classic ones come last. */
+export const BASIC_FAMILIES = all<BasicFamily>({ brick: true, plate: true, tile: true, 'round-brick': true, block: true, round: true });
 export const EFFECTS = all<Effect>({ steady: true, pulse: true, blink: true, flicker: true, rainbow: true });
 export const BACKDROPS = all<BackdropId>({
   night: true, space: true, day: true, sunset: true, underwater: true, cave: true, snow: true, meadow: true,

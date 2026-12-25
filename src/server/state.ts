@@ -14,6 +14,7 @@ import {
   docDigest,
   given,
   headOf,
+  importLdraw,
   isBuiltin,
   keepInPlace,
   LIMITS,
@@ -44,6 +45,7 @@ import {
   type DocKind,
   type DocTypes,
   type EditResult,
+  type LdrawReport,
   type OpTypes,
   type SavePlan,
   type Sel,
@@ -53,6 +55,7 @@ import {
   type Vec3,
 } from '../engine/index.js';
 import { RequestError } from './errors.js';
+import { Uploads } from './ldraw.js';
 import { Player, type Shelf } from './player.js';
 import { BuildStore, JsonStore, saveAll, toId, WorkbenchFile, type StoredCopy, type StoredWorkbench } from './store.js';
 
@@ -88,10 +91,16 @@ interface Copy<K extends DocKind> {
 }
 
 const EMPTY: DocTypes = {
-  brick: { id: UNSAVED, name: 'New brick', size: [2, 2, 2], color: '#2f7de1', accent: '#ffd23c', parts: [] },
+  brick: { id: UNSAVED, name: 'New brick', size: [2, 2, 3], color: 1, accent: 14, parts: [] },
   build: { id: UNSAVED, name: 'New build', pieces: [] },
   story: { id: UNSAVED, name: 'New story', scenes: [] },
 };
+/** A built-in item as a new one of the user, who may well want to see a copy of a classic brick in the box. */
+function copyOf<T extends DocTypes[DocKind]>(item: T): T {
+  const { classic: _, ...rest } = item as T & { classic?: boolean };
+  return { ...rest, id: UNSAVED } as unknown as T;
+}
+
 const SAVE_DELAY_MS = 300;
 const PLURALS = { brick: 'bricks', build: 'builds', story: 'stories' } as const;
 
@@ -108,6 +117,8 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
   readonly player: Player;
   /** Everything that exists. The working copies are not part of it. */
   readonly lib: Catalog;
+  /** LDraw files that wait for import_ldraw. */
+  readonly uploads: Uploads;
   private readonly stores: { brick: JsonStore<'brick'>; build: BuildStore; story: JsonStore<'story'> };
   private readonly file: WorkbenchFile;
   private readonly copies: { [K in DocKind]: Copy<K> };
@@ -123,9 +134,11 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
       story: new JsonStore(dataDir, 'story'),
     };
     this.stores = stores;
+    this.uploads = new Uploads(dataDir);
     this.lib = {
       brick: (id) => BUILTIN.brick(id) ?? stores.brick.get(id),
       build: (id) => BUILTIN.build(id) ?? stores.build.get(id),
+      bricks: () => stores.brick.list(),
       builds: () => [...BUILTIN.builds(), ...stores.build.list()],
       stories: () => [...BUILTIN.stories(), ...stores.story.list()],
       head: (id) => {
@@ -217,7 +230,7 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
           id, name, ...(description ? { description } : {}), group, size,
           studs: compileBrick(def).studs.length,
           ...this.saved('brick', id),
-          ...(group === 'saved' ? { def } : {}),
+          ...(group === 'saved' ? { def } : def.classic ? { classic: true } : {}),
         };
       }),
       builds: heads.map((head): BuildInfo => {
@@ -361,7 +374,7 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
     if (id !== undefined) {
       const found = this.get(kind, id);
       const own = !isBuiltin(kind, id);
-      doc = own ? found : { ...found, id: UNSAVED };
+      doc = own ? found : copyOf(found);
       if (own && kind === 'build') snapshot.frame = buildBox(found as BuildDef, this.lib).origin;
       label = `opened "${doc.name}"`;
       warnings = this.warnings(kind, doc);
@@ -500,6 +513,38 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
     if (shifted && kind === 'brick') this.announce('build', by);
     this.player.refresh();
     return { id, name: title, revision: copy.revision, warnings };
+  }
+
+  /**
+   * Puts the model of an LDraw file on the workbench, like open(). The bricks and builds that it is made of are saved,
+   * all or none, and never in the place of anything else. Undo takes back only the opening.
+   */
+  importLdraw(text: string, name: string | undefined, by: By): { doc: BuildDef; revision: number; warnings: string[]; report: LdrawReport; bricks: string[]; builds: string[] } {
+    const given = { brick: new Set<string>(), build: new Set<string>() };
+    // An id that something had once may still be in the undo history, and a file that cannot be read belongs to somebody.
+    const isTaken = (kind: 'brick' | 'build', id: string) =>
+      given[kind].has(id) || this.revisions[kind].has(id) || this.stores[kind].hasFile(id) || this.find(kind, id) !== undefined;
+    const newId = (kind: 'brick' | 'build', wanted: string) => {
+      let id = wanted;
+      const [, stem, last = '1'] = /^(.+?)(?:-(\d{1,6}))?$/.exec(wanted)!;
+      for (let n = Number(last) + 1; isTaken(kind, id); n++) id = `${stem.slice(0, LIMITS.idLength - 8).replace(/-+$/, '')}-${n}`;
+      given[kind].add(id);
+      return id;
+    };
+    const { build, bricks, builds, report } = importLdraw(text, this.lib, { name, newId });
+    // The very same build may be there already.
+    const known = this.find('build', build.id) !== undefined;
+    if (bricks.length || builds.length) {
+      saveAll([
+        [this.stores.brick as unknown as JsonStore<DocKind>, bricks],
+        [this.stores.build as unknown as JsonStore<DocKind>, builds],
+      ]);
+      for (const { id } of bricks) this.count('brick', id);
+      for (const { id } of builds) this.count('build', id);
+      this.changed();
+    }
+    const opened = this.open('build', known ? { id: build.id } : { item: build }, by);
+    return { ...opened, report, bricks: bricks.map((b) => b.id), builds: builds.map((b) => b.id) };
   }
 
   /** Saves pieces of the open build as a build of their own and puts a reference to it in their place. */

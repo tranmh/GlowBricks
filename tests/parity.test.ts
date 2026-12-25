@@ -52,6 +52,21 @@ const storyJson = {
   scenes: [{ backdrop: 'day', lights: 1, caption: 'Hi.', camera, actors: [{ id: 'a', brick: 'block-1x1', at: [0, 0, 0] }], actions: [] }],
 } satisfies Omit<StoryDef, 'id'>;
 
+/** Two walls with a tile on them, one wrong part, and one that is tilted. */
+const ldraw = `0 FILE main.ldr
+0 Two walls
+1 4 40 0 0 1 0 0 0 1 0 0 0 1 wall.ldr
+1 4 -40 0 0 1 0 0 0 1 0 0 0 1 wall.ldr
+1 15 0 -32 0 1 0 0 0 1 0 0 0 1 973.dat
+1 15 0 -80 0 0.7 0 0.7 0 1 0 -0.7 0 0.7 3005.dat
+0 FILE wall.ldr
+0 Wall piece
+1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 16 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !GLOWBRICKS {"glow":0.5}
+1 14 0 -32 0 1 0 0 0 1 0 0 0 1 3068b.dat
+`;
+
 /** Every command, and every op of the edit commands. */
 const SESSION = [
   // A brick, from nothing to the library.
@@ -123,6 +138,17 @@ const SESSION = [
   does('open_build', { build: buildJson }),
   does('get_build', { id: 'town' }),
   does('list_builds', {}),
+
+  // From and for other programs.
+  does('export_ldraw', { id: 'town' }),
+  does('export_ldraw', {}),
+  refused('export_ldraw', { id: 'nope' }),
+  refused('import_ldraw', {}),
+  refused('import_ldraw', { text: ldraw, file: 'x' }),
+  refused('import_ldraw', { file: '../../workbench.json' }),
+  refused('import_ldraw', { text: 'no bricks' }),
+  does('import_ldraw', { text: ldraw, name: 'From elsewhere' }),
+  does('undo', { kind: 'build' }),
 
   // A story with both.
   does('open_story', {}),
@@ -282,7 +308,7 @@ describe('parity of pages and MCP clients', () => {
     const [a, b] = [timeless(page.everything()), timeless(mcp.everything())];
     expect(b).toEqual(a);
     expect(Object.keys(a.files).sort()).toEqual([
-      'bricks/blinky.json', 'bricks/lamp-two.json', 'builds/house.json', 'builds/wall.json', 'stories/again.json', 'stories/moving-day.json',
+      'bricks/blinky.json', 'bricks/lamp-two.json', 'builds/house.json', 'builds/wall-piece-red.json', 'builds/wall.json', 'stories/again.json', 'stories/moving-day.json',
     ]);
     expect(a.bench.brick!.revision).toBeGreaterThan(5);
 
@@ -334,6 +360,8 @@ describe('parity of pages and MCP clients', () => {
       // Listening and life cycle, what is sent to pages, and the two sensors.
       ...['off', 'on', 'startTimers', 'stopTimers'],
       ...['fullChange', 'library', 'player.state'],
+      // An LDraw file goes out, or waits until import_ldraw reads it.
+      ...['lib.build', 'uploads.add'],
       ...['player.narrate', 'player.silence'],
     ].sort());
     // One place each: pages here, MCP clients in mcp.ts.

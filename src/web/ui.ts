@@ -6,7 +6,7 @@
  * the user is changing it, and for a moment after that, set() waits: what comes from the server then may be an
  * outdated echo. `set(value, true)` does not wait, for when the control now belongs to something else.
  */
-import { EFFECTS, isColor, toHex, type Color, type Effect } from '../engine/index.js';
+import { colorName, DIRECT, EFFECTS, isColor, LDRAW_COLORS, ldrawColor, PICKER_CODES, storedColor, toHex, type Color, type Effect, type LdrawFinish } from '../engine/index.js';
 
 export const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -241,69 +241,102 @@ export function toggle(label: string, onChange: (on: boolean) => void, name?: Ic
   return { node: el('label', { className: 'toggle' }, name && icon(name), el('span', { textContent: label }), input), set: (v, force) => hold.set(v, force) };
 }
 
-/** Bright colours that go well together, for kids to choose from. */
-export const SWATCHES: readonly { color: Color; name: string }[] = [
-  { color: '#e53935', name: 'Red' },
-  { color: '#fb7a00', name: 'Orange' },
-  { color: '#ffb400', name: 'Gold' },
-  { color: '#ffe53b', name: 'Yellow' },
-  { color: '#8bd93f', name: 'Lime' },
-  { color: '#2f9e44', name: 'Green' },
-  { color: '#16c3a8', name: 'Turquoise' },
-  { color: '#2ec4f1', name: 'Sky blue' },
-  { color: '#2f6bff', name: 'Blue' },
-  { color: '#22308f', name: 'Navy' },
-  { color: '#8e44ff', name: 'Violet' },
-  { color: '#d64bf0', name: 'Purple' },
-  { color: '#ff4f9a', name: 'Pink' },
-  { color: '#ffb3c7', name: 'Rose' },
-  { color: '#8a5a34', name: 'Brown' },
-  { color: '#d9b27c', name: 'Sand' },
-  { color: '#f2f2f2', name: 'White' },
-  { color: '#a5adbd', name: 'Light grey' },
-  { color: '#596175', name: 'Grey' },
-  { color: '#1c1f2b', name: 'Black' },
+/** LDraw colours that go well together, for kids to choose from. All others are behind the last button. */
+export const SWATCHES: readonly { color: number; name: string }[] = PICKER_CODES.map((color) => ({ color, name: colorName(color) }));
+
+/** Light is no plastic: it is brighter than any brick, and there are no codes for it. */
+const LIGHTS: readonly { color: number; name: string }[] = ([
+  ['Red', 0xe53935], ['Orange', 0xfb7a00], ['Gold', 0xffb400], ['Yellow', 0xffe53b], ['Lime', 0x8bd93f], ['Green', 0x2f9e44],
+  ['Turquoise', 0x16c3a8], ['Sky blue', 0x2ec4f1], ['Blue', 0x2f6bff], ['Navy', 0x22308f], ['Violet', 0x8e44ff], ['Purple', 0xd64bf0],
+  ['Pink', 0xff4f9a], ['Rose', 0xffb3c7], ['White', 0xf2f2f2],
+] as const).map(([name, rgb]) => ({ color: DIRECT + rgb, name }));
+
+const FINISHES: readonly (readonly [title: string, ...finishes: LdrawFinish[]])[] = [
+  ['Plain', 'solid'], ['Transparent', 'transparent', 'glitter'], ['Pearl and metal', 'pearl', 'metal', 'chrome', 'speckle'],
+  ['Rubber and cloth', 'rubber', 'fabric'], ['Others', 'other'],
 ];
+
+/** Lets the user choose from the whole table. Resolves to null if they change their mind. */
+export async function askColor(title: string): Promise<number | null> {
+  const search = el('input', { type: 'search', placeholder: 'Find a colour', autocomplete: 'off' });
+  search.setAttribute('aria-label', 'Find a colour');
+  // Enter would press the first button, which is some colour.
+  search.addEventListener('keydown', (event) => (event as KeyboardEvent).key === 'Enter' && event.preventDefault());
+  const sections = FINISHES.map(([name, ...finishes]) => {
+    const buttons = LDRAW_COLORS.filter((c) => finishes.includes(c.finish) && ldrawColor(c.code)).map(({ code }) => {
+      const text = `${colorName(code)} (${code})`;
+      const node = el('button', { type: 'submit', value: String(code), className: 'swatch', title: text });
+      node.setAttribute('aria-label', text);
+      node.style.setProperty('--color', toHex(code));
+      return { node, text: text.toLowerCase() };
+    });
+    return { buttons, node: el('section', {}, el('h3', { textContent: name }), el('div', { className: 'swatches' }, ...buttons.map((b) => b.node))) };
+  });
+  search.addEventListener('input', () => {
+    const words = search.value.trim().toLowerCase();
+    for (const { buttons, node } of sections) {
+      for (const b of buttons) b.node.hidden = !b.text.includes(words);
+      node.hidden = buttons.every((b) => b.node.hidden);
+    }
+  });
+  const answer = await ask(title, [
+    el('p', { textContent: 'These are the colours of real bricks. Clear and shiny ones are drawn as plain ones here.' }), search,
+    el('div', { className: 'all-colors' }, ...sections.map((s) => s.node)),
+  ], [{ value: '', label: 'Cancel' }]);
+  return answer === '' ? null : Number(answer);
+}
 
 export interface ColorOptions {
   /** Choices before the swatches, e.g. "Main" and "Accent", or "Own colour" for no glow colour. */
   extra?: readonly { value: string; label: string; color?: Color }[];
+  /** For the colour of light: bright swatches, and a field for any other colour instead of the table. */
+  light?: boolean;
 }
 
-/** Swatches and a field for any other colour. The value is '#rrggbb' or the value of an extra choice. */
-export function colorPicker(label: string, onChange: (color: string) => void, { extra = [] }: ColorOptions = {}): Control<string | null> {
+/**
+ * Swatches and a button for all other colours. The value is an LDraw code or the value of an extra choice. A direct
+ * colour, which only old models have, can be shown but not chosen, except for light.
+ */
+export function colorPicker(label: string, onChange: (color: Color) => void, { extra = [], light = false }: ColorOptions = {}): Control<Color | null> {
   const name = `color-${nextId++}`;
-  const radio = (value: string, text: string, color?: Color) => {
-    const input = el('input', { type: 'radio', name, value });
+  const radio = (value: Color, text: string, color?: Color) => {
+    const input = el('input', { type: 'radio', name, value: String(value) });
     input.setAttribute('aria-label', text);
     input.addEventListener('change', () => {
       hold.touched();
       onChange(value);
     });
     const node = el('label', { className: color === undefined || extra.some((e) => e.value === value) ? 'swatch named' : 'swatch', title: text }, input);
-    if (color) node.style.setProperty('--color', color);
+    if (color !== undefined) node.style.setProperty('--color', toHex(color));
     if (node.className.includes('named')) node.append(el('span', { textContent: text }));
     return { input, node, value };
   };
-  const all = [...extra.map((e) => radio(e.value, e.label, e.color)), ...SWATCHES.map((s) => radio(s.color, s.name, s.color))];
-  const custom = el('input', { type: 'color', title: 'Any other colour' });
-  custom.setAttribute('aria-label', 'Any other colour');
-  const customNode = el('label', { className: 'swatch custom', title: 'Any other colour' }, custom, icon('plus'));
-  const hold = new Hold<string | null>((value) => {
-    const known = all.find((a) => a.value === value);
+  const all = [...extra.map((e) => radio(e.value, e.label, e.color)), ...(light ? LIGHTS : SWATCHES).map((s) => radio(s.color, s.name, s.color))];
+  const free = light ? el('input', { type: 'color' }) : null;
+  const others = free ? el('label', { className: 'swatch custom' }, free, icon('plus')) : el('button', { type: 'button', className: 'swatch custom' }, icon('plus'));
+  const rest = free ? 'Any other colour' : 'All colours';
+  const hold = new Hold<Color | null>((value) => {
+    // A build that was saved before there were codes may still have '#rrggbb'.
+    const stored = value !== null && isColor(value) ? storedColor(value) : value;
+    const known = all.find((a) => a.value === stored);
     for (const a of all) a.input.checked = a === known;
-    customNode.classList.toggle('chosen', !known && value !== null);
-    if (value !== null && isColor(value)) {
-      custom.value = toHex(value);
-      if (!known) customNode.style.setProperty('--color', toHex(value));
-    }
+    const other = !known && value !== null && isColor(value) ? value : null;
+    others.classList.toggle('chosen', other !== null);
+    if (other !== null) others.style.setProperty('--color', toHex(other));
+    others.title = other === null ? rest : `${rest}. This one is ${colorName(other)}`;
+    (free ?? others).setAttribute('aria-label', others.title);
+    if (free && value !== null && isColor(value)) free.value = toHex(value);
   });
-  custom.addEventListener('change', () => {
+  hold.set(null, true);
+  const choose = (color: number | null) => {
+    if (color === null) return;
+    hold.set(color, true);
     hold.touched();
-    hold.set(custom.value, true);
-    onChange(custom.value);
-  });
-  const node = el('fieldset', { className: 'field' }, el('legend', { textContent: label }), el('div', { className: 'swatches' }, ...all.map((a) => a.node), customNode));
+    onChange(color);
+  };
+  if (free) free.addEventListener('change', () => choose(storedColor(free.value)));
+  else others.addEventListener('click', () => void askColor(label).then(choose));
+  const node = el('fieldset', { className: 'field' }, el('legend', { textContent: label }), el('div', { className: 'swatches' }, ...all.map((a) => a.node), others));
   return { node, set: (v, force) => hold.set(v, force) };
 }
 
@@ -423,25 +456,35 @@ export function toast(message: string, action?: { label: string; run: () => void
 // Files
 // ---------------------------------------------------------------------------------------------
 
-/** Lets the user choose a JSON file. Rejects if it is none, resolves to null if nothing was chosen. */
-export function pickJson(): Promise<unknown> {
-  const input = el('input', { type: 'file', accept: '.json,application/json' });
-  return new Promise((resolve, reject) => {
+/** Lets the user choose a file. Resolves to null if nothing was chosen. */
+export function pickFile(accept: string): Promise<File | null> {
+  const input = el('input', { type: 'file', accept });
+  return new Promise((resolve) => {
     input.addEventListener('cancel', () => resolve(null));
-    input.addEventListener('change', () => {
-      const file = input.files?.[0];
-      if (!file) return resolve(null);
-      file.text().then((text) => resolve(JSON.parse(text))).catch(() => reject(new Error(`"${file.name}" is not a GlowBricks file`)));
-    });
+    input.addEventListener('change', () => resolve(input.files?.[0] ?? null));
     input.click();
   });
 }
 
-export function saveJson(name: string, data: unknown): void {
-  const url = URL.createObjectURL(new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' }));
-  el('a', { href: url, download: `${name}.json` }).click();
+/** The contents of a JSON file. Rejects if it is none, resolves to null if nothing was chosen. */
+export async function pickJson(): Promise<unknown> {
+  const file = await pickFile('.json,application/json');
+  if (!file) return null;
+  try {
+    return JSON.parse(await file.text());
+  } catch {
+    throw new Error(`"${file.name}" is not a GlowBricks file`);
+  }
+}
+
+export function saveFile(name: string, content: Blob): void {
+  const url = URL.createObjectURL(content);
+  el('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+export const saveJson = (name: string, data: unknown): void =>
+  saveFile(`${name}.json`, new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' }));
 
 // ---------------------------------------------------------------------------------------------
 // Tab bar

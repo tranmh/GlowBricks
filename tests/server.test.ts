@@ -1,5 +1,5 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -12,6 +12,10 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import {
+  BUILTIN,
+  createCatalog,
+  DIRECT,
+  exportLdraw,
   LIMITS,
   narrationKey,
   resolveBuild,
@@ -29,9 +33,10 @@ import {
   type Turn,
   type Vec3,
 } from '../src/engine/index.js';
-import { runCommand, type Ctx } from '../src/server/commands.js';
+import { MAX_EXPORT_TEXT, runCommand, type Ctx } from '../src/server/commands.js';
 import { clearTextWarning, loadConfig, networkUrls, type Config } from '../src/server/config.js';
 import { startServer } from '../src/server/http.js';
+import { exportBuild, MAX_UPLOAD_BYTES, slices } from '../src/server/ldraw.js';
 import { createMcpServer, DATA_KEY } from '../src/server/mcp.js';
 import { MAX_HOLD_MS, RESUME_WAIT_MS } from '../src/server/player.js';
 import { connectToRunning, createProxyServer, isGlowBricksRunning } from '../src/server/proxy.js';
@@ -399,10 +404,34 @@ describe('commands', () => {
     expect(existsSync(join(dataDir, 'builds'))).toBe(false);
   });
 
-  it('stores the colours of actors as #rrggbb when a story is opened', async () => {
+  it('keeps the hex colours of an old build as direct ones, and snaps those of ops', async () => {
+    const old = { name: 'Old', pieces: [{ id: 'a', brick: 'block-1x1', pos: [0, 0, 0] as [number, number, number], color: '#F2F9FC', accent: 'gold' }] };
+    expect((await run('open_build', { build: old })).build.pieces[0]).toMatchObject({ color: DIRECT + 0xf2f9fc, accent: 191 });
+    await run('edit_build', { ops: [add('brick-1x1', [2, 0], { color: '#f2f9fd', glow: 1, glowColor: [1, 2, 3] as never }), add('brick-1x1', [4, 0], { color: '#f2f9fc' })] });
+    const { build } = await run('get_build', {});
+    expect(build.pieces.map((p) => p.color)).toEqual([DIRECT + 0xf2f9fc, 15, DIRECT + 0xf2f9fc]);
+    expect(build.pieces[1].glowColor).toBe(DIRECT + 0x010203);
+  });
+
+  it('sets the classic bricks apart, and makes a copy of one an ordinary brick', async () => {
+    const outcome = await attempt('list_bricks', {});
+    if (!outcome.ok) throw new Error(outcome.error);
+    const { text } = outcome;
+    const { bricks } = outcome.data as CommandData['list_bricks'];
+    expect(bricks.find((b) => b.id === 'block-2x4')).toMatchObject({ classic: true });
+    expect(bricks.find((b) => b.id === 'brick-2x4')).not.toHaveProperty('classic');
+    expect(text.split('CLASSIC BRICKS')[0]).not.toContain('block-2x4');
+    expect(text.split('CLASSIC BRICKS')[1]).toContain('block-2x4');
+    const { brick } = await run('open_brick', { id: 'block-2x4' });
+    expect(brick).not.toHaveProperty('classic');
+    // Nor can a file say it.
+    expect((await run('open_brick', { brick: { ...brick, classic: true } })).brick).not.toHaveProperty('classic');
+  });
+
+  it('stores the colours of actors as numbers when a story is opened', async () => {
     const actors = [{ id: 'a', brick: 'block-1x1', at: [0, 0, 0] as [number, number, number], color: 'Gold', accent: '#ABCDEF' }];
     const result = await run('open_story', { story: { name: 'Paint', scenes: [scene({ actors })] } });
-    expect(result.story.scenes[0].actors[0]).toMatchObject({ color: '#ffb400', accent: '#abcdef' });
+    expect(result.story.scenes[0].actors[0]).toMatchObject({ color: 191, accent: DIRECT + 0xabcdef });
     const built = [{ id: 'a', build: 'rocket', at: [0, 0, 0] as [number, number, number], color: 'gold' }];
     expect(await errorOf('open_story', { story: { name: 'Paint', scenes: [scene({ actors: built })] } })).toMatch(/a build keeps its own colours/);
   });
@@ -678,6 +707,77 @@ describe('saving and undo', () => {
     bench = new Workbench(dataDir);
     expect((await run('get_build', {})).build).toMatchObject({ id: 'unsaved', pieces: [] });
     expect((await run('get_brick', {})).brick.name).toBe('Half done');
+  });
+
+  it('imports an LDraw file with all that it needs, and replaces nothing', async () => {
+    // A lamp of the user's own, twice in a post, and that twice in a street.
+    await run('open_brick', { brick: { name: 'Lamp', size: [1, 1, 1], color: 4, accent: 15, parts: [{ id: 'a', kind: 'box', pos: [0, 0, 0], size: [2, 2, 1], color: 'main', glow: 1 }] } });
+    await run('save_brick', {});
+    await makeBuild('Post', [add('lamp', [0, 0]), add('lamp', [0, 0], { glow: 0.5, effect: 'blink' })]);
+    await makeBuild('Street', [{ op: 'add', build: 'post', at: [0, 0] }, { op: 'add', build: 'post', at: [5, 0], rot: 1 }]);
+    const { text } = exportBuild(bench, 'street');
+    const street = (await run('get_build', { id: 'street' })).build;
+
+    // The very same is there already: it is opened, and nothing is saved.
+    await run('open_build', {});
+    expect(await run('import_ldraw', { text })).toMatchObject({ bricks: [], builds: [], report: { skipped: 0, pieces: 4 } });
+    expect((await run('get_build', {})).build).toEqual(street);
+    expect(bench.fullChange('build')).toMatchObject({ dirty: false });
+
+    // Now others have these names, one of them a file that the server could not read.
+    await run('open_brick', { id: 'lamp' });
+    await run('edit_brick', { ops: [{ op: 'set', color: 1 }] });
+    await run('save_brick', {});
+    await run('open_build', { id: 'street' });
+    await run('edit_build', { ops: [{ op: 'remove', pieces: ['p2'] }] });
+    await run('save_build', {});
+    writeFileSync(join(dataDir, 'builds/post-2.json'), 'the notes of somebody');
+    const files = () => Object.fromEntries(['bricks', 'builds'].flatMap((dir) => readdirSync(join(dataDir, dir)).map((f) => [`${dir}/${f}`, readFileSync(join(dataDir, dir, f), 'utf8')])));
+    const before = files();
+    const open = add('brick-2x4', [0, 0]);
+    await run('open_build', {});
+    await run('edit_build', { ops: [open, { op: 'set', name: 'Half done' }] });
+    const library = vi.fn();
+    bench.on('library', library);
+    const result = await run('import_ldraw', { text });
+    expect(library).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ name: 'Street 2', bricks: ['lamp-2'], builds: ['post-3'], report: { skipped: 0, pieces: 4 } });
+    expect(result.warnings).toContain('"Half done" was not saved; undo brings it back');
+    expect(files()).toMatchObject(before);
+    expect(Object.keys(files()).filter((f) => !(f in before))).toEqual(['bricks/lamp-2.json', 'builds/post-3.json']);
+    // It looks like the one that was exported.
+    const look = (build: BuildDef) => resolveBuild(build, bench.lib).pieces.map((p) => [p.pos, p.rot, p.color, p.glow, p.effect]);
+    const { build } = await run('get_build', {});
+    expect(build).toMatchObject({ id: 'unsaved', pieces: [{ build: 'post-3' }, { build: 'post-3', rot: 1 }] });
+    expect(look(build)).toEqual(look({ ...street, pieces: street.pieces.map((p) => ({ ...p, build: 'post-3' })) }));
+
+    // Undo brings back what was open; what was saved stays, and a restart finds it.
+    await run('undo', { kind: 'build' });
+    expect((await run('get_build', {})).build).toMatchObject({ name: 'Half done', pieces: [{ brick: 'brick-2x4' }] });
+    await run('redo', { kind: 'build' });
+    await run('save_build', { name: 'Street two' });
+    const again = new Workbench(dataDir);
+    expect([again.lib.brick('lamp-2'), again.lib.build('post-3'), again.lib.build('street-two')]).not.toContain(undefined);
+
+    // An id that was given before is not used again, because the history still knows it.
+    await run('open_build', {});
+    await run('delete_build', { id: 'street-two' });
+    await run('delete_build', { id: 'post-3' });
+    expect(await run('import_ldraw', { text })).toMatchObject({ bricks: [], builds: ['post-4'] });
+    // From then on everything is there.
+    expect(await run('import_ldraw', { text })).toMatchObject({ bricks: [], builds: [] });
+  });
+
+  it('imports nothing at all if a part of it cannot be saved', async () => {
+    const wall = '0 FILE a.ldr\n0 A\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 b.ldr\n0 FILE b.ldr\n0 B\n1 16 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat';
+    await run('edit_build', { ops: [add('brick-1x1', [0, 0])] });
+    const before = await run('get_build', {});
+    writeFileSync(join(dataDir, 'builds'), 'a file in the place of the folder');
+    expect(await errorOf('import_ldraw', { text: wall })).toMatch(/^import_ldraw failed: /);
+    expect(await run('get_build', {})).toEqual(before);
+    expect(bench.library.builds.filter((b) => !b.builtin)).toEqual([]);
+    rmSync(join(dataDir, 'builds'));
+    expect(await run('import_ldraw', { text: wall })).toMatchObject({ builds: ['b-red'] });
   });
 
   it('changes nothing if a file cannot be written', async () => {
@@ -974,7 +1074,7 @@ describe('HTTP server', () => {
       call(claude, 'edit_build', { ops: [{ op: 'paint', pieces: ['p3'], color: 'blue' }] }),
     ]);
     const { build, revision } = (await call(claude, 'get_build')).data;
-    expect(build.pieces.map((p: { color: string }) => p.color)).toEqual(['#ff0000', '#80ff00', '#0000ff']);
+    expect(build.pieces.map((p: { color: number }) => p.color)).toEqual([4, 27, 1]);
     expect(revision).toBe(5);
 
     // The same piece: whoever comes second is refused, with the reason.
@@ -1150,6 +1250,176 @@ describe('HTTP server', () => {
     expect(await closed).toBe(1009);
   });
 
+  describe('LDraw files', () => {
+    const part = (file: string, x = 0, y = 0) => `1 4 ${x} ${y} 0 1 0 0 0 1 0 0 0 1 ${file}`;
+    const model = ['0 FILE main.ldr', '0 A street', part('house.ldr'), part('house.ldr', 100), part('973.dat', 0, 200), '0 FILE house.ldr', '0 House', part('3001.dat'), part('3001.dat', 0, -24)].join('\n');
+    const upload = (url: string, body: string | Buffer, headers: http.OutgoingHttpHeaders = {}) => request(`${url}/api/ldraw`, { method: 'POST', headers }, body);
+    const folder = () => (existsSync(join(dataDir, 'ldraw')) ? readdirSync(join(dataDir, 'ldraw')) : []);
+
+    it('sends saved and built-in builds and the working copy', async () => {
+      await makeBuild('Post', [add('brick-1x1', [0, 0], { color: 4, glow: 1 })]);
+      await run('open_build', {});
+      await run('edit_build', { ops: [{ op: 'add', build: 'post', at: [0, 0] }, { op: 'set', name: 'Post' }] });
+      const { url } = await start();
+      const saved = await request(`${url}/api/ldraw/post.mpd`);
+      expect(saved).toMatchObject({ status: 200, headers: { 'content-disposition': 'attachment; filename="post.mpd"', 'content-length': String(Buffer.byteLength(saved.body)) } });
+      expect(saved.body).toBe(exportBuild(bench, 'post').text);
+      expect(saved.headers).toMatchObject({ 'x-ldraw-missing': '0', 'x-ldraw-importable': 'true' });
+      expect((await request(`${url}/api/ldraw/castle.mpd`)).body).toMatch(/^0 FILE castle\.ldr/);
+      // It has the name of what is inside it, and is another build all the same.
+      const open = await request(`${url}/api/ldraw/unsaved.mpd`);
+      expect(open.headers['content-disposition']).toContain('"post-2.mpd"');
+      expect(open.body).toMatch(/^0 FILE post-2\.ldr\n0 Post\n/);
+      for (const path of ['nope.mpd', 'Castle.mpd', '..%2fworkbench.mpd', '../builds/post.mpd', 'post.json', 'post.mpd/x']) {
+        const { hostname, port } = new URL(url);
+        expect((await request(url, { hostname, port, path: `/api/ldraw/${path}` })).status, path).toBe(404);
+      }
+      expect((await request(`${url}/api/ldraw/post.mpd`, { method: 'POST' })).status).toBe(405);
+      await run('open_build', {});
+      expect(await request(`${url}/api/ldraw/unsaved.mpd`)).toMatchObject({ status: 400, body: expect.stringMatching(/nothing to export/) });
+    });
+
+    it('gives the text of a file once, and only while it is small', async () => {
+      const answer = async (args: object) => {
+        const outcome = await attempt('export_ldraw', args);
+        if (!outcome.ok) throw new Error(outcome.error);
+        return outcome as { text: string; data: CommandData['export_ldraw'] };
+      };
+      // Every plate has a line, and the description makes up for what is missing to a round number.
+      const field = (n: number, extra: number) => ({
+        name: 'Field', description: 'x'.repeat(extra),
+        pieces: Array.from({ length: n }, (_, i) => ({ id: `p${i + 1}`, brick: 'plate-1x1', pos: [i % 100, Math.floor(i / 100), 0] as Vec3 })),
+      });
+      const make = async (bytes: number) => {
+        const missing = (n: number) => bytes - exportLdraw({ id: 'field', ...field(n, 1) }, bench.lib).bytes;
+        let n = 1000;
+        while (missing(n) > 200) n++;
+        await run('open_build', { build: field(n, 1 + missing(n)) });
+        expect(exportBuild(bench, null).bytes).toBe(bytes);
+      };
+      await make(MAX_EXPORT_TEXT);
+      const file = exportBuild(bench, null).text;
+      const small = await answer({});
+      expect(small.text.split(file)).toHaveLength(2);
+      expect(JSON.stringify(small.data)).not.toContain('0 FILE');
+      expect(small.data).toMatchObject({ file: 'field.mpd', counts: { bytes: MAX_EXPORT_TEXT, importable: true, missing: [] } });
+      expect(small.text).not.toMatch(/too large/);
+      await make(MAX_EXPORT_TEXT + 1);
+      const large = await answer({});
+      expect(large.text).toMatch(/more than 64 KB/);
+      expect(large.text).toContain(large.data.url);
+      expect(large.text).not.toContain('0 FILE');
+      expect(large.text.length).toBeLessThan(1000);
+    });
+
+    it('makes no file for the link alone', async () => {
+      await run('open_build', {});
+      expect(await errorOf('export_ldraw', { link: true })).toMatch(/nothing to export/);
+      expect(await errorOf('export_ldraw', { id: 'nope', link: true })).toMatch(/There is no build/);
+      const { url, file, counts } = await run('export_ldraw', { id: 'castle', link: true });
+      expect([new URL(url).pathname, file, counts]).toEqual(['/api/ldraw/castle.mpd', 'castle.mpd', undefined]);
+    });
+
+    it('says that a file is too large to come back', async () => {
+      const fields = Array.from({ length: 260 }, (_, i): BuildDef => ({ id: `f${i}`, name: `f${i}`, pieces: Array.from({ length: 2000 }, (_, k) => ({ id: `p${k + 1}`, brick: 'plate-1x1', pos: [k % 50, Math.floor(k / 50), 0] })) }));
+      const lib = createCatalog({ builds: fields }, BUILTIN);
+      const big: BuildDef = { id: 'big', name: 'Big', pieces: fields.map(({ id }, i) => ({ id, build: id, pos: [(i % 2) * 50, 0, Math.floor(i / 2)] })) };
+      // The server would take a while to save all of it.
+      Object.assign(bench.lib, { build: (id: string) => (id === 'big' ? big : lib.build(id)), head: undefined });
+      const outcome = await attempt('export_ldraw', { id: 'big' });
+      expect(outcome).toMatchObject({ ok: true, data: { counts: { importable: false, pieces: 520_000 } } });
+      expect((outcome as { text: string }).text).toMatch(/too large to be read back by GlowBricks, which takes at most 32 MB, 500,000 lines/);
+      const { url } = await start();
+      expect((await request(`${url}/api/ldraw/big.mpd`)).headers['x-ldraw-importable']).toBe('false');
+    });
+
+    it('makes no file for other web sites', async () => {
+      const { url } = await start();
+      const get = (path: string, site?: string) => request(url + path, { headers: site ? { 'sec-fetch-site': site } : {} }).then((r) => r.status);
+      expect(await get('/api/ldraw/castle.mpd', 'cross-site')).toBe(403);
+      for (const site of ['same-origin', 'none', undefined]) expect([site, await get('/api/ldraw/castle.mpd', site)]).toEqual([site, 200]);
+      // A link from elsewhere to the page is fine.
+      expect(await get('/', 'cross-site')).not.toBe(403);
+    });
+
+    it('sends text in parts without breaking a character', () => {
+      const text = 'a🧱b🧱🧱ü';
+      for (let n = 1; n < 8; n++) expect(Buffer.concat([...slices(text, n)]).toString()).toBe(text);
+    });
+
+    it('keeps an upload until it is imported', async () => {
+      const { url } = await start();
+      const answer = await upload(url, model);
+      expect(answer.status).toBe(201);
+      const { file } = JSON.parse(answer.body) as { file: string };
+      expect(folder()).toEqual([`${file}.mpd`]);
+      const result = await run('import_ldraw', { file, name: 'Mine' });
+      expect(result).toMatchObject({ name: 'Mine', builds: ['house'], report: { pieces: 4, skipped: 1, reasons: { unknown: 1 } } });
+      expect(folder()).toEqual([]);
+      expect(await errorOf('import_ldraw', { file })).toMatch(/There is no upload/);
+      // One that is no model stays, so that one can try again.
+      const other = JSON.parse((await upload(url, 'hello')).body) as { file: string };
+      expect(await errorOf('import_ldraw', other)).toMatch(/no parts/);
+      expect(folder()).toEqual([`${other.file}.mpd`]);
+    });
+
+    it('never takes a name from outside as a path', async () => {
+      const { url } = await start();
+      await upload(url, model, { 'content-disposition': 'attachment; filename="../../evil.mpd"', 'x-file-name': '../evil' });
+      expect(folder()).toEqual([expect.stringMatching(/^ldraw-[0-9a-f-]{36}\.mpd$/)]);
+      writeFileSync(join(dataDir, 'ldraw/other.mpd'), model);
+      const [name] = folder().filter((f) => f.startsWith('ldraw-')).map((f) => f.slice(0, -4));
+      for (const file of ['other', '../workbench.json', `../ldraw/${name}`, `${name}.mpd`, `${name}\n`, `${name}\0`, '/etc/passwd', '']) {
+        expect(await errorOf('import_ldraw', { file }), file).toMatch(/There is no upload/);
+      }
+      for (const path of ['/api/ldraw/', '/api/ldraw/evil', '/api/ldraw/../../evil.mpd']) {
+        const { hostname, port } = new URL(url);
+        expect((await request(url, { hostname, port, path, method: 'POST' }, model)).status, path).not.toBe(201);
+      }
+      expect(folder()).toHaveLength(2);
+    });
+
+    it('refuses what is too large or empty, and lets old ones go', async () => {
+      const { url } = await start();
+      expect((await upload(url, '')).status).toBe(400);
+      // Refused after the headers, before anything is read.
+      const refused = await new Promise<number>((done, fail) => {
+        const req = http.request(`${url}/api/ldraw`, { method: 'POST', headers: { 'content-length': MAX_UPLOAD_BYTES + 1 } }, (res) => (done(res.statusCode!), req.destroy()));
+        req.on('error', fail);
+        req.write('0');
+      });
+      expect(refused).toBe(413);
+      expect(folder()).toEqual([]);
+      for (let i = 0; i < 10; i++) await upload(url, model);
+      expect(folder()).toHaveLength(8);
+      const long = new Date(Date.now() - 2 * 60 * 60 * 1000);
+      for (const file of folder()) utimesSync(join(dataDir, 'ldraw', file), long, long);
+      const { file } = JSON.parse((await upload(url, model)).body) as { file: string };
+      expect(folder()).toEqual([`${file}.mpd`]);
+      utimesSync(join(dataDir, 'ldraw', `${file}.mpd`), long, long);
+      new Workbench(dataDir);
+      expect(folder()).toEqual([]);
+    });
+
+    it('is for those with access only', async () => {
+      const token = 'secret';
+      const { url } = await start({ token });
+      const authorization = `Bearer ${token}`;
+      expect((await upload(url, model)).status).toBe(401);
+      expect((await upload(url, model, { authorization: 'Bearer wrong' })).status).toBe(401);
+      expect((await upload(url, model, { authorization, origin: 'https://evil.example' })).status).toBe(403);
+      expect((await upload(url, model, { authorization, host: 'evil.example' })).status).toBe(403);
+      expect(folder()).toEqual([]);
+      const get = (headers: http.OutgoingHttpHeaders, query = '') => request(`${url}/api/ldraw/castle.mpd${query}`, { headers }).then((r) => r.status);
+      expect(await get({})).toBe(401);
+      // As with the pictures, only the header counts.
+      expect(await get({}, `?token=${token}`)).toBe(401);
+      expect(await get({ authorization, origin: 'https://evil.example' })).toBe(403);
+      expect(await get({ authorization })).toBe(200);
+      expect((await upload(url, model, { authorization })).status).toBe(201);
+    });
+  });
+
   it('requires the token when one is set, and never logs it', async () => {
     const written: string[] = [];
     vi.spyOn(process.stderr, 'write').mockImplementation((text) => (written.push(String(text)), true));
@@ -1224,7 +1494,7 @@ describe('proxy', () => {
     await proxy.connect(b);
     const client = await connect(a);
     expect(client.getInstructions()).toContain('ROUTINE FOR A BUILD');
-    expect((await client.listTools()).tools).toHaveLength(26);
+    expect((await client.listTools()).tools).toHaveLength(28);
     expect((await call(client, 'edit_build', { ops: [add('block-1x1', [0, 0])] })).data).toMatchObject({ created: ['p1'] });
     expect((await call(client, 'open_build', { id: 'nope' })).isError).toBe(true);
     const page = await openPage(server.url);

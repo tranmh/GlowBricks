@@ -1,12 +1,8 @@
 import { compileBrick } from './brick.js';
-import { isColor, toHex } from './color.js';
 import { LIMITS } from './limits.js';
-import { addVec, defined, given, idProblem, Ids, newProblems, OpError, setVerb, Tally, withFields, type Applied, type IdOptions } from './ops-common.js';
-import type { BrickDef, BrickOp, Part } from './types.js';
+import { addVec, codeFor, defined, given, idProblem, Ids, newProblems, OpError, setVerb, Tally, withFields, type Applied, type IdOptions } from './ops-common.js';
+import type { BrickDef, BrickOp, Color, Part } from './types.js';
 import { validateBrick } from './validate.js';
-
-/** Invalid colours are left as they are for the validator to report. */
-const hex = (color: string): string => (color !== 'main' && color !== 'accent' && isColor(color) ? toHex(color) : color);
 
 export interface BrickResult extends Applied<BrickDef, BrickOp> {
   size: BrickDef['size'];
@@ -30,6 +26,7 @@ export function applyBrickOps(def: BrickDef, ops: readonly BrickOp[], { lastId }
     const fail = (reason: string): never => {
       throw new OpError(i + 1, op.op, reason);
     };
+    const slot = (color: Color): Color => (color === 'main' || color === 'accent' ? color : codeFor(color, 'color', fail));
     const find = (id: string): Part =>
       item.parts.find((p) => p.id === id) ?? fail(`there is no part "${id}"; the parts are: ${item.parts.map((p) => p.id).join(', ') || 'none'}`);
     const add = (part: Part) => {
@@ -49,7 +46,7 @@ export function applyBrickOps(def: BrickDef, ops: readonly BrickOp[], { lastId }
     let result: BrickOp = op;
     switch (op.op) {
       case 'add_part': {
-        const part: Part = { ...op.part, id: op.part.id ?? ids.next(), color: hex(op.part.color) };
+        const part: Part = { ...op.part, id: op.part.id ?? ids.next(), color: slot(op.part.color) };
         add(part);
         result = { op: 'add_part', part };
         break;
@@ -62,7 +59,7 @@ export function applyBrickOps(def: BrickDef, ops: readonly BrickOp[], { lastId }
       case 'set_part': {
         const from = find(op.id);
         const set = defined(op.set);
-        if (set.color !== undefined) set.color = hex(set.color);
+        if (set.color !== undefined) set.color = slot(set.color);
         const part: Part = { ...from, ...set };
         // Another shape cannot always lie or stand on its head.
         if (set.kind !== undefined && set.kind !== from.kind && set.tip === undefined) delete part.tip;
@@ -90,8 +87,7 @@ export function applyBrickOps(def: BrickDef, ops: readonly BrickOp[], { lastId }
         const { op: _, ...fields } = op;
         const set = given(fields);
         if (!Object.keys(set).length) fail('give a name, a description, a size, a color or an accent');
-        if (set.color !== undefined) set.color = hex(set.color);
-        if (set.accent !== undefined) set.accent = hex(set.accent);
+        for (const key of ['color', 'accent'] as const) if (set[key] !== undefined) set[key] = codeFor(set[key], key, fail);
         if (set.size) reshape({ size: set.size });
         item = withFields(item, set);
         tally.add(setVerb('brick', set), 1, '');

@@ -34,14 +34,14 @@ import type { Client } from './client.js';
 
 /** A build of `count` small bricks that glow here and there, for `?stress=5000`. */
 export function stressBuild(count: number): BuildDef {
-  const colors = ['#e53935', '#ffb400', '#43a047', '#2f7bff', '#8e44ff', '#20c0e0', '#ff4090'];
-  const kinds = ['block-1x1', 'block-2x2', 'slope-2x2', 'round-2x2', 'plate-2x2'];
+  const colors = [4, 191, 2, 1, 22, 322, 5];
+  const kinds = ['brick-1x1', 'brick-2x2', 'slope-brick-2x2', 'round-brick-2x2', 'plate-2x2'];
   const side = Math.ceil(Math.sqrt(count / 6));
   const pieces: BuildDef['pieces'] = Array.from({ length: count }, (_, i) => {
     const [x, y, level] = [i % side, Math.floor(i / side) % side, Math.floor(i / side ** 2)];
     const n = (x * 7 + y * 13 + level * 5 + ((x * y) % 5)) % 35;
     return {
-      id: `p${i + 1}`, brick: kinds[n % 5], pos: [x * 2 - side, y * 2 - side, level * 2], color: colors[n % 7],
+      id: `p${i + 1}`, brick: kinds[n % 5], pos: [x * 2 - side, y * 2 - side, level * 3], color: colors[n % 7],
       ...(n < 5 ? { glow: 1, effect: (['steady', 'pulse', 'blink', 'flicker', 'rainbow'] as const)[n] } : {}),
     };
   });
@@ -50,7 +50,7 @@ export function stressBuild(count: number): BuildDef {
 
 export function startDemo(client: Client): void {
   const docs: { [K in DocKind]: DocTypes[K] } = {
-    brick: { id: UNSAVED, name: 'New brick', size: [2, 2, 2], color: '#e53935', accent: '#f2f2f2', parts: [] },
+    brick: { id: UNSAVED, name: 'New brick', size: [2, 2, 3], color: 4, accent: 15, parts: [] },
     build: { id: UNSAVED, name: 'New build', pieces: [] },
     story: { id: UNSAVED, name: 'New story', scenes: [] },
   };
@@ -82,8 +82,10 @@ export function startDemo(client: Client): void {
   };
   const open = (kind: DocKind, args: { id?: string } & Record<string, unknown>) => {
     const given = args[kind] as DocTypes[DocKind] | undefined;
-    const item = given ?? (args.id === undefined ? { ...docs[kind], id: UNSAVED, ...(kind === 'brick' ? { parts: [] } : kind === 'build' ? { pieces: [], steps: undefined } : { scenes: [] }) } : client.item(kind, args.id));
-    if (!item) throw new Error(`There is no ${kind} "${args.id}"`);
+    const found = given ?? (args.id === undefined ? { ...docs[kind], id: UNSAVED, ...(kind === 'brick' ? { parts: [] } : kind === 'build' ? { pieces: [], steps: undefined } : { scenes: [] }) } : client.item(kind, args.id));
+    if (!found) throw new Error(`There is no ${kind} "${args.id}"`);
+    // A copy of a classic brick is the user's own.
+    const { classic: _, ...item } = found as BrickDef;
     (docs as Record<DocKind, unknown>)[kind] = JSON.parse(JSON.stringify(item));
     revisions[kind]++;
     full(kind);
@@ -143,6 +145,7 @@ export function startDemo(client: Client): void {
     bricks: BUILTIN_BRICKS.map((b) => ({
       id: b.id, name: b.name, ...(b.description ? { description: b.description } : {}),
       group: basics.has(b) ? 'basic' : 'special', size: b.size, studs: compileBrick(b).studs.length, revision: 0,
+      ...(b.classic ? { classic: true } : {}),
     })),
     builds: builds.map((b) => ({
       id: b.id, name: b.name, ...(b.description ? { description: b.description } : {}), builtin: true,

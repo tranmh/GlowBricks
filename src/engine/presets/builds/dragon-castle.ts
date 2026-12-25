@@ -1,10 +1,15 @@
 import { Builder } from '../../builder.js';
 import type { BuildPreset } from './index.js';
 
-const GRASS = '#4caf50';
-const SAND = '#f0d59a';
-const WATER = '#2fa8ff';
-const TRUNK = '#7a4a24';
+const GRASS = 10;
+const SAND = 19;
+const WATER = 322;
+const TRUNK = 70;
+const LEAF = 2;
+const PINK = 5;
+const LAMP = 191;
+const BLACK = 0;
+const YELLOW = 14;
 
 /** The castle holds four towers, so that this is a build in a build in a build. */
 export const dragonCastle: BuildPreset = {
@@ -23,17 +28,17 @@ export const dragonCastle: BuildPreset = {
 
     b.step('Trees and flowers');
     for (const [x, y] of [[20, 1], [16, 2]] as const) {
-      both([b.add('round-1x1', [x + 1, y + 1, 1], { color: TRUNK }), b.add('tree-top', [x, y, 3])]);
+      both([b.add('round-brick-1x1', [x + 1, y + 1, 1], { color: TRUNK }), b.add('tree-top', [x, y, 4], { color: LEAF })]);
     }
 
-    both([b.add('flower', [14, 0, 1])]);
+    both([b.add('flower', [14, 0, 1], { color: PINK, accent: YELLOW })]);
 
     b.step('Castle and lanterns');
-    both([b.add('lantern', [13, 4, 2])]);
+    both([b.add('lantern', [13, 4, 2], { color: LAMP, accent: BLACK })]);
     b.addBuild('castle', [1, 9, 1]);
 
     b.step('The dragon lands', 'Its feet fit between the battlements.');
-    b.addBuild('dragon', [2, 14, 23]);
+    b.addBuild('dragon', [2, 14, 28]);
     return b.done();
   },
 };

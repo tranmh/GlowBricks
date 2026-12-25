@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import type { z } from 'zod';
 import { headOf, isBuiltin, LIMITS, UNSAVED, type BuildDef, type BuildHead, type DocKind, type DocTypes, type Vec3 } from '../engine/index.js';
 import { log, VERSION } from './config.js';
@@ -51,20 +51,40 @@ const byName = <T extends { id: string; name: string }>(items: Iterable<T>): T[]
   [...items].sort((a, b) => collator.compare(a.name, b.name) || (a.id < b.id ? -1 : 1));
 const collator = new Intl.Collator();
 
+function assertUsableId(kind: DocKind, id: string): void {
+  if (!isSafeId(id)) throw new Error(`Invalid ${kind} id "${id.slice(0, 80)}": use lower-case letters, digits and hyphens`);
+  if (isReserved(kind, id)) throw new Error(`"${id}" is a built-in ${kind} and cannot be replaced`);
+}
+
+const schemas = itemSchemas(false);
+
+/** The item in a file of the data folder. Throws if it is none that the server would take, with the reason. */
+export function readItem<K extends DocKind>(kind: K, path: string): DocTypes[K] {
+  const content: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  let item: DocTypes[K];
+  if (kind === 'build' && isPlainBuild(content)) item = content as DocTypes[K];
+  else {
+    const parsed = (schemas[kind] as unknown as z.ZodType<DocTypes[K]>).safeParse(content);
+    if (!parsed.success) throw new Error(describeIssues(parsed.error));
+    item = parsed.data;
+  }
+  assertUsableId(kind, item.id);
+  if (`${item.id}.json` !== basename(path)) throw new Error(`its id "${item.id}" does not match the file name`);
+  return item;
+}
+
 /** A folder with one JSON file per item, named after its id. */
 export class JsonStore<K extends DocKind> {
   private readonly items = new Map<string, DocTypes[K]>();
   private readonly times = new Map<string, number>();
   private sorted: readonly DocTypes[K][] | undefined;
   protected readonly dir: string;
-  private readonly schema: z.ZodType<DocTypes[K]>;
 
   constructor(
     dataDir: string,
     protected readonly kind: K,
   ) {
     this.dir = join(dataDir, kind === 'story' ? 'stories' : `${kind}s`);
-    this.schema = itemSchemas(false)[kind] as unknown as z.ZodType<DocTypes[K]>;
     this.readAll();
   }
 
@@ -97,17 +117,7 @@ export class JsonStore<K extends DocKind> {
   /** What is in a file, or undefined if that is no valid item. */
   protected read(file: string): DocTypes[K] | undefined {
     try {
-      const content: unknown = JSON.parse(readFileSync(join(this.dir, file), 'utf8'));
-      let item: DocTypes[K];
-      if (this.kind === 'build' && isPlainBuild(content)) item = content as DocTypes[K];
-      else {
-        const parsed = this.schema.safeParse(content);
-        if (!parsed.success) throw new Error(describeIssues(parsed.error));
-        item = parsed.data;
-      }
-      this.assertUsableId(item.id);
-      if (`${item.id}.json` !== file) throw new Error(`its id "${item.id}" does not match the file name`);
-      return item;
+      return readItem(this.kind, join(this.dir, file));
     } catch (e) {
       log(`Ignoring saved ${this.kind} ${file}: ${(e as Error).message}`);
       return undefined;
@@ -123,6 +133,11 @@ export class JsonStore<K extends DocKind> {
     return this.items.get(id);
   }
 
+  /** Whether there is a file for the id, also one that could not be read and is not in the list. */
+  hasFile(id: string): boolean {
+    return existsSync(this.file(id));
+  }
+
   /** Creates the item or replaces the one with the same id. */
   save(item: DocTypes[K]): void {
     saveAll([[this, [item]]]);
@@ -131,7 +146,7 @@ export class JsonStore<K extends DocKind> {
   /** For saveAll(). */
   files(items: readonly DocTypes[K][]): { file: string; value: unknown }[] {
     return items.map((value) => {
-      this.assertUsableId(value.id);
+      assertUsableId(this.kind, value.id);
       return { file: this.file(value.id), value };
     });
   }
@@ -153,13 +168,6 @@ export class JsonStore<K extends DocKind> {
 
   protected file(id: string): string {
     return join(this.dir, `${id}.json`);
-  }
-
-  private assertUsableId(id: string): void {
-    if (!isSafeId(id)) {
-      throw new Error(`Invalid ${this.kind} id "${id.slice(0, 80)}": use lower-case letters, digits and hyphens`);
-    }
-    if (isReserved(this.kind, id)) throw new Error(`"${id}" is a built-in ${this.kind} and cannot be replaced`);
   }
 }
 
@@ -200,7 +208,7 @@ export class BuildStore extends JsonStore<'build'> {
 
   /** The rules by which the builds were checked. */
   private get rules(): string {
-    return JSON.stringify([1, VERSION, LIMITS]);
+    return JSON.stringify([2, VERSION, LIMITS]);
   }
 
   protected override readAll(): void {

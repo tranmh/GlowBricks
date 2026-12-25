@@ -1,8 +1,8 @@
-import { isColor, toHex } from './color.js';
+import { colorProblem, isColor, lightColor, storedColor } from './color.js';
 import { BACKDROPS, EFFECTS, LIMITS, PART_KINDS } from './limits.js';
 import { isRound } from './parts.js';
 import { analyseBuild, describeLoose, describeOverlaps, findHead, measurer, type BuildAnalysis, type Library } from './resolve.js';
-import type { Action, Actor, BrickDef, BuildDef, Camera, Part, Piece, Scene, Step, StoryDef, Vec3 } from './types.js';
+import type { Action, Actor, BrickDef, BuildDef, Camera, Color, Part, Piece, Scene, Step, StoryDef, Vec3 } from './types.js';
 
 // The checks return one line per problem, meant for whoever made the item; none means that it is valid.
 // The structure (which fields exist, and their types) has been checked before, by the schemas of the server.
@@ -16,7 +16,8 @@ const inRange = (v: number, lo: number, hi: number): boolean => v >= lo && v <= 
 const whole = (v: number, lo: number, hi: number): boolean => Number.isInteger(v) && inRange(v, lo, hi);
 const isVec = (v: Readonly<Vec3>, ok: (n: number) => boolean): boolean => v.length === 3 && v.every(ok);
 const isTurn = (v: unknown): boolean => v === undefined || v === 0 || v === 1 || v === 2 || v === 3;
-const isColorString = (v: unknown): boolean => typeof v === 'string' && isColor(v);
+/** Three numbers in a list would do elsewhere, but not in a document. */
+const isStored = (v: unknown): v is Color => !Array.isArray(v) && isColor(v);
 const quote = (v: unknown): string => `"${String(v).slice(0, 40)}"`;
 
 export function nameProblems({ id, name, description }: { id: string; name: string; description?: string }): string[] {
@@ -50,7 +51,7 @@ function itemProblems(
     out.push(`${id}: a build keeps its own colours; only ${noun === 'piece' ? 'glow, glowColor' : 'glow'} and effect can be set`);
   }
   for (const [key, value] of Object.entries({ color, accent, glowColor })) {
-    if (value !== undefined && !isColorString(value)) out.push(`${id}: invalid ${key} ${quote(value)}: use "#rrggbb" or a colour name`);
+    if (value !== undefined && !isStored(value)) out.push(`${id}: invalid ${key}: ${colorProblem(value)}`);
   }
   return out;
 }
@@ -67,7 +68,7 @@ export function validateBrick(def: BrickDef, draft = false): string[] {
     out.push(`The size must be whole numbers from 1 x 1 x 1 to ${maxW} x ${maxD} x ${maxH} (cells, cells, layers)`);
   }
   for (const slot of ['color', 'accent'] as const) {
-    if (!isColorString(def[slot])) out.push(`Invalid ${slot} ${quote(def[slot])}: use "#rrggbb" or a colour name`);
+    if (!isStored(def[slot])) out.push(`Invalid ${slot}: ${colorProblem(def[slot])}`);
   }
   if (def.mirror !== undefined && !isId(def.mirror)) out.push(`Invalid mirror ${quote(def.mirror)}`);
   if (!def.parts.length && !draft) out.push('A brick needs at least one part');
@@ -90,20 +91,20 @@ function partProblems(part: Part, brick: Vec3): string[] {
   if (!isTurn(turn)) out.push(`${id}: turn must be 0, 1, 2 or 3`);
   const tips = isRound(kind) ? ['up', 'down', 'side'] : kind === 'slope' ? ['up', 'down'] : ['up'];
   if (tip !== undefined && !tips.includes(tip)) out.push(`${id}: tip of a ${kind} must be ${tips.join(' or ')}`);
-  if (color !== 'main' && color !== 'accent' && !isColorString(color)) {
-    out.push(`${id}: color must be "main", "accent", "#rrggbb" or a colour name`);
+  if (color !== 'main' && color !== 'accent' && !isStored(color)) {
+    out.push(`${id}: color must be "main", "accent" or a colour; ${colorProblem(color)}`);
   }
   if (glow !== undefined && !inRange(glow, 0, 1)) out.push(`${id}: glow must be from 0 to 1`);
   return out;
 }
 
-/** Colours as '#rrggbb'. The brick must be valid. */
-export function normalizeBrick(def: BrickDef): BrickDef {
-  const slot = (color: string) => (color === 'main' || color === 'accent' ? color : toHex(color));
+/** Colours as numbers: hex as it is, as a direct colour. Only built-in bricks are classic. The brick must be valid. */
+export function normalizeBrick({ classic: _, ...def }: BrickDef): BrickDef {
+  const slot = (color: Color) => (color === 'main' || color === 'accent' ? color : storedColor(color));
   return {
     ...def,
-    color: toHex(def.color),
-    accent: toHex(def.accent),
+    color: storedColor(def.color),
+    accent: storedColor(def.accent),
     parts: def.parts.map((p) => ({ ...p, color: slot(p.color) })),
   };
 }
@@ -176,14 +177,15 @@ function stepProblems(steps: readonly Step[], pieces: readonly Piece[]): string[
   return out;
 }
 
-/** Colours as '#rrggbb'. The build must be valid. */
+/** Colours as numbers: hex as it is, as a direct colour. The build must be valid. */
 export function normalizeBuild(def: BuildDef): BuildDef {
   const pieces = def.pieces.map((piece) => {
     const out = { ...piece };
-    for (const key of ['color', 'accent', 'glowColor'] as const) {
+    for (const key of ['color', 'accent'] as const) {
       const value = out[key];
-      if (value !== undefined) out[key] = toHex(value);
+      if (value !== undefined) out[key] = storedColor(value);
     }
+    if (out.glowColor !== undefined) out.glowColor = lightColor(out.glowColor);
     return out;
   });
   return { ...def, pieces };
@@ -217,14 +219,14 @@ export function validateStory(def: StoryDef, lib: Library, draft = false): strin
   return out;
 }
 
-/** Colours as '#rrggbb'; one that is none is left as it is, for the checks to report. */
+/** Colours as numbers: hex as it is, as a direct colour. One that is none is left as it is, for the checks to report. */
 export function normalizeActor(actor: Actor): Actor {
   const out = { ...actor };
-  for (const key of ['color', 'accent'] as const) if (isColorString(out[key])) out[key] = toHex(out[key]!);
+  for (const key of ['color', 'accent'] as const) if (isStored(out[key])) out[key] = storedColor(out[key]);
   return out;
 }
 
-/** Colours as '#rrggbb'. */
+/** The same for all actors of a story. */
 export function normalizeStory(def: StoryDef): StoryDef {
   return { ...def, scenes: def.scenes.map((s) => ({ ...s, actors: s.actors.map(normalizeActor) })) };
 }

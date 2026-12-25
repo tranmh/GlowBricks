@@ -14,6 +14,8 @@ export interface Library {
 export interface Catalog extends Library {
   /** Like head(), for all of builds(), in the same order. */
   heads?(): Iterable<BuildHead>;
+  /** Bricks that are not built in. */
+  bricks?(): Iterable<BrickDef>;
   builds(): Iterable<BuildDef>;
   stories(): Iterable<StoryDef>;
 }
@@ -30,6 +32,7 @@ export function createCatalog(
   return {
     brick: (id) => base?.brick(id) ?? bricks.get(id),
     build: (id) => base?.build(id) ?? builds.get(id),
+    bricks: () => [...(base?.bricks?.() ?? []), ...bricks.values()],
     builds: () => [...(base?.builds() ?? []), ...builds.values()],
     stories: () => [...(base?.stories() ?? []), ...stories],
   };
@@ -40,8 +43,8 @@ export const MISSING_BRICK: BrickDef = {
   id: 'missing-brick',
   name: 'Missing',
   size: [1, 1, 2],
-  color: '#ff0000',
-  accent: '#ff0000',
+  color: 4,
+  accent: 4,
   parts: [{ id: 'body', kind: 'box', pos: [0, 0, 0], size: [2, 2, 2], color: 'main' }],
 };
 /** The brick to draw for an id, in particular for FlatPiece.brickId. */
@@ -105,7 +108,7 @@ export function findHead(lib: Library, id: string): BuildHead | undefined {
   return build && headOf(build);
 }
 
-const allHeads = (lib: Catalog): Iterable<BuildHead> => lib.heads?.() ?? [...lib.builds()].map(headOf);
+export const allHeads = (lib: Catalog): Iterable<BuildHead> => lib.heads?.() ?? [...lib.builds()].map(headOf);
 
 export interface Measures {
   origin: Vec3;

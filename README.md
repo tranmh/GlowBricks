@@ -15,8 +15,9 @@
 
 A virtual box of glowing building bricks in the browser, made for children. Design single bricks, put them together to
 models, use the models again in bigger ones, follow the building steps, and watch stories that are read aloud. It comes
-with 20 special bricks, 20 ready-made builds and 3 stories. An MCP server lets Claude do everything that the page can do
-("build a pirate ship with glowing windows", "tell a story about my robot").
+with 21 special bricks, 20 ready-made builds and 3 stories. Its bricks have the proportions and colours of real ones,
+and models can be exchanged with other brick programs as [LDraw files](#ldraw). An MCP server lets Claude do everything
+that the page can do ("build a pirate ship with glowing windows", "tell a story about my robot").
 
 GlowBricks is not affiliated with, sponsored or endorsed by the LEGO Group.
 
@@ -26,9 +27,11 @@ the same time.
 <p align="center"><img src="docs/screenshots/lights-out.jpg" width="800" alt="The dragon castle with the lights out: windows, lanterns and the fire of the dragon glow"></p>
 
 **Contents:** [Quick start](#quick-start) · [The four tabs](#the-four-tabs) · [The 20 builds](#the-20-builds) ·
-[The 20 special bricks](#the-20-special-bricks) · [The three stories](#the-three-stories) ·
+[The 21 special bricks](#the-21-special-bricks) · [Proportions and colours](#proportions-and-colours) ·
+[The three stories](#the-three-stories) ·
 [User gallery](#user-gallery) · [Reading aloud](#reading-aloud) · [Using it with Claude (MCP)](#using-it-with-claude-mcp) ·
-[Reusing builds](#reusing-builds) · [Your own things as files](#your-own-things-as-files) · [Settings](#settings) ·
+[Reusing builds](#reusing-builds) · [Your own things as files](#your-own-things-as-files) · [LDraw](#ldraw) ·
+[Settings](#settings) ·
 [Access from other devices](#access-from-other-devices) · [Security](#security) · [Limits](#limits) ·
 [Development](#development)
 
@@ -82,7 +85,8 @@ other builds* is switched on. A page that is opened again starts with these sett
 - **Place**: press a brick in the box on the left and then the place where it goes, or drag it there. It falls onto what
   is below. Where it does not fit, it is red. The box has basic and special bricks, your own ones (*Mine*) and all
   builds.
-- **Change**: press a brick to choose it, then pull it, turn it, copy it, delete it, or give it another colour.
+- **Change**: press a brick to choose it, then pull it, turn it, copy it, delete it, or give it another colour. The last
+  field of the colours shows [all that there are](#proportions-and-colours).
   *Several*, *In a box* and `Shift`+click choose more than one.
 - **Glow**: every brick can glow, in its own or another colour (*Light*), and steadily, pulsing, blinking, flickering or
   in rainbow colours.
@@ -92,6 +96,7 @@ other builds* is switched on. A page that is opened again starts with these sett
   save work.
 - **Steps** shows the building steps. They are made automatically from the bottom to the top until you change them.
 - The button with the layers looks inside, one layer after the other.
+- *Import LDraw* and *Export LDraw*, behind the three dots, exchange models with [other brick programs](#ldraw).
 - Bricks that nothing holds are allowed, but have orange stripes and are reported.
 
 Keys: `R` and `Shift+R` turn, the arrows and `Page up`/`Page down` move, `Del` deletes, `Ctrl+D` copies, `Ctrl+A`
@@ -129,38 +134,38 @@ new one of your own.
 
 <table>
   <tr>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/rocket.jpg" width="200" alt="Rocket"><br><b>Rocket</b><br>Three, two, one, lift-off! A red and white rocket with three fiery engines.<br><i>36 bricks, 6 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/rocket.jpg" width="200" alt="Rocket"><br><b>Rocket</b><br>Three, two, one, lift-off! A red and white rocket with three fiery engines.<br><i>34 bricks, 6 steps</i></td>
     <td width="25%" valign="top"><img src="docs/screenshots/presets/ufo.jpg" width="200" alt="UFO"><br><b>UFO</b><br>A flying saucer from far away. It hovers on a green beam of light.<br><i>48 bricks, 5 steps</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/space-station.jpg" width="200" alt="Space station"><br><b>Space station</b><br>Rockets and flying saucers park here. Big solar panels make the power.<br><i>161 bricks, 22 steps, with the builds Rocket and UFO inside</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/robot.jpg" width="200" alt="Robot"><br><b>Robot</b><br>A friendly robot on four wheels. Its heart glows when it is happy.<br><i>77 bricks, 10 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/space-station.jpg" width="200" alt="Space station"><br><b>Space station</b><br>Rockets and flying saucers park here. Big solar panels make the power.<br><i>157 bricks, 22 steps, with the builds Rocket and UFO inside</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/robot.jpg" width="200" alt="Robot"><br><b>Robot</b><br>A friendly robot on four wheels. Its heart glows when it is happy.<br><i>76 bricks, 10 steps</i></td>
   </tr>
   <tr>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/dragon.jpg" width="200" alt="Dragon"><br><b>Dragon</b><br>A red dragon with big wings. It breathes fire, but only to toast bread.<br><i>119 bricks, 14 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/dragon.jpg" width="200" alt="Dragon"><br><b>Dragon</b><br>A red dragon with big wings. It breathes fire, but only to toast bread.<br><i>123 bricks, 14 steps</i></td>
     <td width="25%" valign="top"><img src="docs/screenshots/presets/tower.jpg" width="200" alt="Tower"><br><b>Tower</b><br>A castle tower with warm windows. Build four of them for a castle.<br><i>40 bricks, 5 steps</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/castle.jpg" width="200" alt="Castle"><br><b>Castle</b><br>Four towers, a big gate and a golden crown on the roof. Who lives here?<br><i>294 bricks, 22 steps, with the build Tower inside</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/dragon-castle.jpg" width="200" alt="Dragon castle"><br><b>Dragon castle</b><br>The dragon has landed on the roof. It only wants to look after the crown.<br><i>444 bricks, 41 steps, with the builds Castle and Dragon inside</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/castle.jpg" width="200" alt="Castle"><br><b>Castle</b><br>Four towers, a big gate and a golden crown on the roof. Who lives here?<br><i>286 bricks, 22 steps, with the build Tower inside</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/dragon-castle.jpg" width="200" alt="Dragon castle"><br><b>Dragon castle</b><br>The dragon has landed on the roof. It only wants to look after the crown.<br><i>440 bricks, 41 steps, with the builds Castle and Dragon inside</i></td>
   </tr>
   <tr>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/dinosaur.jpg" width="200" alt="Dinosaur"><br><b>Dinosaur</b><br>It has a very long neck, spikes and glowing spots. It eats only leaves, but from the highest trees.<br><i>117 bricks, 15 steps</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/unicorn.jpg" width="200" alt="Unicorn"><br><b>Unicorn</b><br>Its mane has all the colours of the rainbow, and its horn lights up the night.<br><i>97 bricks, 12 steps</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/owl.jpg" width="200" alt="Owl"><br><b>Owl</b><br>It sleeps all day. At night its big eyes shine, and it sees everything.<br><i>135 bricks, 17 steps</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/butterfly.jpg" width="200" alt="Butterfly"><br><b>Butterfly</b><br>It drinks from the flowers. The yellow spots on its wings shine in the dark.<br><i>112 bricks, 13 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/dinosaur.jpg" width="200" alt="Dinosaur"><br><b>Dinosaur</b><br>It has a very long neck, spikes and glowing spots. It eats only leaves, but from the highest trees.<br><i>120 bricks, 15 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/unicorn.jpg" width="200" alt="Unicorn"><br><b>Unicorn</b><br>Its mane has all the colours of the rainbow, and its horn lights up the night.<br><i>100 bricks, 12 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/owl.jpg" width="200" alt="Owl"><br><b>Owl</b><br>It sleeps all day. At night its big eyes shine, and it sees everything.<br><i>139 bricks, 16 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/butterfly.jpg" width="200" alt="Butterfly"><br><b>Butterfly</b><br>It drinks from the flowers. The yellow spots on its wings shine in the dark.<br><i>95 bricks, 12 steps</i></td>
   </tr>
   <tr>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/snail.jpg" width="200" alt="Snail"><br><b>Snail</b><br>It is slow, but it is always at home. The spiral on its shell glows at night.<br><i>173 bricks, 21 steps</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/race-car.jpg" width="200" alt="Race car"><br><b>Race car</b><br>Low, light and very fast. The lamps are on, because the race goes on at night.<br><i>49 bricks, 8 steps</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/train.jpg" width="200" alt="Train"><br><b>Train</b><br>Choo-choo! The little steam engine brings a wagon full of glowing gems.<br><i>117 bricks, 17 steps</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/submarine.jpg" width="200" alt="Submarine"><br><b>Submarine</b><br>It dives down to the fish and the corals. The lamps light up the deep sea.<br><i>161 bricks, 21 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/snail.jpg" width="200" alt="Snail"><br><b>Snail</b><br>It is slow, but it is always at home. The spiral on its shell glows at night.<br><i>151 bricks, 18 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/race-car.jpg" width="200" alt="Race car"><br><b>Race car</b><br>Low, light and very fast. The lamps are on, because the race goes on at night.<br><i>44 bricks, 9 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/train.jpg" width="200" alt="Train"><br><b>Train</b><br>Choo-choo! The little steam engine brings a wagon full of glowing gems.<br><i>103 bricks, 18 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/submarine.jpg" width="200" alt="Submarine"><br><b>Submarine</b><br>It dives down to the fish and the corals. The lamps light up the deep sea.<br><i>170 bricks, 20 steps</i></td>
   </tr>
   <tr>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/sailing-ship.jpg" width="200" alt="Sailing ship"><br><b>Sailing ship</b><br>The wind fills its big sails, and the sun on them shows the way. Ahoy!<br><i>130 bricks, 15 steps</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/lighthouse.jpg" width="200" alt="Lighthouse"><br><b>Lighthouse</b><br>Its strong lamp shows all ships the way home, even in the darkest night.<br><i>68 bricks, 10 steps</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/windmill.jpg" width="200" alt="Windmill"><br><b>Windmill</b><br>The wind turns the big sails, and the mill makes flour for bread and cake.<br><i>117 bricks, 14 steps</i></td>
-    <td width="25%" valign="top"><img src="docs/screenshots/presets/winter-tree.jpg" width="200" alt="Winter tree"><br><b>Winter tree</b><br>It stands in the snow with coloured lights and a star. What is in the presents?<br><i>91 bricks, 12 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/sailing-ship.jpg" width="200" alt="Sailing ship"><br><b>Sailing ship</b><br>The wind fills its big sails, and the sun on them shows the way. Ahoy!<br><i>149 bricks, 16 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/lighthouse.jpg" width="200" alt="Lighthouse"><br><b>Lighthouse</b><br>Its strong lamp shows all ships the way home, even in the darkest night.<br><i>67 bricks, 11 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/windmill.jpg" width="200" alt="Windmill"><br><b>Windmill</b><br>The wind turns the big sails, and the mill makes flour for bread and cake.<br><i>106 bricks, 14 steps</i></td>
+    <td width="25%" valign="top"><img src="docs/screenshots/presets/winter-tree.jpg" width="200" alt="Winter tree"><br><b>Winter tree</b><br>It stands in the snow with coloured lights and a star. What is in the presents?<br><i>95 bricks, 12 steps</i></td>
   </tr>
 </table>
 
-## The 20 special bricks
+## The 21 special bricks
 
 <table>
   <tr>
@@ -173,28 +178,49 @@ new one of your own.
   <tr>
     <td width="20%" valign="top"><img src="docs/screenshots/presets/lantern.jpg" width="150" alt="Lantern"><br><b>Lantern</b><br>A lamp with a roof</td>
     <td width="20%" valign="top"><img src="docs/screenshots/presets/beacon.jpg" width="150" alt="Beacon"><br><b>Beacon</b><br>A big signal light</td>
-    <td width="20%" valign="top"><img src="docs/screenshots/presets/wheel.jpg" width="150" alt="Wheel"><br><b>Wheel</b><br>It rolls to the front. The axle with its stud points to the car</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/wheel-small.jpg" width="150" alt="Small wheel"><br><b>Small wheel</b><br>It rolls to the front. The axle with its stud points to the car</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/wheel-big.jpg" width="150" alt="Big wheel"><br><b>Big wheel</b><br>For tractors and monster trucks. The axle with its stud points to the car</td>
     <td width="20%" valign="top"><img src="docs/screenshots/presets/propeller.jpg" width="150" alt="Propeller"><br><b>Propeller</b><br>Four blades that turn. The stud is on the back half, in the middle</td>
-    <td width="20%" valign="top"><img src="docs/screenshots/presets/thruster.jpg" width="150" alt="Thruster"><br><b>Thruster</b><br>A rocket engine with fire below. It hangs from its studs</td>
   </tr>
   <tr>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/thruster.jpg" width="150" alt="Thruster"><br><b>Thruster</b><br>A rocket engine with fire below. It hangs from its studs</td>
     <td width="20%" valign="top"><img src="docs/screenshots/presets/fin.jpg" width="150" alt="Fin"><br><b>Fin</b><br>A thin fin for rockets, fish and planes. It leans to the back</td>
     <td width="20%" valign="top"><img src="docs/screenshots/presets/horn.jpg" width="150" alt="Horn"><br><b>Horn</b><br>A horn that grows out of the block and bends up</td>
     <td width="20%" valign="top"><img src="docs/screenshots/presets/spike-ridge.jpg" width="150" alt="Spike ridge"><br><b>Spike ridge</b><br>Spikes for the back of a dragon</td>
     <td width="20%" valign="top"><img src="docs/screenshots/presets/crown.jpg" width="150" alt="Crown"><br><b>Crown</b><br>For a king, a queen or a frog</td>
-    <td width="20%" valign="top"><img src="docs/screenshots/presets/window.jpg" width="150" alt="Window"><br><b>Window</b><br>Somebody is at home: the light is on</td>
   </tr>
   <tr>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/window.jpg" width="150" alt="Window"><br><b>Window</b><br>Somebody is at home: the light is on</td>
     <td width="20%" valign="top"><img src="docs/screenshots/presets/door.jpg" width="150" alt="Door"><br><b>Door</b><br>A wooden door with a golden knob</td>
     <td width="20%" valign="top"><img src="docs/screenshots/presets/cockpit.jpg" width="150" alt="Cockpit"><br><b>Cockpit</b><br>The front of a plane or a fast car. The pilot sits behind the glass</td>
     <td width="20%" valign="top"><img src="docs/screenshots/presets/flower.jpg" width="150" alt="Flower"><br><b>Flower</b><br>It always blooms</td>
-    <td width="20%" valign="top"><img src="docs/screenshots/presets/tree-top.jpg" width="150" alt="Tree top"><br><b>Tree top</b><br>A fir tree. Put it on a round block</td>
+    <td width="20%" valign="top"><img src="docs/screenshots/presets/tree-top.jpg" width="150" alt="Tree top"><br><b>Tree top</b><br>A fir tree. Put it on a round brick</td>
+  </tr>
+  <tr>
     <td width="20%" valign="top"><img src="docs/screenshots/presets/antenna.jpg" width="150" alt="Antenna"><br><b>Antenna</b><br>It listens to the stars. The foot is in the middle</td>
   </tr>
 </table>
 
-Most of these glow. There are also 70 basic bricks: blocks, plates and smooth tiles in many sizes, slopes, round bricks,
-cones, domes, arches and wedges. A plate is half as high as a block.
+Most of these glow. There are also 66 basic bricks: bricks, plates and smooth tiles in many sizes, slopes, round bricks,
+cones, domes, arches and wedges. Each of them has the size of a real one, and its number in the LDraw parts library.
+
+## Proportions and colours
+
+**Proportions** are those of real bricks. A plate is one *layer* high, which is 0.4 of the width of a brick with one
+stud (a *cell*), and a brick is 3 layers high. So 5 layers are as high as 2 cells are wide.
+
+Until now a layer was half a cell high, and a block 2 layers. Models from that time still open, and all their bricks are
+where they were, but they look 20 % lower than before. Their blocks, slopes and round bricks, which have the height of
+no real brick, stay as *classic* bricks for these models only: the box of bricks does not offer them.
+
+**Colours** are those of [LDraw](https://www.ldraw.org), with a code and a name: 4 is Red, 14 Yellow, 272 Dark Blue. The
+page offers the most usual ones, and all of them behind the last field. Clear, shiny and rubber colours can be chosen as
+well, but are drawn like plain ones.
+
+- A hex value such as `#2f6bff` in a change becomes the nearest common colour.
+- Files from before keep the exact colours that they have. LDraw calls such a colour, which has no code, a *direct* one;
+  as a number it is `0x2000000` plus the RGB value. The page shows it as a field of its own.
+- The colour of the *light* is not that of a brick: it can be any colour.
 
 ## The three stories
 
@@ -327,7 +353,7 @@ as that server. With HTTPS it accepts exactly that certificate.
 
 ### Tools
 
-The page and MCP use the same 26 commands, so that Claude can do whatever the page can do, and the other way round.
+The page and MCP use the same 28 commands, so that Claude can do whatever the page can do, and the other way round.
 
 | Tool | Purpose |
 |---|---|
@@ -344,6 +370,8 @@ The page and MCP use the same 26 commands, so that Claude can do whatever the pa
 | `save_build` | Save the build. Builds that contain it show the new version |
 | `delete_build` | Delete a saved build, unless something uses it |
 | `extract_build` | Make some pieces of the open build a build of their own |
+| `export_ldraw` | A build as an [LDraw file](#ldraw): the address to download it, what is in it, and the text if that has at most 64 KB; with `link` only the address |
+| `import_ldraw` | Put a model from an LDraw file on the workbench, given as text or as an upload, and say what is left out |
 | `list_stories` | All stories with their number of scenes |
 | `get_story` | A story as JSON, like `get_brick` |
 | `open_story` | Put a story on the workbench, like `open_brick` |
@@ -367,9 +395,9 @@ This makes a glowing brick and uses it. First `open_brick` without arguments, th
 
 ```json
 { "ops": [
-  { "op": "set", "size": [1, 1, 2], "color": "navy", "accent": "yellow" },
-  { "op": "add_part", "part": { "kind": "box", "pos": [0, 0, 0], "size": [2, 2, 1], "color": "main" } },
-  { "op": "add_part", "part": { "kind": "dome", "pos": [0, 0, 1], "size": [2, 2, 1], "color": "accent", "glow": 1 } }
+  { "op": "set", "size": [1, 1, 2], "color": "Dark Blue", "accent": 14 },
+  { "op": "add_part", "part": { "id": "foot", "kind": "box", "pos": [0, 0, 0], "size": [2, 2, 1], "color": "main" } },
+  { "op": "add_part", "part": { "id": "lamp", "kind": "dome", "pos": [0, 0, 1], "size": [2, 2, 1], "color": "accent", "glow": 1 } }
 ] }
 ```
 
@@ -378,16 +406,16 @@ and `save_brick` with `{ "name": "Night light" }`. After `open_build`, this is a
 
 ```json
 { "ops": [
-  { "op": "layer", "z": 0, "rows": ["RRRRRRR"], "legend": { "R": { "family": "block", "color": "red" } } },
-  { "op": "layer", "z": 2, "rows": ["RRRRRRR"], "legend": { "R": { "family": "block", "color": "red" } } },
+  { "op": "layer", "z": 0, "rows": ["RRRRRRR"], "legend": { "R": { "family": "brick", "color": 4 } } },
+  { "op": "layer", "z": 3, "rows": ["RRRRRRR"], "legend": { "R": { "family": "brick", "color": 4 } } },
   { "op": "add", "brick": "night-light", "at": [0, 0], "id": "light" },
   { "op": "repeat", "pieces": ["light"], "count": 2, "by": [3, 0, 0] }
 ] }
 ```
 
-x runs to the right, y to the back and z up. Positions are whole cells, and whole layers in z; a block is 2 layers high
-and a plate 1. With two numbers in `at` a brick falls from above onto what is there. The sizes of shapes in a brick are
-in half cells.
+x runs to the right, y to the back and z up. Positions are whole cells, and whole layers in z; a brick is 3 layers high
+and a plate 1. A colour is an LDraw code or name. With two numbers in `at` a brick falls from above onto what is there.
+The sizes of shapes in a brick are in half cells.
 
 ## Reusing builds
 
@@ -424,8 +452,8 @@ the log. This is `data/bricks/night-light.json`:
   "id": "night-light",
   "name": "Night light",
   "size": [1, 1, 2],
-  "color": "#2f6bff",
-  "accent": "#ffe53b",
+  "color": 272,
+  "accent": 14,
   "parts": [
     { "id": "foot", "kind": "box", "pos": [0, 0, 0], "size": [2, 2, 1], "color": "main" },
     { "id": "lamp", "kind": "dome", "pos": [0, 0, 1], "size": [2, 2, 1], "color": "accent", "glow": 1 }
@@ -434,6 +462,52 @@ the log. This is `data/bricks/night-light.json`:
 ```
 
 The formats are described in [`src/engine/types.ts`](src/engine/types.ts).
+
+## LDraw
+
+[LDraw](https://www.ldraw.org) is a file format that many brick programs read and write, among them LeoCAD, a free one for
+Windows, macOS and Linux. *Import LDraw* and *Export LDraw* are behind the three dots in the Build tab; Claude has
+`import_ldraw` and `export_ldraw`.
+
+**Export** writes the build on the workbench as one file (`.mpd`).
+
+- Basic bricks become the parts of the LDraw library, with their colours. Builds inside become models in the file, and
+  building steps become steps.
+- Special, classic and own bricks are no LDraw parts. Their shapes are drawn in the file, so that other programs can
+  show them as well.
+- Other programs have no glow. It is kept in lines that begin with `0 !GLOWBRICKS`, which they take for comments.
+
+To look at the file in LeoCAD, choose *File > Open* there. It takes the bricks from its own copy of the LDraw parts
+library.
+
+**Import** reads `.ldr` and `.mpd` files of up to 32 MB from any program.
+
+- The model lands on the workbench and is not saved yet; *Undo* brings back what was there before. Models inside it are
+  saved as builds of your own. Nothing that you have is replaced: if a name is taken, the new one gets a number. *Undo*
+  does not delete these again. If you import the same file once more, the builds from the first time are used.
+- If a file is the same as a build that you have saved, that build is opened.
+- What does not fit is left out, never changed, and the page shows a list: parts that GlowBricks does not have, parts
+  that are tilted, between the places of the grid, or inside others, and lines and faces that are drawn in a model.
+- A file that GlowBricks wrote comes back as it was, with glow, steps and own bricks, if it is within the
+  [limits](#limits) of an import. Files of very large builds are not: 1,000,000 different bricks need about 50 MB. The page
+  and `export_ldraw` say so when they make such a file. It is for other programs only; what you save in GlowBricks itself
+  does not depend on it. If another program has saved the file in the meantime, the `0 !GLOWBRICKS` lines may be missing,
+  and with them the glow.
+- A model with more than 2,000 parts is divided into builds inside it.
+
+**With MCP** a large file need not go through the conversation. Send and fetch it with any program;
+with a token, add `-H "Authorization: Bearer <token>"`:
+
+```sh
+curl --data-binary @model.mpd http://127.0.0.1:3841/api/ldraw    # answers {"file":"..."}, the file for import_ldraw
+curl -OJ http://127.0.0.1:3841/api/ldraw/castle.mpd              # a build by its id; unsaved.mpd is the workbench
+```
+
+An upload is kept in `data/ldraw/` until it is imported. One that is older than an hour goes with the next upload.
+
+LDraw is a trademark of the Estate of James Jessiman. The table of colours comes from `LDConfig.ldr` of LDraw.org, which
+is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The parts library itself is neither
+included nor needed.
 
 ## Settings
 
@@ -501,6 +575,11 @@ The page loads nothing from other servers.
 | Undo | 100 changes each for brick, build and story |
 | Names | 60 characters; descriptions, captions and spoken lines 300 |
 | MCP request over HTTP | 2 MiB |
+| LDraw file to import | 32 MiB, 500,000 lines that place a part, 5,000 models and parts in the file, 5,000 models counted once for each colour, 1,000 bricks that are new; at most 8 uploads that wait for their import |
+| LDraw file to export | 200 million characters, which is more than can be imported |
+
+The largest LDraw files need much memory on the server for a few seconds: about 1.2 GB for an import with 500,000 bricks,
+and as much for an export with 200 million characters. An export with 1,000,000 bricks needs about 600 MB.
 
 The page needs WebGL. If drawing is slow, it lowers the quality by itself. Add `?fps` to the address to see the frame
 rate, and `?stress=5000&fps` for a test with 5,000 bricks.
@@ -522,8 +601,14 @@ node scripts/user-gallery.mjs    # the same for your own stories and builds on t
 ```
 
 `npm run e2e` and the gallery need a Chromium; set `GLOWBRICKS_CHROMIUM` to its path. The e2e test uses free ports and
-temporary data folders.
+temporary data folders. To test another build than the one in `dist/`, set `GLOWBRICKS_DIST`; `scripts/e2e.mjs` says
+how.
 
-`src/engine` holds the bricks, the rules for putting them together, the changes, steps, stories and everything
-ready-made, without any browser or Node dependency. `src/server` keeps the workbench and has the table of commands that
-pages and MCP share, `src/web` is the page with one file per tab.
+`scripts/ldraw-colors.mjs` writes the table of colours, and `scripts/ldraw-check.mjs` compares every brick with its LDraw
+part. Both need the LDraw library in the folder `LDRAWDIR`; nothing else does. After a change of the rules,
+`node scripts/check-data.mjs` reads your own bricks, builds and stories and reports what would no longer be valid. It
+changes nothing.
+
+`src/engine` holds the bricks, the rules for putting them together, the changes, steps, stories, LDraw files and
+everything ready-made, without any browser or Node dependency. `src/server` keeps the workbench and has the table of
+commands that pages and MCP share, `src/web` is the page with one file per tab.

@@ -1,5 +1,6 @@
+import { colorCode, colorProblem, isColor, isDirect, lightColor, storedColor } from './color.js';
 import { isId } from './validate.js';
-import type { Vec3 } from './types.js';
+import type { Color, Vec3 } from './types.js';
 
 /** What applying a list of ops gives. The input is never changed. */
 export interface Applied<T, Op> {
@@ -112,6 +113,36 @@ export function withFields<T extends Named>(item: T, set: Partial<T>): T {
 /** For the summary of an op 'set'. */
 export const setVerb = (kind: string, set: object): string =>
   `${Object.keys(set).join() === 'name' ? 'renamed' : 'changed'} the ${kind}`;
+
+/**
+ * The LDraw code for the colour of a brick in an op. A direct colour that is known, because the document has it already,
+ * is no new one and stays: a copy of an old piece looks like the piece.
+ */
+export function codeFor(value: Color, key: string, fail: (reason: string) => never, isKnown: (direct: number) => boolean = () => false): number {
+  if (!isColor(value)) return fail(`invalid ${key}: ${colorProblem(value)}`);
+  const color = storedColor(value);
+  return isDirect(color) && isKnown(color) ? color : colorCode(color);
+}
+
+/** The colour of light in an op, which may be any. */
+export const lightFor = (value: Color, fail: (reason: string) => never): number =>
+  isColor(value) ? lightColor(value) : fail(`invalid glowColor: ${colorProblem(value)}`);
+
+/** Adds the direct colours that pieces or actors have to those that are known. */
+export function noteDirect(items: Iterable<{ color?: Color; accent?: Color }>, known: Set<number>): Set<number> {
+  for (const { color, accent } of items) {
+    for (const value of [color, accent]) {
+      if (value === undefined || !isColor(value)) continue;
+      const stored = storedColor(value);
+      if (isDirect(stored)) known.add(stored);
+    }
+  }
+  return known;
+}
+
+/** Whether a colour is the very one that a brick has by itself. */
+export const isOwn = (color: Color | undefined, own: Color | undefined): boolean =>
+  color !== undefined && own !== undefined && isColor(own) && storedColor(own) === storedColor(color);
 
 export const isWhole = (v: readonly number[], length: number): boolean =>
   Array.isArray(v) && v.length === length && v.every(Number.isInteger);

@@ -20,6 +20,17 @@ import {
   fromScene,
   Grid,
   isColor,
+  colorCode,
+  colorName,
+  COLOR_NAMES,
+  COMMON_CODES,
+  colorProblem,
+  DIRECT,
+  LAYER_HEIGHT,
+  LDRAW_COLORS,
+  lightColor,
+  resolveColor,
+  storedColor,
   isId,
   keepInPlace,
   LIMITS,
@@ -104,12 +115,83 @@ function world(b: BuildDef, l: Library): Record<string, string[]> {
 const L = brick([2, 4, 1], [{ size: [2, 8, 1] }, { pos: [2, 0, 0], size: [2, 2, 1] }], { id: 'ell' });
 
 describe('colours', () => {
-  it('reads names and hex, and refuses the rest', () => {
-    expect(parseColor('gold')).toEqual([255, 180, 0]);
+  it('reads codes, names, direct colours and hex, and refuses the rest', () => {
+    expect(parseColor(4)).toEqual([0xb4, 0, 0]);
+    expect(parseColor('4')).toEqual(parseColor(4));
+    expect(parseColor('gold')).toEqual(parseColor(191));
     expect(parseColor('#0f8')).toEqual([0, 255, 136]);
-    expect(toHex('Red')).toBe('#ff0000');
-    expect(mix('black', 'white', 0.5)).toEqual([128, 128, 128]);
-    for (const bad of ['', 'reddish', '#12', null, 7, [1, 2]]) expect(isColor(bad)).toBe(false);
+    expect(parseColor(DIRECT + 0x00ff88)).toEqual([0, 255, 136]);
+    expect(parseColor('0x200FF88')).toEqual([0, 255, 136]);
+    expect(parseColor([1, 2, 300])).toEqual([1, 2, 255]);
+    expect(toHex('Red')).toBe('#b40000');
+    expect(mix(DIRECT, '#ffffff', 0.5)).toEqual([128, 128, 128]);
+    const bad = ['', 'reddish', '#12', '99999', '123456', 'ff0000', '0x2fff', null, undefined, {}, 4.5, -1, 99999, DIRECT - 1, DIRECT + 0x1000000, DIRECT + 0.5, NaN, [1, 2], true];
+    for (const value of bad) {
+      expect(isColor(value), String(value)).toBe(false);
+      expect(() => resolveColor(value as never), String(value)).toThrow(/^Invalid colour/);
+    }
+  });
+
+  it('knows the names of LDraw in any spelling, and the old short ones', () => {
+    for (const name of ['Dark_Red', 'dark red', 'DARK-RED', 'darkred']) expect(colorCode(name)).toBe(320);
+    for (const { code, name } of LDRAW_COLORS) if (code !== 16 && code !== 24) expect(resolveColor(colorCode(name)), name).toEqual(resolveColor(code));
+    for (const [name, code] of Object.entries(COLOR_NAMES)) expect(colorCode(name), name).toBe(code);
+    expect(colorCode('black')).toBe(0);
+    expect([colorName(320), colorName('#0F8'), colorName(DIRECT + 0x00ff88)]).toEqual(['Dark Red', '#00ff88', '#00ff88']);
+  });
+
+  it('refuses the colours that stand for that of a whole part', () => {
+    for (const value of [16, 24, '16', '24', 'Main_Colour', 'Edge_Colour']) expect(isColor(value), String(value)).toBe(false);
+    for (const value of [16, '24', 'Main_Colour', 'edge colour']) expect(colorProblem(value)).toContain('stands for the colour of a whole part');
+  });
+
+  it('take a string of digits for a number, and hex only with #', () => {
+    expect([storedColor('320'), storedColor('33554433'), storedColor('#320')]).toEqual([320, DIRECT + 1, DIRECT + 0x332200]);
+    expect(isColor('000000')).toBe(true);
+    expect(storedColor('000000')).toBe(0);
+  });
+
+  it('names what is near to an unknown name', () => {
+    expect(() => colorCode('Dark_Rad')).toThrow(/nearest names are Dark_Red/);
+    expect(() => colorCode('greenish')).toThrow(/nearest names are Green/);
+    expect(colorProblem('#12')).not.toContain('nearest');
+  });
+
+  it('turns hex into the plain colour that looks most like it, and leaves codes alone', () => {
+    for (const code of COMMON_CODES) expect(colorCode(toHex(code))).toBe(code);
+    for (const { code } of LDRAW_COLORS) if (code !== 16 && code !== 24) expect(colorCode(code)).toBe(code);
+    const common = new Set(COMMON_CODES);
+    for (const hex of ['#ff0000', '#f2f9fc', '#0f8', '#123456', '#ff00ff']) {
+      expect(common.has(colorCode(hex)), hex).toBe(true);
+      expect(colorCode(colorCode(hex))).toBe(colorCode(hex));
+    }
+    expect(colorCode('#fefefe')).toBe(15);
+    expect(colorCode([180, 0, 0])).toBe(4);
+  });
+
+  it('give pure values and those of the old page the colour that has their name', () => {
+    const wanted: Record<string, number> = {
+      '#000000': 0, '#ffffff': 15, '#808080': 71, '#ff0000': 4, '#00ff00': 2, '#0000ff': 1, '#ffff00': 14, '#00ffff': 322, '#ff00ff': 26, '#ff8000': 25,
+      '#e53935': 4, '#ffb400': 191, '#43a047': 2, '#2f7bff': 1, '#8e44ff': 22, '#1c1f2b': 0, '#f7f7f2': 15, '#a0622d': 484,
+      // Not in the table.
+      '#f01010': 4, '#ff3030': 4, '#0000f0': 1,
+    };
+    expect(Object.fromEntries(Object.keys(wanted).map((hex) => [hex, colorCode(hex)]))).toEqual(wanted);
+    // What 'violet' and 'pink' looked like is not what LDraw means by these names.
+    expect(['#a040ff', '#ff4090', 'violet', 'pink'].map((color) => colorCode(color))).toEqual([22, 5, 110, 13]);
+  });
+
+  it('make grey of what is nearly grey', () => {
+    expect(['#050505', '#606060', '#707274', '#999999', '#c8c8c8', '#cfd0d2', '#f2f9fc'].map((hex) => colorCode(hex))).toEqual([0, 72, 72, 71, 151, 151, 15]);
+  });
+
+  it('of light are any, and the short names are as bright as they were', () => {
+    expect([lightColor('red'), lightColor('Gold'), lightColor('#0F8'), lightColor([1, 2, 3])]).toEqual([0xff0000, 0xffb400, 0x00ff88, 0x010203].map((rgb) => DIRECT + rgb));
+    expect([lightColor(4), lightColor('4'), lightColor('Dark_Red')]).toEqual([4, 4, 320]);
+  });
+
+  it('are stored as direct colours when a whole document has hex', () => {
+    expect([storedColor('#ABCDEF'), storedColor('Red'), storedColor(4), storedColor(DIRECT + 5)]).toEqual([DIRECT + 0xabcdef, 4, 4, DIRECT + 5]);
   });
 });
 
@@ -368,8 +450,10 @@ describe('grid', () => {
   });
 
   it('converts to the scene and back', () => {
-    expect(toScene([1, 2, 3])).toEqual([1, 1.5, -2]);
-    expect(fromScene([1, 1.5, -2])).toEqual([1, 2, 3]);
+    expect(toScene([1, 2, 3])).toEqual([1, 3 * LAYER_HEIGHT, -2]);
+    fromScene([1, 3 * LAYER_HEIGHT, -2]).forEach((v, a) => expect(v).toBeCloseTo([1, 2, 3][a], 9));
+    // 20 LDraw units for a cell and 8 for a layer: a brick of three layers is 24 high.
+    expect(LAYER_HEIGHT * 20).toBe(8);
   });
 });
 
@@ -476,8 +560,8 @@ describe('nested builds', () => {
     const b = build('b', [piece('a', 'gone', [0, 0, 0], 0, { color: '#00ff00' }), piece('c', '@lost', [3, 0, 0])]);
     const { pieces, warnings } = resolveBuild(b, lib());
     expect(pieces).toMatchObject([
-      { path: 'a', brickId: MISSING_BRICK.id, color: '#ff0000', pos: [0, 0, 0] },
-      { path: 'c', brickId: MISSING_BRICK.id, color: '#ff0000', pos: [3, 0, 0] },
+      { path: 'a', brickId: MISSING_BRICK.id, color: MISSING_BRICK.color, pos: [0, 0, 0] },
+      { path: 'c', brickId: MISSING_BRICK.id, color: MISSING_BRICK.color, pos: [3, 0, 0] },
     ]);
     expect(warnings).toEqual(['The brick "gone" (a) does not exist', 'The build "lost" (c) does not exist']);
     const outer = build('outer', [piece('x', '@b', [0, 0, 0])]);
@@ -723,10 +807,14 @@ describe('checks', () => {
     expect(problems(brick([1, 1, 1], Array.from({ length: 33 }, () => ({ size: [1, 1, 1] as Vec3 }))))).toContain('at most 32');
     expect(problems(brick([1, 1, 1], [{ size: [1, 1, 1], id: 'a' }, { size: [1, 1, 1], id: 'a' }]))).toContain('More than one part');
     expect(problems(brick([1, 1, 1], [{ size: [1, 1, 1] }], { name: ' ' }))).toContain('name');
-    expect(normalizeBrick(brick([1, 1, 1], [{ size: [1, 1, 1], color: 'gold' }], { color: 'Red' }))).toMatchObject({
-      color: '#ff0000',
-      parts: [{ color: '#ffb400' }],
+    expect(normalizeBrick(brick([1, 1, 1], [{ size: [1, 1, 1], color: '#FFB400' }], { color: 'Red' }))).toMatchObject({
+      color: 4,
+      parts: [{ color: DIRECT + 0xffb400 }],
     });
+    for (const color of [16, 24]) {
+      expect(part({ color })).toContain('stands for the colour of a whole part');
+      expect(problems(brick([1, 1, 1], [{ size: [1, 1, 1] }], { accent: color }))).toContain('Invalid accent');
+    }
   });
 
   it('of builds', () => {
@@ -750,7 +838,8 @@ describe('checks', () => {
       problems: [],
       warnings: ['1 loose piece not connected to the ground: b'],
     });
-    expect(normalizeBuild(build('b', [{ ...block, color: 'gold' }])).pieces[0]).toEqual({ ...block, color: '#ffb400' });
+    expect(normalizeBuild(build('b', [{ ...block, color: '#ffb400', accent: 'gold', glowColor: 'gold' }])).pieces[0]).toEqual({ ...block, color: DIRECT + 0xffb400, accent: 191, glowColor: DIRECT + 0xffb400 });
+    expect(check([{ ...block, color: 16 }])).toContain('invalid color');
   });
 
   it('of steps: each piece in exactly one', () => {
@@ -820,6 +909,10 @@ describe('text views', () => {
       purple: 'm', magenta: 'm', pink: 'p', brown: 'n', white: 'w', gray: 's', black: 'k',
     });
     expect(letters.map(([name]) => [name, colorLetter(name)])).toEqual(letters);
+    const codes = [[0, 'k'], [1, 'b'], [2, 'g'], [4, 'r'], [13, 'p'], [14, 'y'], [15, 'w'], [25, 'o'], [27, 'g'], [70, 'n'], [71, 's'], [72, 's'], [191, 'y'], [322, 'c']] as const;
+    expect(codes.map(([code]) => [code, colorLetter(code)])).toEqual(codes);
+    // The colours of old models are read as ever, also near the borders.
+    expect(['#1b2a35', '#a5ca19', '#f6a9bc', '#ffd23a', '#ff8080', '#30303a'].map(colorLetter)).toEqual(['c', 'y', 'r', 'y', 'r', 's']);
   });
 
   const model = build('model', [
@@ -871,9 +964,9 @@ describe('text views', () => {
 
 describe('tables', () => {
   it('list every command and op once', () => {
-    expect(COMMAND_NAMES).toHaveLength(26);
+    expect(COMMAND_NAMES).toHaveLength(28);
     expect([BRICK_OPS.length, BUILD_OPS.length, STORY_OPS.length]).toEqual([5, 14, 11]);
-    expect(COMMAND_USES).toHaveLength(26 + 5 + 14 + 11);
+    expect(COMMAND_USES).toHaveLength(28 + 5 + 14 + 11);
     expect(new Set(COMMAND_USES).size).toBe(COMMAND_USES.length);
     expect(COMMAND_USES).toEqual(expect.arrayContaining(['edit_brick:add_part', 'edit_build:layer', 'edit_story:add_scene', 'play']));
     expect([PART_KINDS.length, EFFECTS.length, BACKDROPS.length]).toEqual([8, 5, 8]);

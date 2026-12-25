@@ -2,6 +2,7 @@
 // page sends them as `cmd` messages, an MCP client as tool calls, both with the arguments defined here.
 import { BRICK_OPS, BUILD_OPS, STORY_OPS, type LIMITS } from './limits.js';
 import type { Span } from './compact.js';
+import type { LdrawReport } from './ldraw/read.js';
 import type { BrickDef, BrickOp, BuildDef, BuildOp, Sel, StoryDef, StoryOp, Vec3 } from './types.js';
 
 export type DocKind = 'brick' | 'build' | 'story';
@@ -133,6 +134,11 @@ export interface CommandArgs {
   delete_build: { id: string };
   /** Saves pieces of the working copy as a new build and puts one reference in their place. */
   extract_build: { pieces: Sel; name: string; expect_revision?: number };
+  /** Without an id: the working copy. */
+  /** With `link` only the address, without making the file, which takes a while if it is large. */
+  export_ldraw: { id?: string; link?: boolean };
+  /** Exactly one of `text` and `file`, the name that POST /api/ldraw has given to an upload. */
+  import_ldraw: { text?: string; file?: string; name?: string };
 
   list_stories: Empty;
   get_story: { id?: string };
@@ -154,10 +160,13 @@ export interface CommandArgs {
 }
 export type CommandName = keyof CommandArgs;
 
+/** What GET /api/ldraw/<id>.mpd says beside the file: the number of pieces left out, and 'true' or 'false'. */
+export const EXPORT_HEADERS = { missing: 'x-ldraw-missing', importable: 'x-ldraw-importable' } as const;
+
 const names: Record<CommandName, true> = {
   list_bricks: true, get_brick: true, open_brick: true, edit_brick: true, save_brick: true, delete_brick: true,
   list_builds: true, get_build: true, open_build: true, edit_build: true, save_build: true, delete_build: true,
-  extract_build: true,
+  extract_build: true, export_ldraw: true, import_ldraw: true,
   list_stories: true, get_story: true, open_story: true, edit_story: true, save_story: true, delete_story: true,
   undo: true, redo: true, play: true, control_player: true, set_options: true, get_snapshot: true, get_viewer_url: true,
 };
@@ -188,6 +197,8 @@ export interface BrickInfo {
   size: Vec3;
   /** Number of studs. */
   studs: number;
+  /** See BrickDef.classic. */
+  classic?: boolean;
   /** Rises when the brick is saved again. */
   revision: number;
   /** When it was saved, in milliseconds since 1970. Missing for built-in ones. */
@@ -263,6 +274,26 @@ export interface CommandData {
   delete_build: { id: string };
   /** `id` is the new build, `piece` the piece that now refers to it. */
   extract_build: SaveResult & { piece: string };
+  export_ldraw: {
+    /** Where the file can be fetched. Its text is no part of the data. */
+    url: string;
+    /** A name for the file. */
+    file: string;
+    /** What is in the file. Missing if only the link was wanted: the answer to a GET has it in EXPORT_HEADERS. */
+    counts?: {
+      /** In UTF-8. */
+      bytes: number;
+      pieces: number;
+      subModels: number;
+      embeddedParts: number;
+      /** At most 200. */
+      missing: string[];
+      /** False if the file is larger than what import_ldraw takes. */
+      importable: boolean;
+    };
+  };
+  /** The model is the working copy now. `bricks` and `builds` are the ids of what was saved for it. */
+  import_ldraw: { name: string; revision: number; bricks: string[]; builds: string[]; report: LdrawReport; warnings: string[] };
   list_stories: { stories: StoryInfo[] };
   get_story: Got<'story'>;
   open_story: Opened<'story'>;

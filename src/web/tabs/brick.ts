@@ -6,6 +6,7 @@ import {
   LIGHTS_OUT,
   LIMITS,
   OpError,
+  toHex,
   UNSAVED,
   type BrickDef,
   type BrickInfo,
@@ -270,7 +271,7 @@ export function create(app: App): Tab {
     const list = await client.run('list_bricks', {});
     if (!list) return;
     const order = ['saved', 'special', 'basic'];
-    const bricks = [...list.data.bricks].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+    const bricks = list.data.bricks.filter((b) => !b.classic).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
     const answer = await gallery(app, 'brick', 'Open a brick', bricks.map(toEntry), ({ id }) => client.cmd('delete_brick', { id }));
     if (answer === 'new') files.create();
     else if (answer === 'file') files.importFile();
@@ -310,9 +311,9 @@ export function create(app: App): Tab {
     drawn = true;
     for (const { kind, canvas } of shapeCards) {
       const flat = kind === 'wedge';
-      const size: Vec3 = kind === 'arch' ? [3, 1, 4] : flat ? [2, 2, 1] : [2, 2, 3];
+      const size: Vec3 = kind === 'arch' ? [3, 1, 3] : flat ? [2, 2, 1] : [2, 2, 3];
       const picture: BrickDef = {
-        id: `shape-${kind}`, name: kind, size, color: '#35d0ba', accent: '#ffffff',
+        id: `shape-${kind}`, name: kind, size, color: 11, accent: 15,
         parts: [{ id: 'shape', kind, pos: [0, 0, 0], size: [size[0] * 2, size[1] * 2, size[2]], color: 'main', studs: false }],
       };
       canvas.getContext('2d')!.putImageData(stage.brickPicture(picture, canvas.width, canvas.height), 0, 0);
@@ -359,7 +360,7 @@ export function create(app: App): Tab {
   about.node.classList.add('groups');
 
   const partColor = colorPicker('Colour', (v) => set({ color: v }), {
-    extra: [{ value: 'main', label: 'Main', color: '#888888' }, { value: 'accent', label: 'Second', color: '#888888' }],
+    extra: [{ value: 'main', label: 'Main', color: 71 }, { value: 'accent', label: 'Second', color: 71 }],
   });
   const colorNote = el('p', { className: 'quiet', textContent: 'Main and Second can be painted later in a build. All other colours stay as they are.' });
   const glow = glowSlider({
@@ -448,7 +449,7 @@ export function create(app: App): Tab {
       ...(item.parts.length
         ? item.parts.map((q) => {
             const dot = el('i');
-            dot.style.background = q.color === 'main' ? item.color : q.color === 'accent' ? item.accent : q.color;
+            dot.style.background = toHex(q.color === 'main' ? item.color : q.color === 'accent' ? item.accent : q.color);
             if (q.glow) dot.classList.add('lit');
             const node = el('button', { type: 'button', className: 'button' }, dot, shapeName(q.kind));
             press(node, q.id === chosen);
@@ -465,7 +466,7 @@ export function create(app: App): Tab {
       partColor.set(p.color);
       for (const slotName of ['main', 'accent'] as const) {
         const swatch = partColor.node.querySelector<HTMLElement>(`label:has(input[value="${slotName}"])`);
-        swatch?.style.setProperty('--color', slotName === 'main' ? item.color : item.accent);
+        swatch?.style.setProperty('--color', toHex(slotName === 'main' ? item.color : item.accent));
       }
       glow.set(p.glow ?? 0);
       studToggle.set(p.studs !== false);

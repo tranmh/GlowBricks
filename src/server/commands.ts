@@ -1,6 +1,8 @@
 import {
   BRICK_OPS_DOC,
   BUILD_OPS_DOC,
+  LDRAW_LIMITS,
+  LdrawError,
   LIMITS,
   OpError,
   playbackSteps,
@@ -18,9 +20,11 @@ import {
   type PlayerState,
   type ResultImage,
   type ShotRequest,
+  UNSAVED,
 } from '../engine/index.js';
 import type { z } from 'zod';
 import { log } from './config.js';
+import { exportBuild, toExport } from './ldraw.js';
 import { COMMAND_SCHEMAS, describeIssues } from './schemas.js';
 import { RequestError, type By, type Workbench } from './state.js';
 
@@ -181,6 +185,49 @@ function travel(ctx: Ctx, kind: DocKind, verb: 'undo' | 'redo') {
   return { text, data };
 }
 
+/** Ids that fill no page. */
+const someIds = (ids: readonly string[]): string => ids.slice(0, 20).join(', ') + (ids.length > 20 ? ` and ${ids.length - 20} more` : '');
+
+/** The largest file that can be imported, for people. */
+const MAX_IMPORT = `${LDRAW_LIMITS.textLength / 1024 / 1024} MB, ${LDRAW_LIMITS.placed.toLocaleString('en')} lines with parts and ${LDRAW_LIMITS.sections.toLocaleString('en')} models`;
+
+function exportLdraw(ctx: Ctx, { id, link }: CommandArgs['export_ldraw']): CommandResult<'export_ldraw'> {
+  const viewer = new URL(ctx.viewerUrl());
+  // The working copy is always under this name, also if it has been saved before.
+  const url = new URL(`/api/ldraw/${id ?? UNSAVED}.mpd`, viewer).href;
+  const download = `Download: ${url}${viewer.searchParams.has('token') ? ' (with the header "Authorization: Bearer <token>")' : ''}. In the page it is "Export LDraw" in the menu of the Build tab.`;
+  const build = toExport(ctx.bench, id ?? null);
+  if (link) return { text: `"${build.name}" as the LDraw file ${build.id}.mpd is made when it is fetched. ${download}`, data: { url, file: `${build.id}.mpd` } };
+
+  const { text: content, file, missing, ...counts } = exportBuild(ctx.bench, id ?? null);
+  const { bytes, pieces, subModels, embeddedParts, importable } = counts;
+  const text = lines(
+    `"${build.name}" as the LDraw file ${file}: ${plural(pieces, 'brick')}, ${plural(subModels, 'build')} inside, ${plural(embeddedParts, 'brick')} without an LDraw part (drawn in the file), ${bytes} bytes.`,
+    download,
+    !importable && `Warning: this file is too large to be read back by GlowBricks, which takes at most ${MAX_IMPORT}. It is for other programs only.`,
+    warned(missing.slice(0, 10).map((m) => `left out: ${m}`)),
+    missing.length > 10 && `Warning: left out: ${missing.length - 10} more pieces`,
+    // Only here: MCP clients get the data as well, and would have it twice.
+    bytes <= MAX_EXPORT_TEXT ? `\n${content}` : `The text of the file is not shown here, because it has more than ${MAX_EXPORT_TEXT / 1024} KB.`,
+  );
+  return { text, data: { url, file, counts: { ...counts, missing: missing.slice(0, 200) } } };
+}
+
+function importLdraw({ bench, by }: Ctx, { text: given, file, name }: CommandArgs['import_ldraw']): CommandResult<'import_ldraw'> {
+  if ((given === undefined) === (file === undefined)) throw new RequestError('Give either text or file, and not both');
+  const { doc, revision, report, bricks, builds, warnings } = bench.importLdraw(given ?? bench.uploads.read(file!), name, by);
+  if (file !== undefined) bench.uploads.remove(file);
+  const text = lines(
+    `"${doc.name}" is open on the workbench, with ${plural(doc.pieces.length, 'piece')}, revision ${revision}. ${doc.id === UNSAVED ? 'It is not saved yet.' : `It is the saved build ${doc.id}.`}`,
+    report.summary,
+    bricks.length > 0 && `Saved for it: ${plural(bricks.length, 'brick')} (${someIds(bricks)})`,
+    builds.length > 0 && `Saved for it: ${plural(builds.length, 'build')} (${someIds(builds)})`,
+    // The summary has those about the build itself.
+    warned(warnings.filter((w) => !report.summary.includes(w))),
+  );
+  return { text, data: { name: doc.name, revision, bricks, builds, report, warnings } };
+}
+
 async function snapshot(ctx: Ctx, args: CommandArgs['get_snapshot']): Promise<CommandResult<'get_snapshot'>> {
   const { bench } = ctx;
   const { view = 'both', ...given } = args;
@@ -221,6 +268,9 @@ async function snapshot(ctx: Ctx, args: CommandArgs['get_snapshot']): Promise<Co
 // The table
 // ---------------------------------------------------------------------------------------------
 
+/** Bytes of a file that is shown in the answer. */
+export const MAX_EXPORT_TEXT = 64 * 1024;
+
 type Entries = { readonly [K in CommandName]: Omit<Command<K>, 'input'> };
 
 const SAVE_DOC =
@@ -240,9 +290,11 @@ const entries: Entries = {
         `${b.id}: ${b.name === b.id ? '' : `"${b.name}", `}${b.size.join('x')}, ${plural(b.studs, 'stud')}${b.description ? `. ${b.description}` : ''}`;
       const groups = [['basic', 'BASIC BRICKS'], ['special', 'SPECIAL BRICKS'], ['saved', 'SAVED BRICKS']] as const;
       const text = groups.map(([group, title]) => {
-        const members = bricks.filter((b) => b.group === group);
+        const members = bricks.filter((b) => b.group === group && !b.classic);
         return `${title}${members.length ? '' : ': none'}\n${members.map(line).join('\n')}`.trimEnd();
       });
+      const classic = bricks.filter((b) => b.classic).map((b) => b.id);
+      text.push(`CLASSIC BRICKS, only for old models: they have the height of no real brick\n${classic.join(', ')}`);
       return { text: text.join('\n\n'), data: { bricks } };
     },
   },
@@ -259,7 +311,7 @@ const entries: Entries = {
     title: 'Open brick',
     description:
       'Puts a brick on the workbench, where edit_brick changes it: a saved or built-in one by id, a whole one given as brick, or without ' +
-      `arguments a new empty one of 2 x 2 cells and 2 layers. ${undoNote('brick')}`,
+      `arguments a new empty one of 2 x 2 cells and 3 layers. ${undoNote('brick')}`,
     mutates: true,
     run: (ctx, { id, brick }) => {
       const { text, item, rest } = opened(ctx, 'brick', id, brick);
@@ -347,6 +399,29 @@ const entries: Entries = {
       const text = `Saved the pieces as the build "${args.name}" with the id ${data.id}. The piece ${data.piece} is in their place. The open build is at revision ${data.revision}.`;
       return { text: lines(text, warned(data.warnings)), data };
     },
+  },
+
+  export_ldraw: {
+    title: 'Export as LDraw file',
+    description:
+      'Gives a build as an LDraw file (.mpd) for other brick programs such as LeoCAD: a saved or built-in one by id, or without an id the working copy. ' +
+      'Returns the address to download it, what is in it, and its text if that has at most 64 KB; with link only the address, at once. Builds inside become models in the file. Special, classic and own bricks have ' +
+      'no LDraw part and are drawn in the file. Other programs do not show glow, but it is kept in the file: import_ldraw brings glow, steps and own bricks back, ' +
+      'unless the file is too large for it, which the answer says.',
+    mutates: false,
+    run: (ctx, args) => exportLdraw(ctx, args),
+  },
+  import_ldraw: {
+    title: 'Import LDraw file',
+    description:
+      'Makes a build of an LDraw file (.ldr or .mpd) from any program and puts it on the workbench, unsaved; if it equals a saved build, that one is opened. Give the text, or for files over 1 MB send the file ' +
+      `itself (at most ${LDRAW_LIMITS.textLength / 1024 / 1024} MB) to POST /api/ldraw at the address of get_viewer_url, if that has a token with the header "Authorization: Bearer <token>", ` +
+      `and give the name in the answer as file. ${undoNote('build')} ` +
+      'Models inside the model are saved as builds, own bricks of a GlowBricks file as bricks; nothing saved is replaced, and undo does not delete them. ' +
+      'Glow and own bricks survive only in files that GlowBricks wrote. What does not fit is left out and reported with counts: unknown parts, parts that are ' +
+      'tilted, between the grid places or in the way of others, and loose lines and faces. Tell the user what is missing.',
+    mutates: true,
+    run: (ctx, args) => importLdraw(ctx, args),
   },
 
   // --- Stories ---------------------------------------------------------------------------------
@@ -485,7 +560,7 @@ export function runCommand(ctx: Ctx, name: string, args: unknown): Outcome | Pro
   const done = (result: CommandResult): Outcome => ({ ok: true, ...result });
   const failed = (e: unknown): Outcome => {
     if (e instanceof OpError) return { ok: false, error: `${e.message}\nNothing was changed: the ops are applied all or none.` };
-    if (e instanceof RequestError) return { ok: false, error: e.message };
+    if (e instanceof RequestError || e instanceof LdrawError) return { ok: false, error: e.message };
     log(`${name} failed: ${(e as Error).stack ?? e}`);
     return { ok: false, error: `${name} failed: ${(e as Error).message}` };
   };

@@ -12,6 +12,7 @@ import {
   compileBrick,
   docDigest,
   Grid,
+  LAYER_HEIGHT,
   partShape,
   PART_KINDS,
   playbackSteps,
@@ -31,6 +32,7 @@ import {
   type Vec3,
 } from '../src/engine/index.js';
 import { Client } from '../src/web/client.js';
+import { withLook } from '../src/web/tabs/build-look.js';
 import { brickMesh, STUD_HEIGHT, type MeshData } from '../src/web/geometry.js';
 import { actorMatrix, alongAxis, flight, handleSpots, landing, onPlane, partGrid, placedOf, problemsOf, type Ray } from '../src/web/placing.js';
 
@@ -42,7 +44,7 @@ type Triangle = [Vec3, Vec3, Vec3];
 
 /** The triangles in lattice steps from the lowest corner of the brick: x right, y back, z up. */
 function latticeTriangles({ position, index }: MeshData, [w, d]: Vec3): Triangle[] {
-  const at = (i: number): Vec3 => [(position[i * 3] + w / 2) * 2, (d / 2 - position[i * 3 + 2]) * 2, position[i * 3 + 1] * 2];
+  const at = (i: number): Vec3 => [(position[i * 3] + w / 2) * 2, (d / 2 - position[i * 3 + 2]) * 2, position[i * 3 + 1] / LAYER_HEIGHT];
   return Array.from({ length: index.length / 3 }, (_, t) => [at(index[t * 3]), at(index[t * 3 + 1]), at(index[t * 3 + 2])]);
 }
 
@@ -154,8 +156,8 @@ describe('geometry', () => {
       const rings = new Map<string, number>();
       for (let i = 0; i < light.length / 2; i++) {
         if (!light[i * 2 + 1]) continue;
-        const [x, y, z] = [position[i * 3] + def.size[0] / 2, def.size[1] / 2 - position[i * 3 + 2], position[i * 3 + 1] * 2];
-        const key = `${Math.floor(x)},${Math.floor(y)},${Math.round(z - STUD_HEIGHT * 2) - 1}`;
+        const [x, y, z] = [position[i * 3] + def.size[0] / 2, def.size[1] / 2 - position[i * 3 + 2], position[i * 3 + 1]];
+        const key = `${Math.floor(x)},${Math.floor(y)},${Math.round((z - STUD_HEIGHT) / LAYER_HEIGHT) - 1}`;
         rings.set(key, (rings.get(key) ?? 0) + 1);
       }
       expect([...rings.keys()].sort()).toEqual(studs.map(String).sort());
@@ -163,6 +165,25 @@ describe('geometry', () => {
       expect(brickMesh(def, 'none').light.some((v, i) => i % 2 === 1 && v > 0)).toBe(false);
       if (studs.length) expect(brickMesh(def, 'low').index.length).toBeLessThan(brickMesh(def, 'full').index.length);
     }
+  });
+
+  it('has the proportions of real bricks', () => {
+    const top = (id: string) => Math.max(...brickMesh(BUILTIN.brick(id)!, 'none').position.filter((_, i) => i % 3 === 1));
+    expect(top('brick-2x4')).toBeCloseTo(1.2, 5);
+    expect(top('plate-2x4')).toBeCloseTo(0.4, 5);
+    // A wheel that lies on its side is round: all of the tyre is as far from the axle.
+    const tyre = { ...BUILTIN.brick('wheel-big')!, parts: BUILTIN.brick('wheel-big')!.parts.slice(0, 1) };
+    const { position } = brickMesh(tyre, 'none');
+    let far = 0;
+    let low = Infinity;
+    for (let i = 0; i < position.length; i += 3) {
+      far = Math.max(far, Math.hypot(position[i + 1] - 2, position[i + 2]));
+      low = Math.min(low, position[i + 1]);
+    }
+    expect(far).toBeCloseTo(2, 5);
+    // The outline has a limited number of corners.
+    expect(low).toBeGreaterThan(-1e-6);
+    expect(low).toBeLessThan(0.01);
   });
 
   it('keeps slot, fixed colour and glow of each part, also on its studs', () => {
@@ -187,8 +208,8 @@ describe('geometry', () => {
   it('is small enough for thousands of pieces', () => {
     // The large dome has the most, because it is curved in both directions.
     for (const def of BASIC_BRICKS) expect(brickMesh(def, 'none').index.length / 3).toBeLessThan(900);
-    expect(brickMesh(BUILTIN.brick('block-2x4')!, 'none').index.length / 3).toBe(60);
-    expect(brickMesh(BUILTIN.brick('block-2x4')!, 'low').index.length / 3).toBe(60 + 8 * 16);
+    expect(brickMesh(BUILTIN.brick('brick-2x4')!, 'none').index.length / 3).toBe(60);
+    expect(brickMesh(BUILTIN.brick('brick-2x4')!, 'low').index.length / 3).toBe(60 + 8 * 16);
   });
 });
 
@@ -691,4 +712,11 @@ describe('handleSpots', () => {
       }
     }
   }, 30_000);
+});
+
+describe('the panel with the colours', () => {
+  it('takes away what says nothing, but not black', () => {
+    expect(withLook({ color: 4 }, { color: 0, accent: 0, glowColor: 0 })).toEqual({ color: 0, accent: 0, glowColor: 0 });
+    expect(withLook({ color: 4, glow: 1, glowColor: 1, effect: 'pulse' }, { color: 'own', glow: 0, glowColor: null, effect: 'steady' })).toEqual({});
+  });
 });
