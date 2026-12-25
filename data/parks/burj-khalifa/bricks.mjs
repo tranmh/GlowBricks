@@ -1,6 +1,6 @@
-// node ../bricks.mjs "<Title>" <target>: turns meta.json + *.raw into builds in final/, reusing equal parts
+// node bricks.mjs "<Title>" <target>: turns meta.json + *.raw into builds in final/, reusing equal parts
 import {readFileSync,writeFileSync,mkdirSync,rmSync} from 'fs';
-const e=await import('/home/tranmh/work/GlowBricks/dist/engine/index.js');const {toId}=await import('/home/tranmh/work/GlowBricks/dist/server/store.js');
+const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));const {toId}=await import(new URL('../../../dist/server/store.js',import.meta.url));
 const [title,tgt]=process.argv.slice(2),TARGET=+tgt;const {pal,parts,asm}=JSON.parse(readFileSync('meta.json'));
 const force=pal.map(p=>p?._stud),look=pal.map(p=>{if(!p)return p;const{_stud,...x}=p;return x});
 let seed=5;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32};
@@ -10,19 +10,21 @@ function comps(t){const{P,own,stud,A,H,gz,mode}=t,up=Int32Array.from(P,(_,i)=>i)
  for(let q=0;q<A*H;q++){if(!own[q])continue;if(q<A*(gz+1)){if(mode==='ground')up[F(own[q])]=F(0)}else if(own[q-A]&&stud[q-A])up[F(own[q])]=F(own[q-A])}
  let g=F(0);if(mode==='main'){const n=new Map();for(let i=1;i<P.length;i++)if(P[i])n.set(F(i),(n.get(F(i))??0)+1);g=[...n].sort((a,b)=>b[1]-a[1])[0][0]}
  const bad={};for(let i=1;i<P.length;i++)if(P[i]&&F(i)!==g)(bad[F(i)]??=[]).push(i);return Object.values(bad).sort((a,b)=>b.length-a.length)}
-function tile(name){const m=parts[name],[w,d,H]=m.dim,A=w*d,v=readFileSync(name.replaceAll(' ','_')+'.raw'),own=new Int32Array(A*H),stud=new Uint8Array(A*H),P=[null];
- for(let z=0;z<H;z++){const odd=z&1,f=new Int32Array(A);for(let k=0;k<A;k++){const c=v[k+A*z];if(c)f[k]=c*2+((z+1<H?v[k+A*(z+1)]:m.top)||force[c]?1:0)}
-  const shift=(z>>1)&1;for(let a=0;a<(odd?w:d);a++)for(let b=0;b<(odd?d:w);b++){const x=odd?a:b,y=odd?b:a,c=f[x+w*y];if(!c)continue;const t=!(c&1),q0=x+w*(y+d*z),first=b===0||v[odd?q0-w:q0-1]!==v[q0],bond=m.mode==='main'&&z===0,edge=a===0||v[odd?q0-1:q0-w]!==v[q0];
-   search:for(const[s,l]of SZ[t?'tile':'plate']){if(first&&shift&&l>=6)continue;if(bond&&(first&&l%2===0||edge&&s===2))continue;for(const r of odd?[0,1]:[1,0]){const ww=r?l:s,dd=r?s:l;if(x+ww>w||y+dd>d)continue;if(l===4){const sx=r?1:0,at=n=>{const X=x+n*sx,Y=y+n*(1-sx);return X<w&&Y<d&&f[X+w*Y]===c};if(at(4)&&!at(5))continue}let ok=true;for(let j=0;j<dd&&ok;j++)for(let i=0;i<ww;i++)if(f[x+i+w*(y+j)]!==c){ok=false;break}if(!ok)continue;
+// lays a part in eight bonds and takes the one that loses the fewest bricks
+const tile=name=>[0,1,2,3,4,5,6,7].map(o=>lay(name,o)).reduce((a,b)=>b.lost<a.lost||b.lost===a.lost&&b.count<a.count?b:a);
+function lay(name,opt){const m=parts[name],[w,d,H]=m.dim,A=w*d,v=readFileSync(name.replaceAll(' ','_')+'.raw'),own=new Int32Array(A*H),stud=new Uint8Array(A*H),P=[null];
+ for(let z=0;z<H;z++){const odd=(z^opt)&1,f=new Int32Array(A);for(let k=0;k<A;k++){const c=v[k+A*z];if(c)f[k]=c*2+((z+1<H?v[k+A*(z+1)]:m.top)||force[c]?1:0)}
+  const shift=((z>>1)^(opt>>1))&1,long=opt&4?4:6;for(let a=0;a<(odd?w:d);a++)for(let b=0;b<(odd?d:w);b++){const x=odd?a:b,y=odd?b:a,c=f[x+w*y];if(!c)continue;const t=!(c&1),q0=x+w*(y+d*z),first=b===0||v[odd?q0-w:q0-1]!==v[q0],bond=m.mode==='main'&&z===0,edge=a===0||v[odd?q0-1:q0-w]!==v[q0];
+   search:for(const[s,l]of SZ[t?'tile':'plate']){if(first&&shift&&l>=long)continue;if(bond&&(first&&l%2===0||edge&&s===2))continue;for(const r of odd?[0,1]:[1,0]){const ww=r?l:s,dd=r?s:l;if(x+ww>w||y+dd>d)continue;if(l===4){const sx=r?1:0,at=n=>{const X=x+n*sx,Y=y+n*(1-sx);return X<w&&Y<d&&f[X+w*Y]===c};if(at(4)&&!at(5))continue}let ok=true;for(let j=0;j<dd&&ok;j++)for(let i=0;i<ww;i++)if(f[x+i+w*(y+j)]!==c){ok=false;break}if(!ok)continue;
      const p={x,y,z,w:ww,d:dd,t,c:c>>1},n=P.push(p)-1;for(let j=0;j<dd;j++)for(let i=0;i<ww;i++){const q=x+i+w*(y+j+d*z);own[q]=n;stud[q]=t?0:1;f[x+i+w*(y+j)]=0}break search}}}}
- const t={P,own,stud,w,d,A,H,gz:0,mode:m.mode,anchor:m.anchor,lo:m.lo,n:mult[name],lost:0};const bad=comps(t);t.big=bad.slice(0,3).map(l=>l.length+'@'+[P[l[0]].x+m.lo[0],P[l[0]].y+m.lo[1],(P[l[0]].z+m.lo[2])/2]+look[P[l[0]].c].color).join(' ');
+ const t={P,own,stud,w,d,A,H,gz:0,mode:m.mode,anchor:m.anchor,lo:m.lo,n:mult[name],lost:0};const bad=comps(t);t.big=bad.slice(0,3).map(l=>l.length+'@'+[P[l[0]].x+m.lo[0],P[l[0]].y+m.lo[1],(P[l[0]].z+m.lo[2])*.4]+' '+look[P[l[0]].c].color).join(' ');
  for(const l of bad)for(const i of l){const p=P[i];t.lost++;for(let j=0;j<p.d;j++)for(let k=0;k<p.w;k++){const q=p.x+k+w*(p.y+j+d*p.z);own[q]=0;stud[q]=0}P[i]=null}
  t.count=P.reduce((s,p)=>s+(p?1:0),0);const dg=t.dg=[0];let base=null;
  if(t.mode==='main'){const up=Int32Array.from(P,(_,i)=>i),F=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};for(let q=A;q<A*(t.anchor+1);q++)if(own[q]&&own[q-A]&&stud[q-A])up[F(own[q])]=F(own[q-A]);const c=new Map();for(let i=1;i<P.length;i++)if(P[i]&&P[i].z<=t.anchor)c.set(F(i),(c.get(F(i))??0)+1);const g=[...c].sort((a,b)=>b[1]-a[1])[0][0];base=i=>F(i)===g}
  for(let i=1;i<P.length;i++){const p=P[i];dg[i]=0;if(!p)continue;if(t.mode==='ground'?p.z===0:p.z<=t.anchor){dg[i]=base&&!base(i)?0:1;continue}dg[i]=held(t,p)?1:0}return t}
 function held(t,p){if(t.mode==='ground'&&p.z===0)return true;for(let j=0;j<p.d;j++)for(let i=0;i<p.w;i++){const q=p.x+i+t.w*(p.y+j+t.d*(p.z-1));if(q>=0&&t.own[q]&&t.stud[q]&&t.dg[t.own[q]])return true}return false}
 const T=new Map();for(const n in parts)if(mult[n])T.set(n,tile(n));const total=()=>[...T.values()].reduce((s,t)=>s+t.count*t.n,0);let n=total();
-for(const[k,t]of T)if(t.lost>25)console.log('  lost in',k,t.lost,'of',t.count,t.big);console.log('natural',n,'lost',[...T.values()].reduce((s,t)=>s+t.lost,0));if(n>TARGET)throw Error('too many: '+n);
+for(const[k,t]of T)if(t.lost>(process.env.LOST??25))console.log('  lost in',k,t.lost,'of',t.count,t.big);console.log('natural',n,'lost',[...T.values()].reduce((s,t)=>s+t.lost,0));if(n>TARGET)throw Error('too many: '+n);
 const SCN=new Set(['Plaza','Fountain','Palm','Sea','Cliff','Ship']);for(const k of SCN)if(T.has(k))n-=T.get(k).count*T.get(k).n;console.log('model alone, natural',n);
 const cand=[];for(const[tk,t]of T)if(!SCN.has(tk))t.P.forEach((p,i)=>{if(p&&t.dg[i]&&p.w*p.d>1&&!(t.mode==='main'&&p.z<=t.anchor))cand.push([t,i])});
 while(n<TARGET&&cand.length){const k=(rnd()*cand.length)|0,[t,i]=cand[k];cand[k]=cand.at(-1);cand.pop();if(t.n>TARGET-n)continue;const p=t.P[i],W=p.w>=p.d,L=W?p.w:p.d,h=L===3?1:L>>1,a=W?{...p,w:h}:{...p,d:h},b=W?{...p,x:p.x+h,w:p.w-h}:{...p,y:p.y+h,d:p.d-h};if(!held(t,a)||!held(t,b))continue;
