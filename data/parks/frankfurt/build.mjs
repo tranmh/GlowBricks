@@ -1,7 +1,7 @@
 // voxels -> bricks -> builds. `node --max-old-space-size=14000 build.mjs dry` only counts. TOTAL=n in the environment: smaller bricks until the first scene has exactly n.
-// Fields are 128 cells wide, the most that a build may be, so no brick crosses their borders.
+// Fields are 128 cells wide and at most 256 layers high, the most that a build may be, so no brick crosses their borders. Reads and writes the current folder.
 import {readFileSync,writeFileSync,mkdirSync,rmSync} from 'fs';
-const {toId}=await import('/home/tranmh/work/GlowBricks/dist/server/store.js');
+const {toId}=await import(new URL('../../../dist/server/store.js',import.meta.url));
 const DRY=process.argv[2]==='dry',TOTAL=+(process.env.TOTAL??0),B=128,T0=Date.now();
 const SZ={plate:[[4,8],[4,4],[2,8],[2,6],[2,4],[2,3],[2,2],[1,8],[1,6],[1,4],[1,3],[1,2],[1,1]],tile:[[2,4],[2,2],[1,4],[1,3],[1,2],[1,1]]};
 let seed=11;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32};
@@ -44,8 +44,8 @@ const all=[],T='Frankfurt: ',sizes={};const add=(name,pieces)=>{if(DRY)return to
 function put(name,ps){ps.sort((a,b)=>a.z-b.z||a.y-b.y||a.x-b.x);let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const p of ps){lo=[Math.min(lo[0],p.x),Math.min(lo[1],p.y),Math.min(lo[2],p.z)];hi=[Math.max(hi[0],p.x+p.w),Math.max(hi[1],p.y+p.d),Math.max(hi[2],p.z+1)]}
  const conv=(l,o)=>l.map((p,j)=>{const s=Math.min(p.w,p.d),L=Math.max(p.w,p.d),b=`${p.t?'tile':'plate'}-${s}x${L}`;sizes[b]=(sizes[b]??0)+1;return{id:'p'+(j+1),brick:b,pos:[p.x-o[0],p.y-o[1],p.z-o[2]],...(p.w>p.d?{rot:1}:{}),...(p.look??LOOK[p.c])}});let id;
  if(ps.length<=2000)id=add(name,conv(ps,lo));else{const root=[];for(let i=0;i*2000<ps.length;i++){const l=ps.slice(i*2000,i*2000+2000),o=[Math.min(...l.map(p=>p.x)),Math.min(...l.map(p=>p.y)),l[0].z];root.push({id:'t'+(i+1),build:add(`${name} ${i+1}`,conv(l,o)),pos:o.map((q,a)=>q-lo[a])})}id=add(name,root)}
- return{id,lo,size:hi.map((h,a)=>h-lo[a]),n:ps.length}}
-const meta=JSON.parse(readFileSync('meta.json')),ex=JSON.parse(readFileSync('extras.json')),out={...meta,pal:0,parts:{},extra:{}};
+ const size=hi.map((h,a)=>h-lo[a]);if(size[0]>B||size[1]>B||size[2]>256)throw Error(name+' is too large: '+size);return{id,lo,size,n:ps.length}}
+const meta=JSON.parse(readFileSync('meta.json')),ex=JSON.parse(readFileSync('extras.json')),out={...meta,pal:0,parts:{},extra:{},groups:{}};
 const dots=(V,[a,b])=>{const l=[];V.forEach((c,k)=>{if(c)l.push({x:k%a,y:(k/a|0)%b,z:k/a/b|0,w:1,d:1,c})});return l};const COUNT=ex.count; // how many of each are in the first scene
 for(const[k,name]of Object.entries(ex.names)){const l=ex.loose.includes(k)?dots(readFileSync(k+'.raw'),ex.items[k]):model(readFileSync(k+'.raw'),ex.items[k],ex.pal,()=>0).list();out.extra[k]=put(name,l.map(p=>({...p,look:ex.pal[p.c]})))}
 let LOOK=meta.pal;const parts=[],index=new Map(),roofs=Object.entries(meta.roofs); // name: [x0,x1,y0,y1,z0,z1]
@@ -54,6 +54,13 @@ const town=model(readFileSync('v.raw'),meta.dim,meta.pal,partOf),extras=Object.e
 if(DRY){console.log("extras",Object.entries(out.extra).map(([k,v])=>k+":"+v.n+" "+v.size).join(" | "));const cb={};for(const p of town.list()){const c=meta.pal[p.c].color;(cb[c]??=[0,0])[0]++;cb[c][1]+=p.w*p.d}console.log(Object.entries(cb).sort((a,b)=>b[1][0]-a[1][0]).slice(0,45).map(([c,[k,v]])=>`${c} ${k} (${(v/k).toFixed(1)})`).join('  '));process.exit()}
 if(TOTAL){town.split(TOTAL-extras);if(town.n()!==TOTAL-extras)throw Error('not reached')}
 {const by=parts.map(()=>[]);for(const p of town.list())by[p.part].push(p);parts.forEach((name,i)=>{if(by[i].length)out.parts[name]=put(name,by[i]);by[i]=null})}
+// Common parents: a scene has room for 64 actors, and the town alone has more than 60. Parts of the town, or what stands still in it, become one actor.
+const group=(name,l)=>{const lo=[0,1,2].map(a=>Math.min(...l.map(([p,at])=>at[a]))),hi=[0,1,2].map(a=>Math.max(...l.map(([p,at,r])=>at[a]+p.size[r&&a<2?1-a:a])));if(hi.some((h,a)=>h-lo[a]>[B,B,256][a]))throw Error(name+' is too large');
+ out.groups[name]={id:add(name,l.map(([p,at,rot],i)=>({id:'t'+(i+1),build:p.id,pos:at.map((q,a)=>q-lo[a]),...(rot?{rot}:{})}))),lo,size:hi.map((h,a)=>h-lo[a]),n:l.reduce((t,[p])=>t+p.n,0)}};
+{const P=out.parts,X=out.extra,p=k=>[P[k],P[k].lo],S='Dach des Hauptbahnhofs Süd',N='Dach des Hauptbahnhofs Nord',{g,w}=meta;
+ group('Feld 1-3 mit Dach',[p('Feld 1-3'),p(S)]);group('Feld 1-4 mit Dach',[p('Feld 1-4'),p(N)]);
+ group('Feld 1-3 mit Dach und Zug',[p('Feld 1-3'),p(S),[X.ice,[42,355,g+2],1]]);group('Feld 2-3 mit Straßenbahn',[p('Feld 2-3'),[X.tram,[209,310,g],2]]);
+ group('Schiffe auf dem Main',[[X.frachter,[467,164,w],1],[X.schiff,[496,147,w],1],[X.achter,[560,147,w],1]])} // they sail together: at most 128 cells from end to end
 if(new Set(all).size!==all.length)throw Error('ids');
 out.total=Object.values(out.parts).reduce((s,p)=>s+p.n,0)+extras;console.log('MODEL',Object.values(out.parts).reduce((s,p)=>s+p.n,0),'+',extras,'builds',all.length,'MB',(bytes/1e6).toFixed(1),sizes,Object.entries(out.extra).map(([k,v])=>k+':'+v.n+' '+v.size).join(' | '));
 writeFileSync('out.json',JSON.stringify(out));console.log('s',(Date.now()-T0)/1e3);
