@@ -19,14 +19,17 @@ const PIXELS = 800;
 
 /** Resolves to the op that adds the layer, or null. */
 export async function paintLayer(build: BuildDef, lib: Library, firstColor: string | undefined): Promise<LayerOp | null> {
-  const { grid, pieces, origin, size } = analyseBuild(build, lib);
-  const colors = new Map(pieces.map((p) => [p.path, p.color]));
-  const top = pieces.length ? origin[2] + size[2] : 0;
+  const { grid, bricks, count, origin, size } = analyseBuild(build, lib);
+  const colorAt = (x: number, y: number, z: number): string | undefined => {
+    const number = grid.numberAt(x, y, z);
+    return number ? `#${bricks.color[number - 1].toString(16).padStart(6, '0')}` : undefined;
+  };
+  const top = count ? origin[2] + size[2] : 0;
   const cells = new Map<string, Brush>();
   const brush: Brush = { family: 'block', color: firstColor ?? SWATCHES[0].color, glow: false };
   let erase = false;
   let z = top;
-  const corner = [0, 1].map((a) => (pieces.length ? Math.round(origin[a] + size[a] / 2) : 0) - SIDE / 2);
+  const corner = [0, 1].map((a) => (count ? Math.round(origin[a] + size[a] / 2) : 0) - SIDE / 2);
   const cursor = { x: corner[0] + SIDE / 2, y: corner[1] + SIDE / 2, shown: false };
 
   const canvas = el('canvas', { className: 'layer-sheet', width: PIXELS, height: PIXELS, tabIndex: 0 });
@@ -39,7 +42,7 @@ export async function paintLayer(build: BuildDef, lib: Library, firstColor: stri
 
   /** What is there already where a brick of this height would be. */
   const taken = (x: number, y: number, height: number): boolean => {
-    for (let k = 0; k < height; k++) if (grid.at(x, y, z + k) !== undefined) return true;
+    for (let k = 0; k < height; k++) if (grid.numberAt(x, y, z + k)) return true;
     return false;
   };
 
@@ -51,16 +54,16 @@ export async function paintLayer(build: BuildDef, lib: Library, firstColor: stri
         const [left, upper] = [column * px, row * px];
         g.fillStyle = (x + y) % 2 ? '#1b1738' : '#1f1a40';
         g.fillRect(left, upper, px, px);
-        const under = z > 0 ? grid.at(x, y, z - 1) : undefined;
+        const under = z > 0 ? colorAt(x, y, z - 1) : undefined;
         if (under !== undefined) {
           g.globalAlpha = 0.35;
-          g.fillStyle = colors.get(under)!;
+          g.fillStyle = under;
           g.fillRect(left, upper, px, px);
           g.globalAlpha = 1;
         }
-        const here = grid.at(x, y, z);
+        const here = colorAt(x, y, z);
         if (here !== undefined || taken(x, y, HEIGHT[brush.family])) {
-          g.fillStyle = here === undefined ? '#6a6496' : colors.get(here)!;
+          g.fillStyle = here ?? '#6a6496';
           g.fillRect(left + 1, upper + 1, px - 2, px - 2);
           g.strokeStyle = '#000a';
           g.lineWidth = 3;

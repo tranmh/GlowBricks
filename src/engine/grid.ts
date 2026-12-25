@@ -34,40 +34,96 @@ export interface RayHit {
   distance: number;
 }
 
-interface Entry {
-  path: string;
-  /** Turned already. */
+/** A kind of brick at some turn, with its cells in the forms that are quick to go through. */
+interface Kind {
   brick: CompiledBrick;
-  pos: Vec3;
-  cells: Vec3[];
+  /** x, y and z of each occupied cell, one after the other. */
+  cells: Int16Array;
+  sockets: Int16Array;
   /** 1 where a stud is, indexed like brick.cells. */
   studs: Uint8Array;
 }
 
-const cellsOf = new WeakMap<CompiledBrick, { cells: Vec3[]; studs: Uint8Array }>();
-function lists(brick: CompiledBrick) {
-  let found = cellsOf.get(brick);
-  if (!found) {
+const kinds = new WeakMap<CompiledBrick, Kind>();
+/** `brick` is turned already. */
+function kindOf(brick: CompiledBrick): Kind {
+  let kind = kinds.get(brick);
+  if (!kind) {
     const studs = new Uint8Array(brick.cells.length);
     for (const s of brick.studs) studs[cellIndex(brick.size, ...s)] = 1;
-    cellsOf.set(brick, (found = { cells: occupiedCells(brick), studs }));
+    kinds.set(brick, (kind = { brick, cells: Int16Array.from(occupiedCells(brick).flat()), sockets: Int16Array.from(brick.sockets.flat()), studs }));
   }
-  return found;
+  return kind;
+}
+
+/**
+ * Many bricks as lists of numbers, such as a build with everything inside. They can be put into a grid without an
+ * object and a name for each, which for millions of them would take gigabytes.
+ */
+export interface Mass {
+  count: number;
+  /** All kinds at all turns that occur, and for each brick its place in that list. */
+  bricks: readonly CompiledBrick[];
+  brick: ArrayLike<number>;
+  /** Three numbers for each brick: its lowest corner. */
+  pos: ArrayLike<number>;
+  /** What follows the name of the group in the path of a brick: '' or '/p3/p7'. */
+  tail(i: number): string;
+}
+
+const NO_TAIL = () => '';
+export function massOf(items: readonly Placed[]): Mass {
+  const bricks: CompiledBrick[] = [];
+  const places = new Map<CompiledBrick, number>();
+  const brick = items.map((item) => {
+    const turned = turnBrick(item.brick, item.rot);
+    let place = places.get(turned);
+    if (place === undefined) places.set(turned, (place = bricks.push(turned) - 1));
+    return place;
+  });
+  return { count: items.length, bricks, brick, pos: items.flatMap((item) => item.pos), tail: NO_TAIL };
+}
+
+/** What was added at once and can be removed again: a brick, or an own piece of a build with all bricks inside. */
+interface Group {
+  name: string;
+  /** The number of its first brick; the others follow. */
+  first: number;
+  count: number;
+  tail(i: number): string;
+  min: Vec3;
+  /** Not included. */
+  max: Vec3;
 }
 
 /** Chunks of 16 x 16 x 16 cells, so that a model may lie anywhere, also at negative x and y. */
 const chunkKey = (x: number, y: number, z: number): number => ((z >> 4) + 4096) * 2 ** 32 + ((y >> 4) + 32768) * 65536 + ((x >> 4) + 32768);
 const inChunk = (x: number, y: number, z: number): number => (x & 15) | ((y & 15) << 4) | ((z & 15) << 8);
+const EMPTY_CHUNK = new Int32Array(4096);
+
+/** So many overlaps are told apart. A build with more is broken beyond repair, and a list of millions would not help. */
+const MAX_OVERLAPS = 100_000;
 
 /**
  * Which brick is in which cell. Overlapping bricks can be added, since a model whose child build has
  * changed must still be shown; a shared cell then belongs to the brick that was added first.
+ *
+ * Bricks have numbers from 1 on in the order in which they were added. Their paths are put together when somebody asks.
  */
 export class Grid {
+  /** Cells hold the number of the brick; 0 is empty. */
   private readonly chunks = new Map<number, Int32Array>();
-  /** Cells hold the number of the entry; 0 is empty. */
-  private readonly entries: (Entry | undefined)[] = [undefined];
-  private readonly numbers = new Map<string, number>();
+  private readonly kinds: Kind[] = [];
+  private readonly places = new Map<CompiledBrick, number>();
+  /** For each number the place in `kinds`, and the lowest corner. */
+  private kind = new Uint32Array(16);
+  private pos = new Int16Array(48);
+  /** The next number. */
+  private next = 1;
+  private count = 0;
+  /** In the order of their numbers, removed ones included. */
+  private readonly list: Group[] = [];
+  private readonly groups = new Map<string, Group>();
   private box: { min: Vec3; max: Vec3 } | null | undefined;
   private clashes = false;
 
@@ -75,118 +131,230 @@ export class Grid {
     for (const item of items) this.add(item);
   }
 
+  /** Number of bricks. */
   get size(): number {
-    return this.numbers.size;
+    return this.count;
   }
 
-  paths(): IterableIterator<string> {
-    return this.numbers.keys();
-  }
-
-  has(path: string): boolean {
-    return this.numbers.has(path);
+  /** Whether something was added under this name. */
+  has(name: string): boolean {
+    return this.groups.has(name);
   }
 
   /** The chunk that was used last: most neighbours are in the same one. */
   private lastKey = -1;
-  private lastChunk: Int32Array | undefined;
+  private lastChunk: Int32Array = EMPTY_CHUNK;
 
   private read(x: number, y: number, z: number): number {
     const key = chunkKey(x, y, z);
     if (key !== this.lastKey) {
       this.lastKey = key;
-      this.lastChunk = this.chunks.get(key);
+      this.lastChunk = this.chunks.get(key) ?? EMPTY_CHUNK;
     }
-    return this.lastChunk === undefined ? 0 : this.lastChunk[inChunk(x, y, z)];
+    return this.lastChunk[inChunk(x, y, z)];
   }
 
   private write(x: number, y: number, z: number, value: number): void {
     const key = chunkKey(x, y, z);
-    let chunk = this.chunks.get(key);
-    if (!chunk) {
-      this.chunks.set(key, (chunk = new Int32Array(4096)));
-      this.lastKey = -1;
+    if (key !== this.lastKey || this.lastChunk === EMPTY_CHUNK) {
+      let chunk = this.chunks.get(key);
+      if (!chunk) this.chunks.set(key, (chunk = new Int32Array(4096)));
+      this.lastKey = key;
+      this.lastChunk = chunk;
     }
-    chunk[inChunk(x, y, z)] = value;
+    this.lastChunk[inChunk(x, y, z)] = value;
+  }
+
+  /** The number of the brick in a cell, or 0. */
+  numberAt(x: number, y: number, z: number): number {
+    return this.read(x, y, z);
+  }
+
+  private groupOf(number: number): Group {
+    let [low, high] = [0, this.list.length - 1];
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if (this.list[middle].first <= number) low = middle;
+      else high = middle - 1;
+    }
+    return this.list[low];
+  }
+
+  pathOf(number: number): string {
+    const group = this.groupOf(number);
+    return group.name + group.tail(number - group.first);
   }
 
   /** The brick in a cell. */
   at(x: number, y: number, z: number): string | undefined {
-    return this.entries[this.read(x, y, z)]?.path;
+    const number = this.read(x, y, z);
+    return number ? this.pathOf(number) : undefined;
   }
 
   /** The bricks that `item` would overlap, each with one shared cell. */
   collisions(item: Placed, ignore?: ReadonlySet<string>): Overlap[] {
-    let found: Map<string, Overlap> | undefined;
-    const [px, py, pz] = item.pos;
-    for (const [x, y, z] of lists(turnBrick(item.brick, item.rot)).cells) {
-      const number = this.read(px + x, py + y, pz + z);
-      if (!number) continue;
-      const other = this.entries[number]!.path;
-      if (other === item.path || found?.has(other) || ignore?.has(other)) continue;
-      (found ??= new Map()).set(other, { a: other, b: item.path, cell: [px + x, py + y, pz + z] });
+    const found = new Map<string, Overlap>();
+    const { cells } = kindOf(turnBrick(item.brick, item.rot));
+    for (let c = 0; c < cells.length; c += 3) {
+      const cell: Vec3 = [item.pos[0] + cells[c], item.pos[1] + cells[c + 1], item.pos[2] + cells[c + 2]];
+      const other = this.at(...cell);
+      if (other === undefined || other === item.path || found.has(other) || ignore?.has(other)) continue;
+      found.set(other, { a: other, b: item.path, cell });
     }
-    return found ? [...found.values()] : [];
+    return [...found.values()];
+  }
+
+  /** Whether all of it would be in empty cells. */
+  fits({ count, bricks, brick, pos }: Mass, [dx, dy, dz]: Readonly<Vec3>): boolean {
+    const forms = bricks.map(kindOf);
+    for (let i = 0; i < count; i++) {
+      const { cells } = forms[brick[i]];
+      const [x, y, z] = [pos[i * 3] + dx, pos[i * 3 + 1] + dy, pos[i * 3 + 2] + dz];
+      for (let c = 0; c < cells.length; c += 3) if (this.read(x + cells[c], y + cells[c + 1], z + cells[c + 2])) return false;
+    }
+    return true;
   }
 
   /** Adds a brick and returns the bricks that it overlaps. */
   add(item: Placed): Overlap[] {
-    if (this.numbers.has(item.path)) throw new Error(`"${item.path}" is in the grid already`);
-    const overlaps = this.collisions(item);
-    if (overlaps.length) this.clashes = true;
-    const brick = turnBrick(item.brick, item.rot);
-    const entry: Entry = { path: item.path, brick, pos: [...item.pos], ...lists(brick) };
-    this.numbers.set(item.path, this.entries.length);
-    this.entries.push(entry);
-    this.claim(entry, this.entries.length - 1);
+    return this.addMass(item.path, massOf([item]));
+  }
+
+  /**
+   * Adds bricks under one name, all of them or those from `from` up to `to`, moved by `by`. Returns which of them
+   * overlap others or each other.
+   */
+  addMass(name: string, mass: Mass, by: Readonly<Vec3> = [0, 0, 0], from = 0, to = mass.count): Overlap[] {
+    if (this.groups.has(name)) throw new Error(`"${name}" is in the grid already`);
+    const { bricks, brick, pos } = mass;
+    const first = this.next;
+    const count = to - from;
+    this.reserve(first + count);
+    const places = bricks.map((b) => {
+      let place = this.places.get(b);
+      if (place === undefined) this.places.set(b, (place = this.kinds.push(kindOf(b)) - 1));
+      return place;
+    });
+    const group: Group = {
+      name, first, count,
+      tail: from ? (i) => mass.tail(from + i) : mass.tail,
+      min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity],
+    };
+    this.list.push(group);
+    this.groups.set(name, group);
+    this.next += count;
+    this.count += count;
     this.box = undefined;
+
+    const overlaps: Overlap[] = [];
+    const { min, max } = group;
+    /** What the current brick overlaps. */
+    const others: number[] = [];
+    for (let i = from, number = first; i < to; i++, number++) {
+      const place = places[brick[i]];
+      const { cells, brick: { size } } = this.kinds[place];
+      const [x, y, z] = [pos[i * 3] + by[0], pos[i * 3 + 1] + by[1], pos[i * 3 + 2] + by[2]];
+      this.kind[number] = place;
+      this.pos[number * 3] = x;
+      this.pos[number * 3 + 1] = y;
+      this.pos[number * 3 + 2] = z;
+      if (x < min[0]) min[0] = x;
+      if (y < min[1]) min[1] = y;
+      if (z < min[2]) min[2] = z;
+      if (x + size[0] > max[0]) max[0] = x + size[0];
+      if (y + size[1] > max[1]) max[1] = y + size[1];
+      if (z + size[2] > max[2]) max[2] = z + size[2];
+      if (others.length) others.length = 0;
+      for (let c = 0; c < cells.length; c += 3) {
+        const [cx, cy, cz] = [x + cells[c], y + cells[c + 1], z + cells[c + 2]];
+        const other = this.read(cx, cy, cz);
+        if (!other) this.write(cx, cy, cz, number);
+        else if (!others.includes(other)) {
+          others.push(other);
+          this.clashes = true;
+          if (overlaps.length < MAX_OVERLAPS) overlaps.push({ a: this.pathOf(other), b: this.pathOf(number), cell: [cx, cy, cz] });
+        }
+      }
+    }
     return overlaps;
   }
 
-  private claim({ cells, pos }: Entry, number: number): void {
-    for (const [x, y, z] of cells) {
-      if (!this.read(pos[0] + x, pos[1] + y, pos[2] + z)) this.write(pos[0] + x, pos[1] + y, pos[2] + z, number);
+  private reserve(size: number): void {
+    if (size <= this.kind.length) return;
+    const room = Math.max(size, Math.min(this.kind.length * 2, this.kind.length + 1_000_000));
+    const { kind, pos } = this;
+    this.kind = new Uint32Array(room);
+    this.kind.set(kind);
+    this.pos = new Int16Array(room * 3);
+    this.pos.set(pos);
+  }
+
+  /** Takes the empty ones of its cells. */
+  private claim({ first, count }: Group): void {
+    for (let n = first; n < first + count; n++) {
+      const { cells } = this.kinds[this.kind[n]];
+      const [x, y, z] = [this.pos[n * 3], this.pos[n * 3 + 1], this.pos[n * 3 + 2]];
+      for (let c = 0; c < cells.length; c += 3) {
+        if (!this.read(x + cells[c], y + cells[c + 1], z + cells[c + 2])) this.write(x + cells[c], y + cells[c + 1], z + cells[c + 2], n);
+      }
     }
   }
 
-  remove(path: string): boolean {
-    const number = this.numbers.get(path);
-    if (number === undefined) return false;
-    const { cells, pos } = this.entries[number]!;
-    for (const [x, y, z] of cells) {
-      if (this.read(pos[0] + x, pos[1] + y, pos[2] + z) === number) this.write(pos[0] + x, pos[1] + y, pos[2] + z, 0);
+  /** Removes what was added under this name. */
+  remove(name: string): boolean {
+    const group = this.groups.get(name);
+    if (!group) return false;
+    const { first, count } = group;
+    for (let n = first; n < first + count; n++) {
+      const { cells } = this.kinds[this.kind[n]];
+      const [x, y, z] = [this.pos[n * 3], this.pos[n * 3 + 1], this.pos[n * 3 + 2]];
+      for (let c = 0; c < cells.length; c += 3) {
+        if (this.read(x + cells[c], y + cells[c + 1], z + cells[c + 2]) === n) this.write(x + cells[c], y + cells[c + 1], z + cells[c + 2], 0);
+      }
     }
-    this.entries[number] = undefined;
-    this.numbers.delete(path);
+    this.groups.delete(name);
+    this.count -= count;
     this.box = undefined;
     // The freed cells may be part of another brick that was added later.
-    if (this.clashes) this.numbers.forEach((n) => this.claim(this.entries[n]!, n));
+    if (this.clashes) for (const other of this.groups.values()) this.claim(other);
     return true;
+  }
+
+  /** The same without some of the names. */
+  without(names: ReadonlySet<string>): Grid {
+    const out = new Grid();
+    out.reserve(this.next);
+    for (const { name, first, count, tail } of this.groups.values()) {
+      if (names.has(name)) continue;
+      const bricks = this.kinds.map((k) => k.brick);
+      out.addMass(name, { count, bricks, brick: this.kind.subarray(first, first + count), pos: this.pos.subarray(first * 3, (first + count) * 3), tail });
+    }
+    return out;
   }
 
   /** Lowest and highest cell of the space that the bricks take, `max` not included, or null if there are none. */
   bounds(): { min: Vec3; max: Vec3 } | null {
     if (this.box !== undefined) return this.box;
     let box: { min: Vec3; max: Vec3 } | null = null;
-    for (const entry of this.entries) {
-      if (!entry) continue;
-      const { pos, brick } = entry;
+    for (const { count, min, max } of this.groups.values()) {
+      if (!count) continue;
       box ??= { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
       for (let a = 0; a < 3; a++) {
-        box.min[a] = Math.min(box.min[a], pos[a]);
-        box.max[a] = Math.max(box.max[a], pos[a] + brick.size[a]);
+        box.min[a] = Math.min(box.min[a], min[a]);
+        box.max[a] = Math.max(box.max[a], max[a]);
       }
     }
     return (this.box = box);
   }
 
   /** The numbers of the bricks whose studs hold the given one from below, and whether it stands on the ground. */
-  private below({ brick, pos }: Entry, visit: (number: number, x: number, y: number, z: number) => void): boolean {
+  private below(n: number, visit: (number: number, x: number, y: number, z: number) => void): boolean {
     let grounded = false;
-    for (const socket of brick.sockets) {
-      const x = pos[0] + socket[0];
-      const y = pos[1] + socket[1];
-      const z = pos[2] + socket[2];
+    const { sockets } = this.kinds[this.kind[n]];
+    for (let s = 0; s < sockets.length; s += 3) {
+      const x = this.pos[n * 3] + sockets[s];
+      const y = this.pos[n * 3 + 1] + sockets[s + 1];
+      const z = this.pos[n * 3 + 2] + sockets[s + 2];
       if (z === 0) grounded = true;
       else if (this.studAt(x, y, z - 1)) visit(this.read(x, y, z - 1), x, y, z);
     }
@@ -195,33 +363,41 @@ export class Grid {
 
   /** Whether there is a stud on top of this cell. */
   studAt(x: number, y: number, z: number): boolean {
-    const entry = this.entries[this.read(x, y, z)];
-    if (!entry) return false;
-    const { brick, pos, studs } = entry;
-    return studs[cellIndex(brick.size, x - pos[0], y - pos[1], z - pos[2])] === 1;
+    const n = this.read(x, y, z);
+    if (!n) return false;
+    const { brick, studs } = this.kinds[this.kind[n]];
+    return studs[cellIndex(brick.size, x - this.pos[n * 3], y - this.pos[n * 3 + 1], z - this.pos[n * 3 + 2])] === 1;
   }
 
-  /** For each brick the ones it is connected to, above and below, and the bricks that stand on the ground. */
+  /** For each name the ones that it is connected to, above and below, and those that stand on the ground. */
   connections(): { links: Map<string, Set<string>>; grounded: Set<string> } {
     const links = new Map<string, Set<string>>();
     const grounded = new Set<string>();
-    for (const path of this.numbers.keys()) links.set(path, new Set());
-    this.numbers.forEach((n, path) => {
-      const onGround = this.below(this.entries[n]!, (number) => {
-        if (number === n) return;
-        const other = this.entries[number]!.path;
-        links.get(path)!.add(other);
-        links.get(other)!.add(path);
-      });
-      if (onGround) grounded.add(path);
-    });
+    const groupOf = new Uint32Array(this.next);
+    this.list.forEach(({ first, count }, g) => groupOf.fill(g, first, first + count));
+    for (const name of this.groups.keys()) links.set(name, new Set());
+    for (const { name, first, count } of this.groups.values()) {
+      const mine = groupOf[first];
+      const own = links.get(name)!;
+      let last = mine;
+      const visit = (number: number) => {
+        const group = groupOf[number];
+        if (group === mine || group === last) return;
+        last = group;
+        const other = this.list[group].name;
+        own.add(other);
+        links.get(other)!.add(name);
+      };
+      for (let n = first; n < first + count; n++) if (this.below(n, visit)) grounded.add(name);
+    }
     return { links, grounded };
   }
 
   /** The bricks that no chain of connections holds to the ground, in the order in which they were added. */
   loose(): string[] {
     // Everything that is connected gets the same root; 0 is the ground.
-    const roots = Int32Array.from(this.entries, (_, n) => n);
+    const roots = new Int32Array(this.next);
+    for (let n = 0; n < roots.length; n++) roots[n] = n;
     const root = (n: number): number => {
       while (roots[n] !== n) n = roots[n] = roots[roots[n]];
       return n;
@@ -232,41 +408,76 @@ export class Grid {
       if (x < y) roots[y] = x;
       else roots[x] = y;
     };
-    this.numbers.forEach((n) => {
-      if (this.below(this.entries[n]!, (other) => join(n, other))) join(n, 0);
-    });
+    let current = 0;
+    const visit = (other: number) => join(current, other);
+    for (const { first, count } of this.groups.values()) {
+      for (current = first; current < first + count; current++) if (this.below(current, visit)) join(current, 0);
+    }
     const out: string[] = [];
-    this.numbers.forEach((n, path) => {
-      if (root(n) !== 0) out.push(path);
-    });
+    for (const { name, first, count, tail } of this.groups.values()) {
+      for (let i = 0; i < count; i++) if (root(first + i) !== 0) out.push(name + tail(i));
+    }
     return out;
   }
 
-  /** The bricks with studs of which each one is in a socket: nobody can see them. */
+  /** For each number 1 if the brick has studs and each one is in a socket: nobody can see them. */
+  covered(): Uint8Array {
+    const left = new Int32Array(this.next);
+    const out = new Uint8Array(this.next);
+    for (const { first, count } of this.groups.values()) for (let n = first; n < first + count; n++) left[n] = this.kinds[this.kind[n]].brick.studs.length;
+    let current = 0;
+    const visit = (other: number, x: number, y: number, z: number) => {
+      // Of overlapping bricks only one counts, or a stud would be covered twice.
+      if (other === current || this.read(x, y, z) !== current) return;
+      if (--left[other] === 0) out[other] = 1;
+    };
+    for (const { first, count } of this.groups.values()) for (current = first; current < first + count; current++) this.below(current, visit);
+    return out;
+  }
+
+  /** The paths of the bricks for which covered() is 1. */
   coveredStuds(): Set<string> {
-    const left = Int32Array.from(this.entries, (entry) => entry?.brick.studs.length ?? 0);
-    const covered = new Set<string>();
-    this.numbers.forEach((n) => {
-      this.below(this.entries[n]!, (other, x, y, z) => {
-        // Of overlapping bricks only one counts, or a stud would be covered twice.
-        if (other === n || this.read(x, y, z) !== n) return;
-        if (--left[other] === 0) covered.add(this.entries[other]!.path);
-      });
-    });
-    return covered;
+    const out = new Set<string>();
+    this.covered().forEach((on, n) => on && out.add(this.pathOf(n)));
+    return out;
   }
 }
+
+/** Lets bricks fall from above, as a group: see dropMass(). */
+export const dropLayer = (grid: Grid, items: readonly Placed[], ignore?: ReadonlySet<string>): number => dropMass(grid, massOf(items), [0, 0], ignore);
 
 /**
  * Lets bricks fall from above, as a group, and returns by how many layers to raise them so that they rest
  * on the first thing below, or on the ground. Their own z counts from the lowest layer of the group.
  */
-export function dropLayer(grid: Grid, items: readonly Placed[], ignore?: ReadonlySet<string>): number {
-  let z = Math.max(0, grid.bounds()?.max[2] ?? 0);
-  const fits = (layer: number) =>
-    items.every(({ pos: [x, y, own], ...rest }) => !grid.collisions({ ...rest, pos: [x, y, own + layer] }, ignore).length);
-  while (z > 0 && fits(z - 1)) z--;
-  return z;
+export function dropMass(grid: Grid, { count, bricks, brick, pos }: Mass, [dx, dy]: readonly [number, number], ignore?: ReadonlySet<string>): number {
+  const box = grid.bounds();
+  if (!box || box.max[2] <= 0) return 0;
+  // What a column hits first is its lowest cell, on the highest one of the grid.
+  const lowest = new Map<number, number>();
+  const forms = bricks.map(kindOf);
+  for (let i = 0; i < count; i++) {
+    const { cells } = forms[brick[i]];
+    for (let c = 0; c < cells.length; c += 3) {
+      const [x, y, z] = [pos[i * 3] + cells[c] + dx, pos[i * 3 + 1] + cells[c + 1] + dy, pos[i * 3 + 2] + cells[c + 2]];
+      if (x < box.min[0] || y < box.min[1] || x >= box.max[0] || y >= box.max[1]) continue;
+      const key = (x - box.min[0]) * 65536 + (y - box.min[1]);
+      if (!(lowest.get(key)! <= z)) lowest.set(key, z);
+    }
+  }
+  let layer = 0;
+  for (const [key, low] of lowest) {
+    const x = Math.floor(key / 65536) + box.min[0];
+    const y = (key % 65536) + box.min[1];
+    // Only what would raise it further.
+    for (let z = box.max[2] - 1; z >= low + layer; z--) {
+      const n = grid.numberAt(x, y, z);
+      if (!n || ignore?.has(grid.pathOf(n))) continue;
+      layer = z + 1 - low;
+      break;
+    }
+  }
+  return layer;
 }
 
 /**

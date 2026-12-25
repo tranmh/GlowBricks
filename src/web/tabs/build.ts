@@ -5,7 +5,7 @@ import {
   LIGHTS_OUT,
   LIMITS,
   OpError,
-  ownId,
+  compactBuild,
   resolveBuild,
   stepsOf,
   UNSAVED,
@@ -385,10 +385,12 @@ export function create(app: App): Tab {
         if (filling) return void change(ops!);
         const inside = (v: number, a: number, size: number) => v <= Math.max(from[a], to[a]) && v + size > Math.min(from[a], to[a]);
         const found = new Set(e.shiftKey ? selected : []);
-        for (const { path, brickId, pos, rot } of resolveBuild(doc(), client.lib).pieces) {
-          const size = client.lib.brick(brickId)?.size ?? [1, 1, 1];
-          const [w, d] = rot % 2 ? [size[1], size[0]] : size;
-          if (inside(pos[0], 0, w) && inside(pos[1], 1, d) && (layer === null || pos[2] <= layer)) found.add(ownId(path));
+        const { count, defs, def, pos, rot, own, ids } = compactBuild(doc(), client.lib);
+        for (let i = 0; i < count; i++) {
+          const { size } = defs[def[i]];
+          const odd = rot[i] % 2;
+          const [x, y, z] = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+          if (inside(x, 0, size[odd]) && inside(y, 1, size[1 - odd]) && (layer === null || z <= layer)) found.add(ids[own[i]]);
         }
         mode = 'normal';
         several = found.size > 0;

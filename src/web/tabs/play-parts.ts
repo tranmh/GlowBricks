@@ -1,5 +1,5 @@
 /** What a kid has to take out of the box for one building step. */
-import { brickOf, resolveBuild, type BuildDef, type Library, type Look, type StepFrame } from '../../engine/index.js';
+import { brickOf, compactBuild, pieceAt, type BuildDef, type Library, type Look, type StepFrame } from '../../engine/index.js';
 
 export interface Needed {
   kind: 'brick' | 'build';
@@ -24,25 +24,20 @@ export function neededFor(build: BuildDef, frame: StepFrame, lib: Library): Need
     return [{ kind: 'build', id, name: nameOf(id), count: frame.repeat }];
   }
 
-  const flat = new Map(resolveBuild(build, lib).pieces.map((p) => [p.path, p]));
+  const bricks = compactBuild(build, lib);
   /** How many ids of a path lead to the build that this step belongs to. */
   const depth = frame.path.length - 1;
   const inside: BuildDef | undefined = depth ? lib.build(frame.path[depth]) : build;
   const children = new Map(inside?.pieces.map((p) => [p.id, p.build]));
-  const units = new Set<string>();
-  for (const path of frame.newPieces) {
+  // A brick or a finished child build each.
+  for (const [first] of frame.newSpans) {
+    const { path, brickId, color, accent, glow, glowColor, effect } = pieceAt(bricks, first);
     const ids = path.split('/');
     const child = children.get(ids[depth]);
     if (ids.length > depth + 1 && child !== undefined) {
-      const unit = ids.slice(0, depth + 1).join('/');
-      if (units.has(unit)) continue;
-      units.add(unit);
       add(`build ${child}`, () => ({ kind: 'build', id: child, name: nameOf(child) }));
       continue;
     }
-    const piece = flat.get(path);
-    if (!piece) continue;
-    const { brickId, color, accent, glow, glowColor, effect } = piece;
     const look: Look = { color, accent, ...(glow ? { glow, effect } : {}), ...(glowColor ? { glowColor } : {}) };
     add(`brick ${brickId} ${JSON.stringify(look)}`, () => ({ kind: 'brick', id: brickId, name: brickOf(lib, brickId).name, look }));
   }

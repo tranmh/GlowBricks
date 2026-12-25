@@ -87,7 +87,8 @@ const BULK_HEAD = VERTEX_HEAD.replace(/attribute vec\d i\w+;/g, '') + /* glsl */
   vec4 iFx;
   float there;
   vec2 quarter;
-  vec3 linearRgb(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+  // Very close to the exact curve, whose powers would take a large part of the time for millions of bricks.
+  vec3 linearRgb(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
   vec3 turned(vec3 v) { return vec3(quarter.x * v.x + quarter.y * v.z, v.y, quarter.x * v.z - quarter.y * v.x); }
   #ifdef BULK_OWN
     attribute vec4 iStyle;
@@ -372,6 +373,11 @@ const NEAR_VERTICES = 3_000_000;
 const NEAR_VERTICES_PLAIN = 500_000;
 /** From this size on, in pixels for a cell, the studs of a large unit are drawn. */
 const NEAR_PIXELS = 8;
+/** So many bricks of large units are drawn one by one; what is further away is merged. */
+const FAR_BRICKS = 1_000_000;
+const FAR_BRICKS_PLAIN = 600_000;
+/** From this size on, in pixels for a cell, one would see that bricks are merged. */
+const MERGE_PIXELS = 14;
 
 export interface Style {
   mark?: Mark;
@@ -398,7 +404,10 @@ export class PieceSet {
   /** Set when bricks, places or glow have changed, for the light on the ground. */
   lightChanged = true;
 
-  constructor(private readonly material: THREE.Material) {}
+  constructor(
+    private readonly material: THREE.Material,
+    private readonly ghost = false,
+  ) {}
 
   get size(): number {
     return this.count;
@@ -475,7 +484,7 @@ export class PieceSet {
     const known = this.bulks.get(name);
     if (known?.build === build) return known.reset();
     this.remove(name);
-    const bulk = Bulk.unit(build);
+    const bulk = Bulk.unit(build, this.ghost);
     this.bulks.set(name, bulk);
     this.group.add(bulk.group);
     this.moving = undefined;
@@ -579,25 +588,55 @@ export class PieceSet {
     if (bulk.styleOwn(style)) this.lightChanged = true;
   }
 
+  /** For a large unit: `chosen` has for each brick the place of its style in `styles`. */
+  styleBulk(name: string, styles: readonly Style[], chosen: ArrayLike<number>): void {
+    if (this.bulks.get(name)?.styleBricks(styles, chosen)) this.lightChanged = true;
+  }
+
   /** The same for a whole unit. */
   styleUnit(name: string, style: Style): void {
     this.bulks.get(name)?.styleUnit(style);
     this.style(name, () => style);
   }
 
-  /** Draws the large units that are near with their studs. `height` is that of the picture in pixels. */
-  chooseDetail(camera: THREE.PerspectiveCamera, height: number): void {
+  /**
+   * Draws the parts of the large units that are near with their studs, and those far away with merged bricks if there are
+   * too many. `height` is that of the picture in pixels, `exact` merges nothing.
+   */
+  chooseDetail(camera: THREE.PerspectiveCamera, height: number, exact = false): void {
     if (!this.bulks.size) return;
     const pixels = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
-    const near = [...this.bulks.values()]
-      .map((bulk) => ({ bulk, size: bulk.cellPixels(camera.position, pixels) }))
-      .sort((a, b) => b.size - a.size);
-    let left = this.plain ? NEAR_VERTICES_PLAIN : NEAR_VERTICES;
-    for (const { bulk, size } of near) {
+    camera.updateMatrixWorld();
+    view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const tiles = [...this.bulks.values()].flatMap((bulk) => bulk.look(camera.position, pixels, view)).sort((a, b) => b.pixels - a.pixels);
+    let corners = this.plain ? NEAR_VERTICES_PLAIN : NEAR_VERTICES;
+    const far: typeof tiles = [];
+    let bricks = this.plain ? FAR_BRICKS_PLAIN : FAR_BRICKS;
+    let total = 0;
+    for (const seen of tiles) {
+      const { unit, tile, pixels: size } = seen;
+      const { vertices, count } = unit.tile(tile);
       // One that has them keeps them a little longer, so that they do not flicker.
-      const wanted = size > NEAR_PIXELS * (bulk.detailed ? 0.85 : 1) && bulk.vertices <= left;
-      if (wanted) left -= bulk.vertices;
-      bulk.detailed = wanted;
+      if (size > NEAR_PIXELS * (unit.detailOf(tile) === 'near' ? 0.85 : 1) && vertices <= corners) {
+        corners -= vertices;
+        bricks -= count;
+        unit.setDetail(tile, 'near');
+      } else {
+        far.push(seen);
+        total += count;
+      }
+    }
+    if (exact || total <= bricks) {
+      for (const { unit, tile } of far) unit.setDetail(tile, 'far');
+      return;
+    }
+    // All are merged, and as many as possible of the nearest ones are not.
+    for (const { unit, tile } of far) bricks -= unit.mergedCount(tile);
+    for (const { unit, tile, pixels: size } of far) {
+      const more = unit.tile(tile).count - unit.mergedCount(tile);
+      const single = more <= 0 || size > MERGE_PIXELS || more * (unit.detailOf(tile) === 'merged' ? 1.15 : 1) <= bricks;
+      if (single) bricks -= more;
+      unit.setDetail(tile, single ? 'far' : 'merged');
     }
   }
 
@@ -697,6 +736,8 @@ export class PieceSet {
   }
 }
 
+const view = new THREE.Frustum();
+const viewMatrix = new THREE.Matrix4();
 const COS = [1, 0, -1, 0];
 const SIN = [0, 1, 0, -1];
 const NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0);

@@ -73,6 +73,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
+  boxOfBricks,
   cameraEye,
   compileBrick,
   fromScene,
@@ -94,9 +95,9 @@ import {
 } from '../engine/index.js';
 import type { Surroundings } from './backdrop.js';
 import { STUD_WIDTH } from './geometry.js';
-import { alongAxis, handleSpots, landing, onPlane, partGrid, placedOf, problemsOf, type Problems, type Ray, type Spot, type SpotOptions } from './placing.js';
+import { alongAxis, handleSpots, landing, onPlane, partGrid, problemsOf, type Problems, type Ray, type Spot, type SpotOptions } from './placing.js';
 import { Renderer, setDepth, World } from './renderer.js';
-import { ACTOR, ANGLES, boxOf, MODEL, Show, type Box } from './show.js';
+import { ACTOR, ANGLES, Ghost, MODEL, Show, type Box } from './show.js';
 import { Studio, type Shelf } from './studio.js';
 import type { Mark } from './pieces.js';
 
@@ -201,6 +202,7 @@ export class Stage {
   /** The moment that showScene() shows. */
   private still: { scene: Scene; seconds: number } | null = null;
   private fitted = 0;
+  private readonly held: Ghost;
   private reduced: { grid: Grid; from: Grid; key: string } | null = null;
   private press: { x: number; y: number; time: number; hit: StageHit } | null = null;
   private drag: { drag: Drag; pointer: number } | null = null;
@@ -213,6 +215,7 @@ export class Stage {
     this.holder.className = 'stage-canvas';
     this.renderer = new Renderer(this.holder, this.world);
     this.show = new Show(this.world, shelf.lib);
+    this.held = new Ghost(this.world.ghost, shelf.lib);
     this.studio = new Studio(this.renderer, shelf);
     this.world.overlay.add(this.tools.group);
     this.canvas = this.renderer.canvas;
@@ -335,7 +338,7 @@ export class Stage {
 
   showBuild(build: BuildDef, { layer }: { layer?: number } = {}): void {
     const other = this.begin(`build ${build.id}`);
-    this.show.build(build, layer === undefined ? undefined : ({ pos }) => pos[2] <= layer);
+    this.show.build(build, layer === undefined ? undefined : (low) => low <= layer);
     this.restyle();
     if (other) this.fit(DEFAULT_ANGLE, false);
   }
@@ -413,21 +416,16 @@ export class Stage {
     } else if (this.show.analysis && !this.subject.startsWith('steps')) {
       pieces.styleOwn(MODEL, (id) => ({ mark: markOf(id), hidden: this.hidden.has(id) }));
       if (selected.size) {
-        const boxes = new Map<string, Box>();
-        for (const piece of this.show.pieces) {
-          const id = ownId(piece.path);
+        const boxes: Box[] = [];
+        const { bricks } = this.show.analysis;
+        for (let from = 0, to = 0; from < bricks.count; from = to) {
+          while (to < bricks.count && bricks.own[to] === bricks.own[from]) to++;
+          const id = bricks.ids[bricks.own[from]];
           if (!selected.has(id) || this.hidden.has(id)) continue;
-          const box = boxOf([piece], this.shelf.lib)!;
-          const known = boxes.get(id);
-          if (!known) boxes.set(id, box);
-          else {
-            for (let a = 0; a < 3; a++) {
-              known.min[a] = Math.min(known.min[a], box.min[a]);
-              known.max[a] = Math.max(known.max[a], box.max[a]);
-            }
-          }
+          const { origin, size } = boxOfBricks(bricks, [from, to]);
+          boxes.push({ min: origin, max: [origin[0] + size[0], origin[1] + size[1], origin[2] + size[2]] });
         }
-        this.tools.boxes(boxes.values());
+        this.tools.boxes(boxes);
       }
     }
     this.renderer.invalidate();
@@ -439,9 +437,7 @@ export class Stage {
     if (!ids.length) return from;
     const key = ids.join(' ');
     if (this.reduced?.from !== from || this.reduced.key !== key) {
-      const gone = new Set(ids);
-      const rest = (this.show.analysis?.pieces ?? []).filter((p) => !gone.has(ownId(p.path)));
-      this.reduced = { from, key, grid: new Grid(placedOf(rest, this.shelf.lib)) };
+      this.reduced = { from, key, grid: from.without(new Set(ids)) };
     }
     return this.reduced.grid;
   }
@@ -451,11 +447,8 @@ export class Stage {
   }
 
   ghost(pieces: readonly Piece[] | null | undefined, fits = true): void {
-    const { ghost } = this.world;
-    if (pieces?.length) {
-      const { pieces: flat } = this.show.analyse({ id: 'ghost', name: '', pieces: [...pieces] });
-      ghost.set(MODEL, flat, this.shelf.lib, { allStuds: true });
-    } else ghost.clear();
+    if (pieces?.length) this.held.show(pieces);
+    else this.held.clear();
     this.world.ghostFits = fits;
     this.renderer.invalidate();
   }

@@ -133,7 +133,10 @@ function buildOrder(build: BuildDef | undefined, lib: Library): { rank: Int32Arr
   if (!build) return { rank: new Int32Array(1), count: 1 };
   const ranks = new Map(stepsOf(build).flatMap((s) => s.pieces).map((id, i) => [id, i]));
   const byPiece = build.pieces.map((p) => ranks.get(p.id) ?? 0);
-  return { rank: Int32Array.from(ownPieces(build, lib), (i) => byPiece[i]), count: Math.max(1, ranks.size) };
+  const own = ownPieces(build, lib);
+  const rank = new Int32Array(own.length);
+  for (let i = 0; i < rank.length; i++) rank[i] = byPiece[own[i]];
+  return { rank, count: Math.max(1, ranks.size) };
 }
 
 /** The value of something that each action takes from wherever it is to a new value. */
@@ -184,7 +187,9 @@ function lifts({ rank, count }: { rank: Int32Array; count: number }, k: number):
     const left = 1 - clamp((k - start) / FLIGHT);
     byRank[i] = k < start ? -1 : LIFT_LAYERS * left * left;
   }
-  return Float32Array.from(rank, (r) => byRank[r]);
+  const out = new Float32Array(rank.length);
+  for (let i = 0; i < out.length; i++) out[i] = byRank[rank[i]];
+  return out;
 }
 
 function pose(track: Track, t: number): { pose: ActorPose; ground: Vec3 } {

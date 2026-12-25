@@ -29,6 +29,8 @@ import { RequestError, type By, type Workbench } from './state.js';
 export interface Ctx {
   bench: Workbench;
   by: By;
+  /** Nobody reads the text of a whole item, which is as long as the item. */
+  brief?: boolean;
   /** Where the page can be opened, including the token if one is needed. */
   viewerUrl(): string;
   /** Addresses for other devices, if they differ from viewerUrl. */
@@ -113,7 +115,7 @@ function render(kind: DocKind, item: DocTypes[DocKind], { bench }: Ctx, options:
     if (!frame) throw new Error(frames.length ? `There is no step ${step}: use 0 to ${frames.length - 1}` : 'There are no steps, because there are no pieces');
     return lines(
       `Picture ${step} of the building steps (0 to ${frames.length - 1}): "${frame.title}"${frame.note ? `. ${frame.note}` : ''}`,
-      renderBuild(build, bench.lib, { angle, layer, shown: frame.shown }),
+      renderBuild(build, bench.lib, { angle, layer, frame }),
     );
   } catch (e) {
     throw new RequestError((e as Error).message);
@@ -141,11 +143,11 @@ function edit<K extends DocKind>(ctx: Ctx, kind: K, { ops, expect_revision, view
 
 function got(ctx: Ctx, kind: DocKind, id: string | undefined) {
   const item = ctx.bench.get(kind, id ?? null);
-  if (id !== undefined) return { text: JSON.stringify(item), item, copy: {} };
+  if (id !== undefined) return { text: ctx.brief ? '' : JSON.stringify(item), item, copy: {} };
   const { revision, dirty, lastId } = ctx.bench.fullChange(kind);
   const intro = `The working copy, revision ${revision}, ${dirty ? 'with unsaved changes' : 'without unsaved changes'}:`;
   // A page that has lost track goes on from here.
-  return { text: `${intro}\n${JSON.stringify(item)}`, item, copy: { revision, lastId } };
+  return { text: ctx.brief ? '' : `${intro}\n${JSON.stringify(item)}`, item, copy: { revision, lastId } };
 }
 
 function opened<K extends DocKind>(ctx: Ctx, kind: K, id: string | undefined, item: (Omit<DocTypes[K], 'id'> & { id?: string }) | undefined) {

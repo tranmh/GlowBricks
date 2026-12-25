@@ -141,6 +141,8 @@ export function checkBuild(def: BuildDef, lib: Library, draft = false): BuildChe
   // Missing pieces of the build itself have been reported above.
   const reported = def.pieces.some((p) => (p.build !== undefined ? !findHead(lib, p.build) : !lib.brick(p.brick ?? '')));
   if (!reported) problems.push(...analysis.broken);
+  // Of what is far too large nobody has to know how it fits.
+  if (analysis.count > LIMITS.resolvedPieces) return { problems, warnings: [], analysis };
   if (analysis.overlaps.length) problems.push(`Pieces overlap: ${describeOverlaps(analysis.overlaps)}`);
   return { problems, warnings: analysis.loose.length ? [describeLoose(analysis.loose)] : [], analysis };
 }

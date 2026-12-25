@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import {
   LIMITS,
   narrationKey,
-  playbackSteps,
+  countSteps,
   sceneSeconds,
   type CommandArgs,
   type DocKind,
@@ -119,7 +119,7 @@ export class Player extends EventEmitter<{ change: [] }> {
     const item = this.shelf.find(show.kind, show.id);
     if (!item) return false;
     if (mode === 'steps') {
-      const stepCount = playbackSteps(item as DocTypes['build'], this.shelf.lib).length;
+      const stepCount = this.stepsOf(item as DocTypes['build']);
       this.fields = { ...this.fields, stepCount, step: Math.max(0, Math.min(this.fields.step, stepCount - 1)) };
     } else if (mode === 'story') {
       const { scenes } = item as DocTypes['story'];
@@ -129,6 +129,13 @@ export class Player extends EventEmitter<{ change: [] }> {
     }
     return true;
   }
+
+  /** Counting the steps of a large build takes a while, and each step asks for it. */
+  private stepsOf(build: DocTypes['build']): number {
+    if (this.counted?.build !== build) this.counted = { build, steps: countSteps(build, this.shelf.lib) };
+    return this.counted.steps;
+  }
+  private counted: { build: DocTypes['build']; steps: number } | null = null;
 
   private schedule(): void {
     clearTimeout(this.timer);
@@ -162,6 +169,7 @@ export class Player extends EventEmitter<{ change: [] }> {
 
   /** The library has changed, or only the working copy of this kind. */
   refresh(kind?: DocKind): void {
+    this.counted = null;
     const before = { ...this.fields, sceneMs: this.sceneMs };
     if (!before.show || (kind && (before.show.kind !== kind || before.show.id !== null))) return;
     if (!this.measure()) return this.clear();
@@ -192,7 +200,7 @@ export class Player extends EventEmitter<{ change: [] }> {
       if (!length) throw new RequestError('The story has no scenes yet');
       this.begin({ ...none, show, mode: 'story', scene: within(scene ?? 0, length, 'scene'), playing: true });
     } else if (mode === 'steps' || step !== undefined) {
-      const { length } = playbackSteps(item as DocTypes['build'], this.shelf.lib);
+      const length = this.stepsOf(item as DocTypes['build']);
       if (!length) throw new RequestError('The build has no pieces yet');
       this.begin({ ...none, show, mode: 'steps', step: within(step ?? 0, length, 'step') });
     } else {

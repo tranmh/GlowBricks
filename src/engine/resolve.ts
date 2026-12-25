@@ -1,5 +1,5 @@
-import { compileBrick } from './brick.js';
-import { Grid, type Overlap, type Placed } from './grid.js';
+import { compactBuild, massOfBuild, type CompactBuild } from './compact.js';
+import { Grid, type Overlap } from './grid.js';
 import { LIMITS } from './limits.js';
 import { addTurns, turnBox, turnSize } from './parts.js';
 import type { BrickDef, BuildDef, Color, Effect, Piece, StoryDef, Turn, Vec3 } from './types.js';
@@ -221,8 +221,6 @@ interface Expanded {
   /** Lowest corner and extent. */
   origin: Vec3;
   size: Vec3;
-  missing: string[];
-  cycles: string[];
   tooMany: boolean;
 }
 
@@ -234,7 +232,7 @@ interface Expansion {
 }
 
 function expand(build: BuildDef, run: Expansion): Expanded {
-  const out: Expanded = { pieces: [], origin: [0, 0, 0], size: [0, 0, 0], missing: [], cycles: [], tooMany: false };
+  const out: Expanded = { pieces: [], origin: [0, 0, 0], size: [0, 0, 0], tooMany: false };
   const min: Vec3 = [Infinity, Infinity, Infinity];
   const max: Vec3 = [-Infinity, -Infinity, -Infinity];
   const cover = (pos: Vec3, size: Vec3) => {
@@ -266,15 +264,12 @@ function expand(build: BuildDef, run: Expansion): Expanded {
   for (const piece of build.pieces) {
     if (piece.build === undefined) {
       const def = run.lib.brick(piece.brick ?? '');
-      if (!def) out.missing.push(`The brick "${piece.brick ?? ''}" (${piece.id})`);
       pushBrick(def ? piece : { id: piece.id, pos: piece.pos, rot: piece.rot }, def ?? MISSING_BRICK);
       continue;
     }
 
     const childDef = run.open.has(piece.build) ? undefined : run.lib.build(piece.build);
     if (!childDef) {
-      if (run.open.has(piece.build)) out.cycles.push(`"${piece.build}" (${piece.id})`);
-      else out.missing.push(`The build "${piece.build}" (${piece.id})`);
       pushBrick({ id: piece.id, pos: piece.pos, rot: piece.rot }, MISSING_BRICK);
       continue;
     }
@@ -283,8 +278,6 @@ function expand(build: BuildDef, run: Expansion): Expanded {
       run.open.add(piece.build);
       run.done.set(piece.build, (child = expand(childDef, run)));
       run.open.delete(piece.build);
-      out.missing.push(...child.missing.map((m) => `${m} in "${piece.build}"`));
-      out.cycles.push(...child.cycles.map((c) => `${c} in "${piece.build}"`));
     }
 
     const rot = piece.rot ?? 0;
@@ -315,8 +308,10 @@ function expand(build: BuildDef, run: Expansion): Expanded {
   return out;
 }
 
-function expandRoot(build: BuildDef, lib: Library): Expanded {
-  return expand(build, { lib, done: new Map(), open: new Set([build.id]) });
+/** All bricks as objects, without a look at how they fit together. */
+export function expandBricks(build: BuildDef, lib: Library): FlatPiece[] {
+  const { pieces } = expand(build, { lib, done: new Map(), open: new Set([build.id]) });
+  return pieces.map((p) => ({ ...p, effect: p.effect ?? 'steady', studsHidden: false }));
 }
 
 /** Lowest corner and extent of a build in its own coordinates. */
@@ -339,7 +334,7 @@ export function ownPieces(build: BuildDef, lib: Library): Uint16Array {
   const measure = measurer(lib);
   if (measure(headOf(build)).cyclic) {
     const places = new Map(build.pieces.map((p, i) => [p.id, i]));
-    return Uint16Array.from(resolveBuild(build, lib).pieces, ({ path }) => places.get(path.split('/', 1)[0])!);
+    return Uint16Array.from(expandBricks(build, lib), ({ path }) => places.get(path.split('/', 1)[0])!);
   }
   const counts = build.pieces.map(({ build: id }) => {
     const head = id === undefined || id === build.id ? undefined : findHead(lib, id);
@@ -353,11 +348,16 @@ export function ownPieces(build: BuildDef, lib: Library): Uint16Array {
 
 /** Everything there is to know about how a build fits together. */
 export interface BuildAnalysis {
+  /** An object for each brick. Of a large build take those of `bricks` instead. */
   pieces: FlatPiece[];
+  /** The same bricks as lists of numbers. */
+  bricks: CompactBuild;
+  /** Bricks after child builds are resolved, without a limit. */
+  count: number;
   /** Lowest corner. (0, 0, 0) for saved builds; a working copy may lie anywhere. */
   origin: Vec3;
   size: Vec3;
-  /** The resolved bricks by FlatPiece.path. */
+  /** The resolved bricks, under the names of the own pieces. Brick `i` of `bricks` has the number i + 1. */
   grid: Grid;
   /** Builds on the longest chain, this one included. */
   depth: number;
@@ -376,22 +376,53 @@ function once<T>(make: () => T): () => T {
   return () => (made ??= { value: make() }).value;
 }
 
+/** What does not exist, and what leads back to a build around it. The inside of each build is reported once. */
+function findBroken(build: BuildDef, lib: Library, done: Set<string>, open: Set<string>): { missing: string[]; cycles: string[] } {
+  const missing: string[] = [];
+  const cycles: string[] = [];
+  for (const { id, brick = '', build: child } of build.pieces) {
+    if (child === undefined) {
+      if (!lib.brick(brick)) missing.push(`The brick "${brick}" (${id})`);
+      continue;
+    }
+    if (open.has(child)) {
+      cycles.push(`"${child}" (${id})`);
+      continue;
+    }
+    if (done.has(child)) continue;
+    const def = lib.build(child);
+    if (!def) {
+      missing.push(`The build "${child}" (${id})`);
+      continue;
+    }
+    open.add(child);
+    const inside = findBroken(def, lib, done, open);
+    open.delete(child);
+    done.add(child);
+    for (const m of inside.missing) missing.push(`${m} in "${child}"`);
+    for (const c of inside.cycles) cycles.push(`${c} in "${child}"`);
+  }
+  return { missing, cycles };
+}
+
 /** Each part of the answer is worked out when it is asked for: of a large build often only the size is needed. */
 export function analyseBuild(build: BuildDef, lib: Library): BuildAnalysis {
   const measures = once(() => measurer(lib)(headOf(build)));
-  const expanded = once(() => expandRoot(build, lib));
+  const bricks = once(() => compactBuild(build, lib));
   const fitted = once(() => {
     const grid = new Grid();
     const overlaps: Overlap[] = [];
-    for (const { path, brickId, pos, rot } of expanded().pieces) {
-      const item: Placed = { path, brick: compileBrick(brickOf(lib, brickId)), pos, rot };
-      for (const overlap of grid.add(item)) overlaps.push(overlap);
+    const { own, ids, count } = bricks();
+    const mass = massOfBuild(bricks());
+    for (let from = 0, to = 0; from < count; from = to) {
+      while (to < count && own[to] === own[from]) to++;
+      for (const overlap of grid.addMass(ids[own[from]], mass, [0, 0, 0], from, to)) overlaps.push(overlap);
     }
     return { grid, overlaps };
   });
   const pieces = once(() => {
-    const covered = fitted().grid.coveredStuds();
-    return expanded().pieces.map((p): FlatPiece => ({ ...p, effect: p.effect ?? 'steady', studsHidden: covered.has(p.path) }));
+    const covered = fitted().grid.covered();
+    return expandBricks(build, lib).map((p, i) => ({ ...p, studsHidden: covered[i + 1] === 1 }));
   });
   const loose = once(() => fitted().grid.loose());
   const limits = once(() => {
@@ -406,11 +437,13 @@ export function analyseBuild(build: BuildDef, lib: Library): BuildAnalysis {
     return out;
   });
   const broken = once(() => {
-    const { missing, cycles } = expanded();
+    const { missing, cycles } = findBroken(build, lib, new Set(), new Set([build.id]));
     return [...missing.map((m) => `${m} does not exist`), ...cycles.map((c) => `A build cannot contain itself: ${c}`)];
   });
   return {
     get pieces() { return pieces(); },
+    get bricks() { return bricks(); },
+    get count() { return measures().count; },
     get origin() { return measures().origin; },
     get size() { return measures().size; },
     get grid() { return fitted().grid; },
@@ -443,11 +476,18 @@ export interface ResolvedBuild {
   size: Vec3;
   warnings: string[];
 }
-/** All bricks of a build, in the build's own coordinates. Never fails: whatever is wrong becomes a warning. */
+/**
+ * All bricks of a build, in the build's own coordinates. Never fails: whatever is wrong becomes a warning. Each part is
+ * worked out when it is asked for.
+ */
 export function resolveBuild(build: BuildDef, lib: Library): ResolvedBuild {
   const analysis = analyseBuild(build, lib);
-  const { pieces, origin, size } = analysis;
-  return { pieces, origin, size, warnings: analysisWarnings(analysis) };
+  return {
+    get pieces() { return analysis.pieces; },
+    get origin() { return analysis.origin; },
+    get size() { return analysis.size; },
+    get warnings() { return analysisWarnings(analysis); },
+  };
 }
 
 // ---------------------------------------------------------------------------------------------

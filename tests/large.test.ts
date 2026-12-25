@@ -3,11 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  BUILTIN, childBuilds, compactBuild, createCatalog, EFFECTS, headOf, measurer, ownId, ownPieces, resolveBuild, SEEN, seenBricks, toHex,
+  analyseBuild, applyBuildOps, brickOf, BUILTIN, childBuilds, compactBuild, compileBrick, countSteps, createCatalog, dropLayer, dropMass, EFFECTS, Grid, headOf,
+  massOfBuild, massOf, measurer, ownId, ownPieces, pieceAt, playbackSteps, renderBuild, resolveBuild, SEEN, seenBricks, selectBricks, toHex,
   type BuildDef, type Catalog, type Piece, type Turn,
 } from '../src/engine/index.js';
 import { isPlainBuild, itemSchemas } from '../src/server/schemas.js';
 import { Workbench } from '../src/server/state.js';
+import { Bulk } from '../src/web/bulk.js';
+import { withLimits } from './limits.js';
 
 const build = (id: string, pieces: Piece[], more: Partial<BuildDef> = {}): BuildDef => ({ id, name: id, pieces, ...more });
 const hex = (rgb: number) => `#${rgb.toString(16).padStart(6, '0')}`;
@@ -64,6 +67,105 @@ describe('compact builds', () => {
     expect(hidden(cube.map((p) => (p.id === 'p011' ? { ...p, brick: 'round-plate-1x1' } : p)))).toEqual([]);
     const seen = seenBricks(compactBuild(build('cube', cube), lib));
     expect(cube.map((p, i) => p.pos[2] === 2 ? seen[i] === SEEN.all : seen[i] !== SEEN.all).every(Boolean)).toBe(true);
+  });
+});
+
+describe('bricks without objects', () => {
+  it('have the same paths and looks as resolved ones, also where a build leads back to itself', () => {
+    for (const def of all) {
+      const { pieces } = resolveBuild(def, lib);
+      const c = compactBuild(def, lib);
+      const plain = ({ path, brickId, pos, rot, effect }: (typeof pieces)[number]) => ({ path, brickId, pos, rot, effect });
+      expect(pieces.map((_, i) => plain(pieceAt(c, i))), def.id).toEqual(pieces.map(plain));
+    }
+  });
+
+  it('fit together in a grid like bricks that are added one by one', () => {
+    for (const def of all) {
+      const { pieces } = resolveBuild(def, lib);
+      const { grid, overlaps, loose } = analyseBuild(def, lib);
+      const single = new Grid();
+      const found = pieces.flatMap(({ path, brickId, pos, rot }) => single.add({ path, brick: compileBrick(brickOf(lib, brickId)), pos, rot }));
+      expect([grid.size, grid.bounds(), overlaps, loose], def.id).toEqual([single.size, single.bounds(), found, single.loose()]);
+      expect([...grid.coveredStuds()], def.id).toEqual([...single.coveredStuds()]);
+      const first = def.pieces[0].id;
+      const rest = grid.without(new Set([first]));
+      grid.remove(first);
+      for (const { path, pos: [x, y, z] } of pieces) {
+        expect(rest.at(x, y, z), path).toBe(grid.at(x, y, z));
+        expect(grid.at(x, y, z)?.split('/')[0], path).not.toBe(first);
+      }
+    }
+  });
+
+  it('fall as far as bricks one by one, and fit only where nothing is', () => {
+    const grid = new Grid([{ path: 'a', brick: compileBrick(brickOf(lib, 'block-2x4')), pos: [2, 1, 0], rot: 0 }]);
+    const items = resolveBuild(child, lib).pieces.map(({ path, brickId, pos, rot }) => ({ path, brick: compileBrick(brickOf(lib, brickId)), pos, rot }));
+    const mass = massOfBuild(compactBuild(child, lib));
+    const z = dropMass(grid, mass, [0, 0]);
+    expect(z).toBe(dropLayer(grid, items));
+    expect([grid.fits(mass, [0, 0, z]), grid.fits(massOf(items), [0, 0, z - 1])]).toEqual([true, false]);
+  });
+
+  it('are counted in steps, and each step has its bricks', () => {
+    for (const def of all) {
+      const frames = playbackSteps(def, lib);
+      expect(countSteps(def, lib), def.id).toBe(frames.length);
+      const paths = resolveBuild(def, lib).pieces.map((p) => p.path);
+      if (frames.length) expect([...frames.at(-1)!.shown].sort(), def.id).toEqual([...paths].sort());
+    }
+  });
+});
+
+describe('a large build', () => {
+  // 64 x 64 x 60 plates with a hollow inside, from layers that are builds.
+  const row = build('row', Array.from({ length: 1024 }, (_, i) => ({ id: `r${i}`, brick: 'plate-1x1', pos: [i % 32, Math.floor(i / 32), 0], color: i % 2 ? '#ff0000' : '#0000ff' })));
+  const block = build('block-of-rows', Array.from({ length: 4 * 60 }, (_, i) => ({ id: `b${i}`, build: 'row', pos: [(i % 2) * 32, (Math.floor(i / 2) % 2) * 32, Math.floor(i / 4)] })));
+  const big = createCatalog({ builds: [row, block] }, BUILTIN);
+
+  it('is checked, changed and drawn as text brick by brick without a list of them', () => {
+    const { count, grid, overlaps, loose } = analyseBuild(block, big);
+    expect([count, grid.size, overlaps.length, loose.length]).toEqual([245_760, 245_760, 0, 0]);
+    const { item, warnings } = applyBuildOps(block, [{ op: 'add', brick: 'plate-2x2', at: [3, 3] }], big);
+    expect([item.pieces.at(-1)!.pos, warnings]).toEqual([[3, 3, 60], []]);
+    expect(renderBuild(block, big, { angle: 'top' })).toContain('245760 bricks');
+  });
+
+  it('is refused above the limit before anything is worked out', async () => {
+    await withLimits({ resolvedPieces: 245_760 }, () => {
+      expect(() => applyBuildOps(block, [{ op: 'add', brick: 'plate-2x2', at: [3, 3] }], big)).toThrow('245761 bricks');
+    });
+  });
+
+  it('is drawn in tiles, and from far away with merged bricks only where one can see them', () => {
+    const bricks = compactBuild(block, big);
+    const bulk = new Bulk(bricks, false);
+    const seen = seenBricks(bricks).filter((s) => s !== SEEN.nothing).length;
+    expect(bulk.tiles.reduce((n, t) => n + t.count, 0)).toBe(seen);
+    const cubes = bulk.tiles.flatMap((_, i) => bulk.mergedOf(i));
+    // The shell of 32 x 32 x 15 cubes.
+    expect(cubes.reduce((n, g) => n + g.instanceCount, 0)).toBe(32 * 32 * 15 - 30 * 30 * 13);
+    // A mixture of red and blue.
+    const [red, green, blue] = cubes[0].getAttribute('iPaint').array;
+    expect([red > 60, green, blue > 60, red + blue]).toEqual([true, 0, true, 255]);
+    bulk.dispose();
+  });
+
+  it('keeps thin things thin when bricks are merged', () => {
+    // A wall that is one cell thick.
+    const wall = build('wall', Array.from({ length: 64 }, (_, i): Piece => ({ id: `w${i}`, brick: 'plate-1x1', pos: [i % 8, 0, Math.floor(i / 8)] })));
+    const bulk = new Bulk(compactBuild(wall, big), false);
+    const [geometry, ...others] = bulk.mergedOf(0);
+    expect([others.length, geometry.instanceCount]).toEqual([0, 8]);
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox!;
+    expect([max.x - min.x, max.y - min.y, max.z - min.z]).toEqual([2, 2, 1]);
+  });
+
+  it('can be cut down to a layer', () => {
+    const bricks = compactBuild(block, big);
+    const layer = selectBricks(bricks, (i) => bricks.pos[i * 3 + 2] === 7);
+    expect([layer.count, layer.origin, layer.size]).toEqual([4096, [0, 0, 7], [64, 64, 1]]);
   });
 });
 

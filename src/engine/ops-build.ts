@@ -1,12 +1,13 @@
-import { cellIndex, compileBrick, turnBrick } from './brick.js';
+import { cellIndex } from './brick.js';
 import { isColor, toHex } from './color.js';
-import { dropLayer, Grid, type Placed } from './grid.js';
+import { compactBuild, massOfBuild } from './compact.js';
+import { dropMass, Grid, type Mass, type Overlap } from './grid.js';
 import { EFFECTS, LIMITS } from './limits.js';
 import { mirrorImage, sameCells, type MirrorImage, type Solid } from './mirror.js';
 import { addVec, given, idProblem, Ids, isWhole, list, newProblems, OpError, plural, setVerb, Tally, withFields, type Applied, type IdOptions } from './ops-common.js';
 import { addTurns, turnBox, turnSize } from './parts.js';
 import { basicBrick, type BasicFamily } from './presets/basics.js';
-import { brickOf, resolveBuild, wouldCycle, type BuildAnalysis, type Library } from './resolve.js';
+import { resolveBuild, wouldCycle, type BuildAnalysis, type Library } from './resolve.js';
 import { ownId, stepsOf, stepWarnings } from './steps.js';
 import { areasOf, courseOf, mergeArea, tileArea, type Area, type Rect } from './tiling.js';
 import type { BuildDef, BuildOp, Look, Piece, Sel, Step, Turn, Vec3 } from './types.js';
@@ -16,7 +17,7 @@ type Op<K extends BuildOp['op']> = Extract<BuildOp, { op: K }>;
 
 /** A brick or build at some turn, from its lowest corner. */
 interface Shape extends Solid {
-  placed: Placed[];
+  mass: Mass;
   /** Builds on the longest chain, 0 for a brick. */
   depth: number;
 }
@@ -61,7 +62,7 @@ export class BuildSession {
     this.steps = def.steps?.map((s) => ({ ...s, pieces: [...s.pieces] }));
     this.ids = new Ids('p', this.pieces.keys(), lastId);
     for (const piece of this.pieces.values()) {
-      for (const item of this.placed(piece)) for (const o of this.grid.add(item)) this.clashes.add(pair(o.a, o.b));
+      for (const o of this.place(piece)) this.clashes.add(pair(o.a, o.b));
     }
   }
 
@@ -93,7 +94,7 @@ export class BuildSession {
       created: [...this.created].filter((id) => this.pieces.has(id)),
       summary: this.tally.text(),
       // Problems can only come from the input: the ops themselves are checked one by one.
-      warnings: [...problems, ...warnings, ...(analysis ? stepWarnings(item, this.lib, analysis.grid) : [])],
+      warnings: [...problems, ...warnings, ...(analysis && analysis.count <= LIMITS.resolvedPieces ? stepWarnings(item, this.lib, analysis.grid) : [])],
       size: analysis?.size ?? [0, 0, 0],
       analysis,
       lastId: this.ids.last,
@@ -113,9 +114,14 @@ export class BuildSession {
     let shape = this.shapes.get(key);
     if (!shape) {
       const what: Piece = { id: 'x', pos: [0, 0, 0], rot, ...(build === undefined ? { brick } : { build }) };
-      const { pieces, size } = resolveBuild({ id: this.def.id, name: '', pieces: [what] }, this.lib);
-      const placed = pieces.map(({ path, brickId, pos, rot: turn }): Placed => ({ path: path.slice(1), brick: compileBrick(brickOf(this.lib, brickId)), pos, rot: turn }));
-      shape = { size, pieces, placed, depth: build === undefined ? 0 : this.depthOf(build, new Set([this.def.id])) };
+      const alone: BuildDef = { id: this.def.id, name: '', pieces: [what] };
+      const bricks = compactBuild(alone, this.lib);
+      const resolved = resolveBuild(alone, this.lib);
+      shape = {
+        size: bricks.size, mass: massOfBuild(bricks), depth: build === undefined ? 0 : this.depthOf(build, new Set([this.def.id])),
+        // Only to find a mirror image.
+        get pieces() { return resolved.pieces; },
+      };
       this.shapes.set(key, shape);
     }
     return shape;
@@ -129,8 +135,8 @@ export class BuildSession {
   }
 
   private sizeOf = (piece: Piece): Vec3 => this.shape(piece, piece.rot ?? 0).size;
-  private placed = (piece: Piece): Placed[] =>
-    this.shape(piece, piece.rot ?? 0).placed.map((p) => ({ ...p, path: piece.id + p.path, pos: addVec(p.pos, piece.pos) }));
+  private mass = (piece: Piece): Mass => this.shape(piece, piece.rot ?? 0).mass;
+  private place = (piece: Piece, grid = this.grid): Overlap[] => grid.addMass(piece.id, this.mass(piece), piece.pos);
 
   private name(id: string): string {
     const piece = this.pieces.get(id);
@@ -150,27 +156,26 @@ export class BuildSession {
     }
 
     const before = { bricks: this.grid.size, size: this.extent() };
+    const bricks = pieces.reduce((n, p) => n + (this.pieces.has(p.id) ? 0 : this.mass(p).count), before.bricks);
+    if (added && bricks > LIMITS.resolvedPieces) {
+      this.fail(`this would make ${bricks} bricks, those of the builds inside included; at most ${LIMITS.resolvedPieces} are possible`);
+    }
     const fresh = new Set(pieces.filter((p) => !this.pieces.has(p.id)).map((p) => p.id));
     this.lift(pieces.filter((p) => !fresh.has(p.id)).map((p) => p.id));
     for (const piece of pieces) this.pieces.set(piece.id, piece);
     const found = new Map<string, string>();
     for (const piece of pieces) {
-      for (const item of this.placed(piece)) {
-        for (const { a, b, cell } of this.grid.add(item)) {
-          const key = pair(a, b);
-          if (ownId(a) === ownId(b) || this.clashes.has(key) || found.has(key)) continue;
-          const mine = fresh.has(piece.id) ? `the new ${piece.build ?? piece.brick}` : this.name(piece.id);
-          const other = fresh.has(ownId(a)) ? `another new ${this.pieces.get(ownId(a))!.build ?? this.pieces.get(ownId(a))!.brick}` : this.name(ownId(a));
-          found.set(key, `${mine} would overlap ${other} at ${at(cell)}`);
-        }
+      for (const { a, b, cell } of this.place(piece)) {
+        const key = pair(a, b);
+        if (ownId(a) === ownId(b) || this.clashes.has(key) || found.has(key)) continue;
+        const mine = fresh.has(piece.id) ? `the new ${piece.build ?? piece.brick}` : this.name(piece.id);
+        const other = fresh.has(ownId(a)) ? `another new ${this.pieces.get(ownId(a))!.build ?? this.pieces.get(ownId(a))!.brick}` : this.name(ownId(a));
+        found.set(key, `${mine} would overlap ${other} at ${at(cell)}`);
       }
       if (found.size > 20) break;
     }
     if (found.size) this.fail(list([...found.values()], 3));
 
-    if (this.grid.size > LIMITS.resolvedPieces && this.grid.size > before.bricks) {
-      this.fail(`this would make ${this.grid.size} bricks, those of the builds inside included; at most ${LIMITS.resolvedPieces} are possible`);
-    }
     const size = this.extent();
     if (size.some((s, a) => s > LIMITS.buildExtent[a] && s > before.size[a])) {
       this.fail(`the build would be ${size.join(' x ')}; at most ${LIMITS.buildExtent.join(' x ')} (cells, cells, layers) are possible`);
@@ -185,12 +190,10 @@ export class BuildSession {
   /** Takes pieces out of the grid. */
   private lift(ids: readonly string[]): void {
     if (ids.length * 2 > this.pieces.size) {
-      const gone = new Set(ids);
-      this.grid = new Grid();
-      for (const p of this.pieces.values()) if (!gone.has(p.id)) for (const item of this.placed(p)) this.grid.add(item);
+      this.grid = this.grid.without(new Set(ids));
       return;
     }
-    for (const id of ids) for (const { path } of this.placed(this.pieces.get(id)!)) this.grid.remove(path);
+    for (const id of ids) this.grid.remove(id);
   }
 
   private take(ids: readonly string[]): void {
@@ -217,10 +220,12 @@ export class BuildSession {
     if (![...from, ...to].every(Number.isFinite)) this.fail('the corners of the box must be numbers');
     const min = from.map((v, a) => Math.min(v, to[a]));
     const max = from.map((v, a) => Math.max(v, to[a]));
-    const touches = ({ brick, pos, rot }: Placed): boolean => {
-      const { size, cells } = turnBrick(brick, rot);
-      const low = pos.map((p, a) => Math.max(0, Math.ceil(min[a] - p)));
-      const high = pos.map((p, a) => Math.min(size[a] - 1, Math.floor(max[a] - p)));
+    const touches = ({ bricks, brick, pos }: Mass, i: number, by: Vec3): boolean => {
+      const { size, cells } = bricks[brick[i]];
+      const place = by.map((v, a) => v + pos[i * 3 + a]);
+      if (place.some((p, a) => p > max[a] || p + size[a] <= min[a])) return false;
+      const low = place.map((p, a) => Math.max(0, Math.ceil(min[a] - p)));
+      const high = place.map((p, a) => Math.min(size[a] - 1, Math.floor(max[a] - p)));
       for (let z = low[2]; z <= high[2]; z++) {
         for (let y = low[1]; y <= high[1]; y++) {
           for (let x = low[0]; x <= high[0]; x++) if (cells[cellIndex(size, x, y, z)]) return true;
@@ -228,7 +233,13 @@ export class BuildSession {
       }
       return false;
     };
-    const found = [...this.pieces.values()].filter((p) => this.placed(p).some(touches));
+    const found = [...this.pieces.values()].filter((p) => {
+      const { size } = this.shape(p, p.rot ?? 0);
+      if (p.pos.some((v, a) => v > max[a] || v + size[a] <= min[a])) return false;
+      const mass = this.mass(p);
+      for (let i = 0; i < mass.count; i++) if (touches(mass, i, p.pos)) return true;
+      return false;
+    });
     if (!found.length) this.fail(`there is no piece in the box from ${at(min)} to ${at(max)}`);
     return found;
   }
@@ -423,7 +434,7 @@ export class BuildSession {
     const what = build === undefined ? { brick } : { build };
     let piece = this.make(what, pos, rot, look, op.id);
     if (on === undefined && op.at.length === 2) {
-      const z = dropLayer(this.grid, this.placed(piece));
+      const z = dropMass(this.grid, this.mass(piece), [pos[0], pos[1]]);
       piece = { ...piece, pos: [pos[0], pos[1], z] };
     }
     if (step !== undefined) this.fixSteps();
@@ -693,7 +704,7 @@ export class BuildSession {
 
   private knowClashes(pieces: readonly Piece[]): void {
     const grid = new Grid();
-    for (const piece of pieces) for (const item of this.placed(piece)) for (const o of grid.add(item)) this.clashes.add(pair(o.a, o.b));
+    for (const piece of pieces) for (const o of this.place(piece, grid)) this.clashes.add(pair(o.a, o.b));
   }
 
   private setSteps(op: Op<'steps'>): BuildOp {

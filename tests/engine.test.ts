@@ -784,9 +784,9 @@ describe('checks', () => {
       expect(analyseBuild(more, lib([tile(2000)])).pieces).toHaveLength(6000);
     });
     // The real limit, only counted.
-    const million = Array.from({ length: 500 }, (_, i) => piece(`s${i}`, '@floor', [(i % 3) * 40, (Math.floor(i / 3) % 2) * 50, Math.floor(i / 6)]));
-    expect(countPieces(build('million', million), lib([tile(2000)]))).toBe(LIMITS.resolvedPieces);
-    expect(countPieces(build('over', [...million, piece('x', 'plate-1x1', [0, 0, 90])]), lib([tile(2000)]))).toBe(LIMITS.resolvedPieces + 1);
+    const most = Array.from({ length: 5000 }, (_, i) => piece(`s${i}`, '@floor', [(i % 3) * 40, (Math.floor(i / 3) % 2) * 50, Math.floor(i / 6)]));
+    expect(countPieces(build('most', most), lib([tile(2000)]))).toBe(LIMITS.resolvedPieces);
+    expect(countPieces(build('over', [...most, piece('x', 'plate-1x1', [0, 0, 90])]), lib([tile(2000)]))).toBe(LIMITS.resolvedPieces + 1);
     expect(checkBuild(tile(2001), lib()).problems.join()).toContain('at most 2000 pieces');
   });
 
@@ -846,7 +846,7 @@ describe('text views', () => {
     expect(layer).toContain('y=1 r..\ny=0 r..');
     expect(layer).not.toContain('FRONT');
     expect(() => renderBuild(model, lib(), { layer: 5 })).toThrow('0 to 4');
-    const front = renderBuild(model, lib(), { angle: 'front', shown: ['a'] });
+    const front = renderBuild(model, lib(), { angle: 'front', frame: { shownSpans: [[0, 1]] } });
     expect(front).toContain('z=1 r\nz=0 r\n');
     expect(front).not.toMatch(/SIDE|TOP/);
     expect(renderBuild(build('empty', []), lib())).toBe('There are no pieces.');

@@ -2,21 +2,24 @@
 import { Matrix4 } from 'three';
 import {
   analysisWarnings,
+  areCurrent,
   brickOf,
+  compactBuild,
   compileBrick,
   Grid,
   LAYER_HEIGHT,
+  massOfBuild,
   ownId,
   partShape,
   raycast,
-  resolveBuild,
   toScene,
-  turnBrick,
   type ActorPose,
   type BrickDef,
   type BuildAnalysis,
   type FlatPiece,
   type Library,
+  type Mass,
+  type Parts,
   type Piece,
   type Placed,
   type RayHit,
@@ -205,14 +208,34 @@ export interface SpotOptions {
   z?: number;
 }
 
+/** The pieces that are held stay the same while the pointer moves. */
+let lastHeld: { pieces: readonly Piece[]; lib: Library; parts: Parts; mass: Mass; origin: Vec3; size: Vec3 } | null = null;
+function heldMass(pieces: readonly Piece[], lib: Library): { mass: Mass; origin: Vec3; size: Vec3 } {
+  const same = lastHeld?.lib === lib && lastHeld.pieces.length === pieces.length && lastHeld.pieces.every((p, i) => p === pieces[i]);
+  if (!same || !areCurrent(lastHeld!.parts, lib)) {
+    const bricks = compactBuild({ id: 'held', name: '', pieces: [...pieces] }, lib);
+    lastHeld = { pieces: [...pieces], lib, parts: bricks.parts, mass: massOfBuild(bricks), origin: bricks.origin, size: bricks.size };
+  }
+  return lastHeld!;
+}
+
+function isHeld(grid: Grid, { count, bricks, brick, pos }: Mass, by: Vec3): boolean {
+  for (let i = 0; i < count; i++) {
+    for (const [x, y, z] of bricks[brick[i]].sockets) {
+      const layer = pos[i * 3 + 2] + by[2] + z;
+      if (layer === 0 || grid.studAt(pos[i * 3] + by[0] + x, pos[i * 3 + 1] + by[1] + y, layer - 1)) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Where pieces land that are held at the pointer: next to or on top of what it points at, from there up
  * until they fit, or down until they rest on something. Null if it points at nothing.
  */
 export function landing(grid: Grid, pieces: readonly Piece[], lib: Library, ray: Ray, options: SpotOptions = {}): Spot | null {
-  const { pieces: flat, origin, size } = resolveBuild({ id: 'held', name: '', pieces: [...pieces] }, lib);
-  if (!flat.length) return null;
-  const items = placedOf(flat, lib);
+  if (!pieces.length) return null;
+  const { mass, origin, size } = heldMass(pieces, lib);
   let hit: RayHit | null = raycast(grid, ray.origin, ray.dir);
   if (options.z !== undefined) {
     const point = onPlane(ray, options.z);
@@ -235,18 +258,14 @@ export function landing(grid: Grid, pieces: readonly Piece[], lib: Library, ray:
   pos[2] = path === null ? cell[2] : face[2] > 0 ? cell[2] + 1 : face[2] < 0 ? Math.max(0, cell[2] - size[2]) : cell[2];
 
   const shift = (z: number): Vec3 => [pos[0] - origin[0], pos[1] - origin[1], z - origin[2]];
-  const at = (item: Placed, by: Vec3): Placed => ({ ...item, path: `held ${item.path}`, pos: [item.pos[0] + by[0], item.pos[1] + by[1], item.pos[2] + by[2]] });
-  const free = (z: number) => items.every((item) => !grid.collisions(at(item, shift(z))).length);
+  const free = (z: number) => grid.fits(mass, shift(z));
   if (options.z === undefined) {
     const top = Math.max(pos[2], grid.bounds()?.max[2] ?? 0);
     while (pos[2] < top && !free(pos[2])) pos[2]++;
     while (pos[2] > 0 && free(pos[2] - 1)) pos[2]--;
   }
   const by = shift(pos[2]);
-  const held = items.some((item) => {
-    const { pos: p, brick, rot } = at(item, by);
-    return turnBrick(brick, rot).sockets.some(([x, y, z]) => p[2] + z === 0 || grid.studAt(p[0] + x, p[1] + y, p[2] + z - 1));
-  });
+  const held = isHeld(grid, mass, by);
   return {
     pieces: pieces.map((p) => ({ ...p, pos: [p.pos[0] + by[0], p.pos[1] + by[1], p.pos[2] + by[2]] })),
     by,
@@ -288,44 +307,33 @@ const FLIGHT_LAYERS = 12;
 /** Time from the first piece of a step to the last one, at most. */
 const SPREAD_SECONDS = 1.2;
 
-/** The first `n` ids of a path. */
-export function pathStart(path: string, n: number): string {
-  let end = -1;
-  for (let i = 0; i < n; i++) {
-    end = path.indexOf('/', end + 1);
-    if (end < 0) return path;
-  }
-  return n ? path.slice(0, end) : '';
-}
-
 export interface Flight {
   seconds: number;
   /** For PieceSet.lift(): layers above its place for each brick, -1 for those that are not shown (yet). */
   at(seconds: number, out: Float32Array): void;
 }
 
-/** The new pieces of a step come down one after the other; a finished child build comes down as one. */
-export function flight(pieces: readonly FlatPiece[], frame: StepFrame): Flight {
-  const depth = frame.repeat === undefined ? frame.path.length : frame.path.length - 1;
-  const shown = new Set(frame.shown);
-  const fresh = new Set(frame.newPieces);
-  const turns = new Map<string, number>();
-  const order = pieces.map(({ path }) => {
-    if (!fresh.has(path)) return shown.has(path) ? -1 : -2;
-    const unit = pathStart(path, depth);
-    if (!turns.has(unit)) turns.set(unit, turns.size);
-    return turns.get(unit)!;
-  });
-  const gap = turns.size > 1 ? Math.min(0.16, SPREAD_SECONDS / (turns.size - 1)) : 0;
+/**
+ * The new pieces of a step come down one after the other; a finished child build comes down as one. `bricks` are those of
+ * the resolved build.
+ */
+export function flight(bricks: { readonly length: number }, frame: Pick<StepFrame, 'newSpans' | 'shownSpans'>): Flight {
+  // The turn of each brick; -1 is there already, -2 not yet.
+  const order = new Int32Array(bricks.length).fill(-2);
+  for (const [from, to] of frame.shownSpans) order.fill(-1, from, to);
+  frame.newSpans.forEach(([from, to], turn) => order.fill(turn, from, to));
+  const turns = frame.newSpans.length;
+  const gap = turns > 1 ? Math.min(0.16, SPREAD_SECONDS / (turns - 1)) : 0;
   return {
-    seconds: turns.size ? FLIGHT_SECONDS + gap * (turns.size - 1) : 0,
+    seconds: turns ? FLIGHT_SECONDS + gap * (turns - 1) : 0,
     at(seconds, out) {
-      for (let i = 0; i < order.length; i++) {
-        const turn = order[i];
-        const k = turn < 0 ? 1 : (seconds - turn * gap) / FLIGHT_SECONDS;
+      const heights = new Float32Array(turns);
+      for (let turn = 0; turn < turns; turn++) {
+        const k = (seconds - turn * gap) / FLIGHT_SECONDS;
         const left = 1 - Math.min(1, k);
-        out[i] = turn === -2 || k < 0 ? -1 : FLIGHT_LAYERS * left * left;
+        heights[turn] = k < 0 ? -1 : FLIGHT_LAYERS * left * left;
       }
+      for (let i = 0; i < order.length; i++) out[i] = order[i] >= 0 ? heights[order[i]] : order[i] + 1;
     },
   };
 }

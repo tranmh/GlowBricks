@@ -329,7 +329,7 @@ export async function startServer(config: Config, openBench: () => Workbench): P
           if (!outcome.ok) return send(ws, { type: 'result', id, ok: false, error: outcome.error });
           send(ws, { type: 'result', id, ok: true, text: brief ? '' : outcome.text, data: outcome.data, ...(outcome.images ? { images: outcome.images } : {}) });
         };
-        const outcome = runCommand({ ...context, by: 'page' }, name, args);
+        const outcome = runCommand({ ...context, by: 'page', brief }, name, args);
         // Several messages can come in at once. The answer must not be overtaken by a later change.
         return outcome instanceof Promise ? void outcome.then(answer) : answer(outcome);
       }

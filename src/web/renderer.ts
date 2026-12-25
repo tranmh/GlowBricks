@@ -60,7 +60,7 @@ export class World {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(30, 1, 0.1, 1000);
   readonly pieces = new PieceSet(material);
-  readonly ghost = new PieceSet(ghostMaterial);
+  readonly ghost = new PieceSet(ghostMaterial, true);
   /** For handles, frames and other things that are not bricks. */
   readonly overlay = new THREE.Group();
   /** Moves clouds, snow and bubbles, in seconds. */
@@ -130,7 +130,8 @@ export class World {
   prepare(height: number): void {
     this.pieces.flush();
     this.ghost.flush();
-    this.pieces.chooseDetail(this.camera, height);
+    // A picture may take its time.
+    this.pieces.chooseDetail(this.camera, height, this.time !== undefined);
     // While something large moves, its light may lag behind. In a picture (which has a fixed time) it must not.
     const now = performance.now();
     if (this.pieces.lightChanged && (this.time !== undefined || now >= this.floorDue)) {

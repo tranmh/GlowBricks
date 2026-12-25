@@ -1,6 +1,7 @@
 // What pages, MCP clients and the server say to each other. The server applies commands one at a time; a
 // page sends them as `cmd` messages, an MCP client as tool calls, both with the arguments defined here.
 import { BRICK_OPS, BUILD_OPS, STORY_OPS, type LIMITS } from './limits.js';
+import type { Span } from './compact.js';
 import type { BrickDef, BrickOp, BuildDef, BuildOp, Sel, StoryDef, StoryOp, Vec3 } from './types.js';
 
 export type DocKind = 'brick' | 'build' | 'story';
@@ -51,9 +52,14 @@ export interface StepFrame {
   mode: 'sub' | 'main';
   title: string;
   note?: string;
-  /** FlatPiece paths. */
-  newPieces: string[];
-  shown: string[];
+  /** FlatPiece paths, put together when they are asked for. */
+  readonly newPieces: string[];
+  readonly shown: string[];
+  /** The same as places in the order of the resolved build: one span for each new piece or child build. */
+  readonly newSpans: readonly Span[];
+  readonly shownSpans: readonly Span[];
+  /** All bricks of the build that the step belongs to. */
+  readonly inside: Span;
   /** How many more of the same child are needed. */
   repeat?: number;
 }

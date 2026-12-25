@@ -3,15 +3,19 @@ import * as THREE from 'three';
 import {
   analyseBuild,
   areCurrent,
+  boxOfBricks,
   brickOf,
   cameraEye,
   compactBuild,
   compileBrick,
   countPieces,
   Grid,
+  inSpans,
   partsOf,
   playbackSteps,
+  resolveBuild,
   sceneAt,
+  selectBricks,
   toScene,
   type Actor,
   type ActorPose,
@@ -24,6 +28,7 @@ import {
   type Library,
   type Look,
   type Parts,
+  type Piece,
   type Scene,
   type SceneFrame,
   type ShotAngle,
@@ -31,7 +36,8 @@ import {
   type Vec3,
 } from '../engine/index.js';
 import type { Surroundings } from './backdrop.js';
-import { actorMatrix, flight, pathStart, type Flight } from './placing.js';
+import { actorMatrix, flight, type Flight } from './placing.js';
+import type { PieceSet, Style } from './pieces.js';
 import { aim, World } from './renderer.js';
 
 /** The unit that holds a brick or a build; the actors of a scene are units called ACTOR + id. */
@@ -64,20 +70,6 @@ export function flatBrick({ id, color, accent }: BrickDef, look: Look = {}): Fla
   };
 }
 
-/** Box around the bricks, or null if there are none. */
-export function boxOf(pieces: readonly FlatPiece[], lib: Library): Box | null {
-  if (!pieces.length) return null;
-  const box: Box = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
-  for (const { brickId, pos, rot } of pieces) {
-    const { size } = brickOf(lib, brickId);
-    for (let a = 0; a < 3; a++) {
-      box.min[a] = Math.min(box.min[a], pos[a]);
-      box.max[a] = Math.max(box.max[a], pos[a] + size[a < 2 && rot % 2 ? 1 - a : a]);
-    }
-  }
-  return box;
-}
-
 /** From this many bricks on, a build is drawn as a whole: see bulk.ts. An actor is never edited brick by brick. */
 const LARGE_MODEL = 3000;
 const LARGE_ACTOR = 400;
@@ -93,6 +85,10 @@ function compactOf(def: BuildDef, lib: Library): CompactBuild {
   compacts.set(def, { lib, build });
   return build;
 }
+
+/** Says which bricks are shown, by the layer of the underside and the kind. */
+export type Only = (layer: number, brick: BrickDef) => boolean;
+const choose = ({ pos, def, defs }: CompactBuild, only: Only) => (i: number): boolean => only(pos[i * 3 + 2], defs[def[i]]);
 
 export class Show {
   /** Makes everything at once instead of a part in each frame: for pictures. */
@@ -187,7 +183,7 @@ export class Show {
   }
 
   /** `only` shows a part of the build. */
-  build(build: BuildDef, only?: (piece: FlatPiece) => boolean): void {
+  build(build: BuildDef, only?: Only): void {
     this.dropActors();
     this.flight = null;
     const analysis = (this.analysis = this.analyse(build));
@@ -195,12 +191,13 @@ export class Show {
     this.box = build.pieces.length
       ? { min: [...origin], max: [origin[0] + size[0], origin[1] + size[1], origin[2] + size[2]] }
       : { min: [-4, -4, 0], max: [4, 4, 8] };
-    if (!only && countPieces(build, this.lib) >= LARGE_MODEL) {
+    if (analysis.count >= LARGE_MODEL) {
       this.setModel(() => analysis.pieces, () => analysis.grid);
-      this.world.pieces.setBulk(MODEL, compactOf(build, this.lib));
+      const bricks = compactOf(build, this.lib);
+      this.world.pieces.setBulk(MODEL, only ? selectBricks(bricks, choose(bricks, only)) : bricks);
       this.world.pieces.tidy();
     } else {
-      const pieces = only ? analysis.pieces.filter(only) : analysis.pieces;
+      const pieces = only ? analysis.pieces.filter((p) => only(p.pos[2], brickOf(this.lib, p.brickId))) : analysis.pieces;
       this.setModel(() => pieces, () => analysis.grid);
       this.world.pieces.set(MODEL, pieces, this.lib, { allStuds: only !== undefined });
       this.world.pieces.style(MODEL, () => PLAIN);
@@ -212,27 +209,47 @@ export class Show {
    * The build as it is in a step. `now` in seconds starts the new pieces' flight, undefined shows them in place, and then
    * `only` can leave some out.
    */
-  step(build: BuildDef, frame: StepFrame, now?: number, only?: (piece: FlatPiece) => boolean): void {
+  step(build: BuildDef, frame: StepFrame, now?: number, only?: Only): void {
     this.dropActors();
     this.analysis = this.analyse(build);
-    const { pieces, grid } = this.analysis;
-    this.setModel(() => pieces, () => grid);
-    const all = frame.shown.length === pieces.length;
-    this.world.pieces.set(MODEL, pieces, this.lib, { allStuds: !all || now !== undefined || only !== undefined });
-    const fresh = new Set(frame.newPieces);
+    const { analysis } = this;
+    this.setModel(() => analysis.pieces, () => analysis.grid);
+    const bricks = compactOf(build, this.lib);
+    const { count } = bricks;
+    const all = frame.shownSpans.reduce((n, [from, to]) => n + to - from, 0) === count;
     const main = frame.mode === 'main';
-    this.world.pieces.style(MODEL, ({ path }) => (fresh.has(path) ? { mark: 'fresh' } : { fade: all && main ? 0 : 1 }));
-    const plan = flight(pieces, frame);
-    const lift = new Float32Array(pieces.length);
+    const fresh = inSpans(frame.newSpans, count);
+    const styles: readonly Style[] = [{ fade: all && main ? 0 : 1 }, { mark: 'fresh' }];
+    if (count >= LARGE_MODEL) {
+      this.world.pieces.setBulk(MODEL, bricks);
+      this.world.pieces.styleBulk(MODEL, styles, fresh);
+      this.world.pieces.tidy();
+    } else {
+      this.world.pieces.set(MODEL, analysis.pieces, this.lib, { allStuds: !all || now !== undefined || only !== undefined });
+      let i = 0;
+      this.world.pieces.style(MODEL, () => styles[fresh[i++]]);
+    }
+    const plan = flight({ length: count }, frame);
+    const lift = new Float32Array(count);
     plan.at(now === undefined ? Infinity : 0, lift);
-    if (only) pieces.forEach((piece, i) => only(piece) || (lift[i] = -1));
+    if (only) {
+      const keep = choose(bricks, only);
+      for (let i = 0; i < count; i++) if (!keep(i)) lift[i] = -1;
+    }
     this.world.pieces.lift(MODEL, lift);
     this.flight = now === undefined ? null : { plan, since: now, lift };
     // The same box for all steps of a build, so that the camera stands still. A child is built where it will be.
-    const inside = main ? '' : `${pathStart(frame.newPieces[0] ?? '', frame.path.length - 1)}/`;
-    const box = boxOf(frame.repeat === undefined ? pieces.filter((p) => p.path.startsWith(inside)) : pieces.filter((p) => fresh.has(p.path)), this.lib);
-    if (box) this.box = box;
-    this.light(boxOf(pieces, this.lib) ?? this.box);
+    const boxes = (frame.repeat === undefined ? [frame.inside] : frame.newSpans).map((span) => boxOfBricks(bricks, span));
+    const box: Box = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+    for (const { origin, size } of boxes) {
+      for (let a = 0; a < 3; a++) {
+        box.min[a] = Math.min(box.min[a], origin[a]);
+        box.max[a] = Math.max(box.max[a], origin[a] + size[a]);
+      }
+    }
+    if (count) this.box = box;
+    const { origin, size } = analysis;
+    this.light(count ? { min: origin, max: [origin[0] + size[0], origin[1] + size[1], origin[2] + size[2]] } : this.box);
   }
 
   /** Moves the flying pieces. True while there are any. */
@@ -350,6 +367,50 @@ export class Show {
   look(pose: CameraPose): void {
     aim(this.world.camera, toScene(cameraEye(pose)), toScene(pose.target));
   }
+}
+
+/** Pieces that are held at the pointer. They move with it all the time, so that large ones are made only once. */
+export class Ghost {
+  private known: { pieces: readonly Piece[]; bricks: CompactBuild } | null = null;
+  private readonly matrix = new THREE.Matrix4();
+
+  constructor(
+    private readonly set: PieceSet,
+    private readonly lib: Library,
+  ) {}
+
+  clear(): void {
+    if (this.set.names().length) this.set.clear();
+    if (!this.known) return;
+    this.known = null;
+    this.set.tidy();
+  }
+
+  show(pieces: readonly Piece[]): void {
+    const build: BuildDef = { id: 'ghost', name: '', pieces: [...pieces] };
+    if (countPieces(build, this.lib) < LARGE_MODEL) {
+      this.known = null;
+      this.set.set(MODEL, resolveBuild(build, this.lib).pieces, this.lib, { allStuds: true });
+      this.set.place(MODEL, this.matrix.identity());
+      return;
+    }
+    const by = this.known && movedBy(this.known.pieces, pieces);
+    if (!by || !areCurrent(this.known!.bricks.parts, this.lib)) this.known = { pieces: build.pieces, bricks: compactBuild(build, this.lib) };
+    this.set.setBulk(MODEL, this.known!.bricks);
+    this.set.place(MODEL, this.matrix.makeTranslation(...toScene(by ?? [0, 0, 0])));
+  }
+}
+
+/** How far the same pieces have moved as a whole, or null if they are not the same. */
+function movedBy(before: readonly Piece[], now: readonly Piece[]): Vec3 | null {
+  if (before.length !== now.length) return null;
+  const by = now[0].pos.map((v, a) => v - before[0].pos[a]) as Vec3;
+  const same = before.every((p, i) => {
+    const { pos, ...rest } = now[i];
+    const { pos: was, ...look } = p;
+    return pos.every((v, a) => v - was[a] === by[a]) && JSON.stringify(rest) === JSON.stringify(look);
+  });
+  return same ? by : null;
 }
 
 const PLAIN = {};

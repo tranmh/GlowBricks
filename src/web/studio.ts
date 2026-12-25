@@ -1,5 +1,5 @@
 /** Pictures that are drawn off screen: for `shot` requests, thumbnails and the preset gallery. */
-import type { BrickDef, BuildDef, DocKind, DocTypes, FlatPiece, Library, Look, ShotAngle, ShotRequest, StoryDef } from '../engine/index.js';
+import type { BrickDef, BuildDef, DocKind, DocTypes, Library, Look, ShotAngle, ShotRequest, StoryDef } from '../engine/index.js';
 import { World, type Renderer } from './renderer.js';
 import { afterStep, ANGLES, Show } from './show.js';
 
@@ -101,7 +101,7 @@ export class Studio {
     }
     const build = item as BuildDef;
     const frame = step === undefined ? undefined : afterStep(build, step, this.shelf.lib);
-    const only = layer === undefined ? undefined : ({ pos, brickId }: FlatPiece) => pos[2] <= layer && layer < pos[2] + (this.shelf.lib.brick(brickId)?.size[2] ?? 2);
+    const only = layer === undefined ? undefined : (low: number, { size }: BrickDef) => low <= layer && layer < low + size[2];
     if (frame) this.show.step(build, frame, undefined, only);
     else this.show.build(build, only);
     return true;

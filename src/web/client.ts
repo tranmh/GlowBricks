@@ -125,8 +125,10 @@ const IDLE: PlayerState = {
   scene: 0, sceneCount: 0, playing: false, holding: false, loop: false, positionMs: 0, lights: 0.8,
 };
 
-/** So many pieces of fetched builds are kept. A scene with a million bricks can have half as many. */
+/** So many pieces of fetched builds are kept, on top of those that are shown. */
 const KEPT_PIECES = 1_500_000;
+/** So many builds and stories are asked for at the same time. */
+const FETCHES = 32;
 
 export class Client {
   status: Status = 'connecting';
@@ -464,6 +466,21 @@ export class Client {
     return this.infoMap;
   }
 
+  /** Runs one after another, up to FETCHES at once: a story can have ten thousand builds, which the server would all keep until they are sent. */
+  private async inTurn<T>(run: () => Promise<T>): Promise<T> {
+    if (this.running < FETCHES) this.running++;
+    else await new Promise<void>((resolve) => this.queued.push(resolve));
+    try {
+      return await run();
+    } finally {
+      const next = this.queued.shift();
+      if (next) next();
+      else this.running--;
+    }
+  }
+  private running = 0;
+  private readonly queued: (() => void)[] = [];
+
   private async loadBuilds(ids: Iterable<string>, seen: Set<string>): Promise<void> {
     await Promise.all(
       [...ids].map(async (id) => {
@@ -485,7 +502,7 @@ export class Client {
     const info = kind === 'build' ? this.infosById().get(id) : infos.find((i) => i.id === id);
     if (!info || !this.transport) return Promise.resolve();
     const { revision } = info;
-    const done = this.get(GETS[kind], { id })
+    const done = this.inTurn(() => this.get(GETS[kind], { id }))
       .then(({ data }) => {
         const def = (data as Record<string, unknown>)[kind];
         (this.fetched[kind] as Map<string, { def: unknown; revision: number }>).set(id, { def, revision });

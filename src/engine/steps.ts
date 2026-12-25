@@ -1,6 +1,7 @@
+import { Paths, type Span } from './compact.js';
 import type { Grid } from './grid.js';
 import type { StepFrame } from './protocol.js';
-import { analyseBuild, resolveBuild, type Library } from './resolve.js';
+import { analyseBuild, partsOf, type Library } from './resolve.js';
 import type { BuildDef, Step } from './types.js';
 
 export const PIECES_PER_STEP = 6;
@@ -35,15 +36,8 @@ export interface EarlyPieces {
  * counts as one piece. Pieces that stay loose are left to BuildAnalysis.loose.
  */
 export function earlyPieces(build: BuildDef, lib: Library, grid: Grid = analyseBuild(build, lib).grid): EarlyPieces[] {
-  const { links, grounded } = grid.connections();
-  const next = new Map<string, Set<string>>();
-  const standing = new Set([...grounded].map(ownId));
-  for (const [path, others] of links) {
-    const id = ownId(path);
-    let mine = next.get(id);
-    if (!mine) next.set(id, (mine = new Set()));
-    for (const other of others) mine.add(ownId(other));
-  }
+  // The names in the grid are those of the own pieces.
+  const { links: next, grounded: standing } = grid.connections();
 
   const present = new Set<string>();
   const held = new Set<string>();
@@ -70,69 +64,107 @@ export function stepWarnings(build: BuildDef, lib: Library, grid?: Grid): string
   });
 }
 
+/** Its lists are made when they are asked for: those of all steps would add up to billions for a large build. */
+class Frame implements StepFrame {
+  declare note?: string;
+  declare repeat?: number;
+
+  constructor(
+    private readonly paths: Paths,
+    readonly path: string[],
+    readonly mode: 'sub' | 'main',
+    readonly title: string,
+    readonly newSpans: readonly Span[],
+    /** Those of the later steps come after `until`. */
+    private readonly all: readonly Span[],
+    private readonly until: number,
+    readonly inside: Span,
+  ) {}
+
+  get shownSpans(): readonly Span[] {
+    return this.all.slice(0, this.until);
+  }
+
+  get newPieces(): string[] {
+    return this.list(this.newSpans);
+  }
+
+  get shown(): string[] {
+    return this.list(this.shownSpans);
+  }
+
+  private list(spans: readonly Span[]): string[] {
+    const out: string[] = [];
+    for (const [from, to] of spans) for (let i = from; i < to; i++) out.push(this.paths.at(i));
+    return out;
+  }
+}
+
 /**
  * The pictures of the building steps. Before the first step that needs a child build come the steps of
  * that child, on its own and in the place where it will be; for further uses there is one picture each time.
  */
 export function playbackSteps(build: BuildDef, lib: Library): StepFrame[] {
-  // The resolved bricks under each piece, at any depth.
-  const under = new Map<string, string[]>();
-  for (const { path } of resolveBuild(build, lib).pieces) {
-    for (let end = path.indexOf('/'); ; end = path.indexOf('/', end + 1)) {
-      const key = end < 0 ? path : path.slice(0, end);
-      const paths = under.get(key);
-      if (paths) paths.push(path);
-      else under.set(key, [path]);
-      if (end < 0) break;
-    }
-  }
-  const bricks = (paths: string[]) => paths.flatMap((p) => under.get(p) ?? []);
-
   const frames: StepFrame[] = [];
+  walkSteps(build, lib, (make) => frames.push(make()));
+  return frames;
+}
+
+/** The number of playbackSteps(). */
+export function countSteps(build: BuildDef, lib: Library): number {
+  let count = 0;
+  walkSteps(build, lib, () => count++);
+  return count;
+}
+
+function walkSteps(build: BuildDef, lib: Library, visit: (make: () => StepFrame) => void): void {
+  const paths = new Paths(build, partsOf(build.pieces, lib), lib);
   const known = new Set<string>();
-  const walk = (def: BuildDef, ids: string[], prefix: string): void => {
+  const walk = (def: BuildDef, ids: string[], prefix: string, inside: Span): void => {
     const main = ids.length === 1;
-    const children = new Map(def.pieces.map((p) => [p.id, p.build]));
-    const shown: string[] = [];
+    const places = new Map(def.pieces.map((p, i) => [p.id, i]));
+    const shown: Span[] = [];
     stepsOf(def).forEach((step, i) => {
-      const uses = new Map<string, string[]>();
+      const uses = new Map<BuildDef, { path: string; span: Span }[]>();
+      const fresh: Span[] = [];
       for (const id of step.pieces) {
-        const child = children.get(id);
+        const place = places.get(id);
+        if (place === undefined) continue;
         const path = prefix + id;
-        // A missing build is shown as a single brick, which has the path itself.
-        if (child === undefined || !under.has(path) || under.get(path)![0] === path) continue;
-        uses.set(child, [...(uses.get(child) ?? []), path]);
+        const span = paths.span(def, place, inside[0], path);
+        if (span[0] >= span[1]) continue;
+        fresh.push(span);
+        const child = paths.inside(def, place, span, path);
+        if (!child) continue;
+        const others = uses.get(child);
+        if (others) others.push({ path, span });
+        else uses.set(child, [{ path, span }]);
       }
-      for (const [child, paths] of uses) {
-        const childDef = lib.build(child)!;
-        let more = paths;
-        if (!known.has(child)) {
-          known.add(child);
-          walk(childDef, [...ids, child], `${paths[0]}/`);
-          more = paths.slice(1);
+      for (const [child, all] of uses) {
+        let more = all;
+        if (!known.has(child.id)) {
+          known.add(child.id);
+          walk(child, [...ids, child.id], `${all[0].path}/`, all[0].span);
+          more = all.slice(1);
         }
         if (!more.length) continue;
-        const all = bricks(more);
-        const title = `Build ${more.length} more: ${childDef.name}`;
-        frames.push({ path: [...ids, child], mode: 'sub', title, newPieces: all, shown: all, repeat: more.length });
+        visit(() => {
+          const spans = more.map((m) => m.span);
+          const frame = new Frame(paths, [...ids, child.id], 'sub', `Build ${more.length} more: ${child.name}`, spans, spans, spans.length, inside);
+          frame.repeat = more.length;
+          return frame;
+        });
       }
 
-      const newPieces = bricks(step.pieces.map((id) => prefix + id));
-      if (!newPieces.length) return;
-      for (const path of newPieces) shown.push(path);
-      const count = shown.length;
-      const title = main ? (step.title ?? `Step ${i + 1}`) : `First build: ${def.name}${step.title ? ` - ${step.title}` : ''}`;
-      frames.push({
-        path: ids,
-        mode: main ? 'main' : 'sub',
-        title,
-        ...(step.note === undefined ? {} : { note: step.note }),
-        newPieces,
-        // Cut out when it is asked for: a list for each step would add up to millions for a large build.
-        get shown() { return shown.slice(0, count); },
+      if (!fresh.length) return;
+      for (const span of fresh) shown.push(span);
+      visit(() => {
+        const title = main ? (step.title ?? `Step ${i + 1}`) : `First build: ${def.name}${step.title ? ` - ${step.title}` : ''}`;
+        const frame = new Frame(paths, ids, main ? 'main' : 'sub', title, fresh, shown, shown.length, inside);
+        if (step.note !== undefined) frame.note = step.note;
+        return frame;
       });
     });
   };
-  walk(build, [build.id], '');
-  return frames;
+  walk(build, [build.id], '', [0, paths.count]);
 }

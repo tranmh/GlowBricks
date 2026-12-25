@@ -32,7 +32,7 @@ import {
 } from '../src/engine/index.js';
 import { Client } from '../src/web/client.js';
 import { brickMesh, STUD_HEIGHT, type MeshData } from '../src/web/geometry.js';
-import { actorMatrix, alongAxis, flight, handleSpots, landing, onPlane, partGrid, pathStart, placedOf, problemsOf, type Ray } from '../src/web/placing.js';
+import { actorMatrix, alongAxis, flight, handleSpots, landing, onPlane, partGrid, placedOf, problemsOf, type Ray } from '../src/web/placing.js';
 
 // ---------------------------------------------------------------------------------------------
 // Geometry
@@ -299,7 +299,6 @@ describe('placing', () => {
     // In the first step, the rest is not there.
     flight(pieces, frames[0]).at(Infinity, lift);
     expect(pieces.filter((_, i) => lift[i] >= 0).map((p) => p.path)).toEqual(frames[0].shown);
-    expect([pathStart('a/b/c', 2), pathStart('a/b', 3), pathStart('a', 0)]).toEqual(['a/b', 'a/b', '']);
   });
 });
 

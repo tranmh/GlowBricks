@@ -1,8 +1,9 @@
 import { compileBrick, turnBrick } from './brick.js';
-import { resolveColor } from './color.js';
+import { isColor, resolveColor } from './color.js';
+import { type Mass } from './grid.js';
 import { EFFECTS, LIMITS } from './limits.js';
 import { addTurns } from './parts.js';
-import { findHead, headOf, measurer, MISSING_BRICK, ownPieces, partsOf, resolveBuild, type Library, type Measures, type Parts } from './resolve.js';
+import { expandBricks, findHead, headOf, measurer, MISSING_BRICK, ownPieces, partsOf, type FlatPiece, type Library, type Measures, type Parts } from './resolve.js';
 import type { BrickDef, BuildDef, Turn, Vec3 } from './types.js';
 
 /**
@@ -36,12 +37,97 @@ export interface CompactBuild {
   ids: string[];
   /** What it was made from. */
   parts: Parts;
+  paths: Paths;
+}
+
+/** Bricks that follow each other in the order of a resolved build: from the first one up to the second, not included. */
+export type Span = readonly [from: number, to: number];
+
+/**
+ * Finds the bricks under a path, and the path of a brick, by counting: what is under a piece always follows each other
+ * in the order of the resolved build.
+ */
+export class Paths {
+  readonly count: number;
+  /** For each build where its pieces begin, counted from its own first brick, and at last its end. */
+  private readonly starts = new Map<BuildDef, Float64Array>();
+  /** Only where a build leads back to itself, so that what is inside depends on where one begins. */
+  private readonly listed: { paths: string[]; spans: Map<string, Span> } | null = null;
+
+  constructor(
+    readonly root: BuildDef,
+    private readonly parts: Parts,
+    lib: Library,
+  ) {
+    const { count, cyclic } = measurer(lib)(headOf(root));
+    this.count = Math.min(count, LIMITS.resolvedPieces);
+    if (!cyclic) return;
+    const paths = expandBricks(root, lib).map((p) => p.path);
+    const spans = new Map<string, Span>();
+    paths.forEach((path, i) => {
+      for (let end = path.indexOf('/'); ; end = path.indexOf('/', end + 1)) {
+        const key = end < 0 ? path : path.slice(0, end);
+        spans.set(key, [spans.get(key)?.[0] ?? i, i + 1]);
+        if (end < 0) break;
+      }
+    });
+    this.listed = { paths, spans };
+  }
+
+  private startsOf(def: BuildDef): Float64Array {
+    let starts = this.starts.get(def);
+    if (!starts) {
+      starts = new Float64Array(def.pieces.length + 1);
+      def.pieces.forEach(({ build }, i) => {
+        const inside = build === undefined ? undefined : this.parts.builds.get(build);
+        starts![i + 1] = starts![i] + (inside ? this.startsOf(inside).at(-1)! : 1);
+      });
+      this.starts.set(def, starts);
+    }
+    return starts;
+  }
+
+  /** The bricks of piece `i` of `def`, whose own first brick is `from` and whose path is `path`. */
+  span(def: BuildDef, i: number, from: number, path: string): Span {
+    if (this.listed) return this.listed.spans.get(path) ?? [0, 0];
+    const starts = this.startsOf(def);
+    return [Math.min(this.count, from + starts[i]), Math.min(this.count, from + starts[i + 1])];
+  }
+
+  /** What is inside piece `i` of `def`; undefined for a brick, which also stands for a build that does not exist. */
+  inside(def: BuildDef, i: number, [from]: Span, path: string): BuildDef | undefined {
+    const { build } = def.pieces[i];
+    return build === undefined || this.listed?.paths[from] === path ? undefined : this.parts.builds.get(build);
+  }
+
+  at(brick: number): string {
+    if (this.listed) return this.listed.paths[brick];
+    let def = this.root;
+    let left = brick;
+    for (let path = ''; ; path += '/') {
+      const starts = this.startsOf(def);
+      let [low, high] = [0, def.pieces.length - 1];
+      while (low < high) {
+        const middle = (low + high + 1) >> 1;
+        if (starts[middle] <= left) low = middle;
+        else high = middle - 1;
+      }
+      const { id, build } = def.pieces[low];
+      path += id;
+      const inside = build === undefined ? undefined : this.parts.builds.get(build);
+      if (!inside) return path;
+      left -= starts[low];
+      def = inside;
+    }
+  }
 }
 
 const NO_EFFECT = 255;
 type Arrays = Pick<CompactBuild, 'def' | 'pos' | 'rot' | 'color' | 'accent' | 'glowColor' | 'glow' | 'effect' | 'phase'> & Measures;
 
 const numberOf = (color: string): number => {
+  // What is not a colour is reported by the checks, which must get that far.
+  if (!isColor(color)) return 0x808080;
   const [red, green, blue] = resolveColor(color);
   return (red << 16) | (green << 8) | blue;
 };
@@ -69,9 +155,9 @@ export function compactBuild(build: BuildDef, lib: Library): CompactBuild {
   const measure = measurer(lib);
   if (measure(headOf(build)).cyclic) {
     // As a plain list of bricks, in which nothing leads back.
-    const flat = resolveBuild(build, lib).pieces.map(({ brickId, path, ...piece }, i) => ({ ...piece, id: `p${i}`, brick: brickId }));
+    const flat = expandBricks(build, lib).map(({ brickId, path, ...piece }, i) => ({ ...piece, id: `p${i}`, brick: brickId }));
     const known: Library = { brick: (id) => lib.brick(id) ?? (id === MISSING_BRICK.id ? MISSING_BRICK : undefined), build: () => undefined };
-    return { ...compactBuild({ ...build, pieces: flat }, known), own: ownPieces(build, lib), ids: build.pieces.map((p) => p.id), parts: partsOf(build.pieces, lib) };
+    return { ...compactBuild({ ...build, pieces: flat }, known), own: ownPieces(build, lib), ids: build.pieces.map((p) => p.id), ...origins(build, lib) };
   }
   const open = new Set([build.id]);
   const done = new Map<string, Arrays>();
@@ -145,9 +231,76 @@ export function compactBuild(build: BuildDef, lib: Library): CompactBuild {
   const all = fill(build, own);
   for (let i = 0; i < all.effect.length; i++) if (all.effect[i] === NO_EFFECT) all.effect[i] = 0;
   const { origin, size, def, pos, rot, color, accent, glowColor, glow, effect, phase } = all;
-  // The build itself may be a working copy, which is not what the library has under its id.
-  const inside = partsOf(build.pieces, lib);
-  return { count: def.length, origin, size, defs, def, pos, rot, color, accent, glowColor, glow, effect, phase, own, ids: build.pieces.map((p) => p.id), parts: inside };
+  return { count: def.length, origin, size, defs, def, pos, rot, color, accent, glowColor, glow, effect, phase, own, ids: build.pieces.map((p) => p.id), ...origins(build, lib) };
+}
+
+function origins(build: BuildDef, lib: Library): Pick<CompactBuild, 'parts' | 'paths'> {
+  const parts = partsOf(build.pieces, lib);
+  return { parts, paths: new Paths(build, parts, lib) };
+}
+
+const hex = (rgb: number): string => `#${rgb.toString(16).padStart(6, '0')}`;
+
+/** One of the bricks as an object. Whether its studs are hidden is not known here. */
+export function pieceAt({ defs, def, pos, rot, color, accent, glow, glowColor, effect, paths }: CompactBuild, i: number): FlatPiece {
+  return {
+    path: paths.at(i), brickId: defs[def[i]].id, pos: [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], rot: rot[i] as Turn,
+    color: hex(color[i]), accent: hex(accent[i]), glow: glow[i] / 255,
+    ...(glowColor[i] < 0 ? {} : { glowColor: hex(glowColor[i]) }),
+    effect: EFFECTS[effect[i]], studsHidden: false,
+  };
+}
+
+/** For a grid. */
+export function massOfBuild({ count, defs, def, rot, pos, paths }: CompactBuild): Mass {
+  const brick = new Uint32Array(count);
+  for (let i = 0; i < count; i++) brick[i] = def[i] * 4 + rot[i];
+  return {
+    count, brick, pos,
+    bricks: defs.flatMap((d) => ([0, 1, 2, 3] as const).map((r) => turnBrick(compileBrick(d), r))),
+    tail: (i) => {
+      const path = paths.at(i);
+      const end = path.indexOf('/');
+      return end < 0 ? '' : path.slice(end);
+    },
+  };
+}
+
+/** Some of the bricks, in the same order. `paths` stays that of the whole build. */
+export function selectBricks(build: CompactBuild, keep: (i: number) => boolean): CompactBuild {
+  const chosen = new Uint32Array(build.count);
+  let count = 0;
+  for (let i = 0; i < build.count; i++) if (keep(i)) chosen[count++] = i;
+  const pick = <T extends Uint8Array | Uint16Array | Uint32Array | Int32Array>(from: T): T => {
+    const to = new (from.constructor as new (n: number) => T)(count);
+    for (let i = 0; i < count; i++) to[i] = from[chosen[i]];
+    return to;
+  };
+  const pos = new Int16Array(count * 3);
+  for (let i = 0; i < count; i++) for (let a = 0; a < 3; a++) pos[i * 3 + a] = build.pos[chosen[i] * 3 + a];
+  const out: CompactBuild = {
+    ...build, count, pos,
+    def: pick(build.def), rot: pick(build.rot), color: pick(build.color), accent: pick(build.accent), glowColor: pick(build.glowColor),
+    glow: pick(build.glow), effect: pick(build.effect), phase: pick(build.phase), own: pick(build.own),
+  };
+  return { ...out, ...boxOfBricks(out, [0, count]) };
+}
+
+/** Lowest corner and extent of some bricks. */
+export function boxOfBricks({ defs, def, rot, pos }: CompactBuild, [from, to]: Span): { origin: Vec3; size: Vec3 } {
+  if (to <= from) return { origin: [0, 0, 0], size: [0, 0, 0] };
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (let i = from; i < to; i++) {
+    const { size } = defs[def[i]];
+    for (let a = 0; a < 3; a++) {
+      const low = pos[i * 3 + a];
+      const high = low + size[a < 2 && rot[i] % 2 ? 1 - a : a];
+      if (low < min[a]) min[a] = low;
+      if (high > max[a]) max[a] = high;
+    }
+  }
+  return { origin: min, size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] };
 }
 
 /** What can be seen of a brick from outside of the build. */

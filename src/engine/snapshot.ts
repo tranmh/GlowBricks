@@ -1,9 +1,10 @@
 import { compileBrick, cellIndex } from './brick.js';
 import { resolveColor } from './color.js';
+import { compactBuild, massOfBuild, pieceAt, selectBricks, type CompactBuild } from './compact.js';
 import { Grid } from './grid.js';
 import { partShape, turnSize, unturnCell } from './parts.js';
-import type { ShotAngle } from './protocol.js';
-import { analyseBuild, analysisWarnings, brickOf, resolveBuild, type FlatPiece, type Library } from './resolve.js';
+import type { ShotAngle, StepFrame } from './protocol.js';
+import { analyseBuild, analysisWarnings, type FlatPiece, type Library } from './resolve.js';
 import { sceneAt, sceneSeconds, type ActorPose } from './story.js';
 import type { BrickDef, BuildDef, Piece, Scene, StoryDef, Turn, Vec3 } from './types.js';
 
@@ -145,25 +146,34 @@ function drawViews(field: Field, { angle, layer }: TextViewOptions): string[] {
  * one cell wide and one layer high and shows the nearest brick along the line of sight, in the colour that
  * takes up most of the cell from there. Then follow a legend and the number of each kind of brick.
  */
-export function renderPieces(pieces: readonly FlatPiece[], lib: Library, options: TextViewOptions = {}): string {
-  if (!pieces.length) return 'There are no pieces.';
-  const byPath = new Map(pieces.map((p) => [p.path, p]));
+function renderBricks(bricks: CompactBuild, options: TextViewOptions): string {
+  const { count, defs, def, glow } = bricks;
+  if (!count) return 'There are no pieces.';
   const grid = new Grid();
-  for (const { path, brickId, pos, rot } of pieces) grid.add({ path, brick: compileBrick(brickOf(lib, brickId)), pos, rot });
+  grid.addMass('', massOfBuild(bricks));
 
+  // One looks at the same brick through many cells.
+  let [last, piece] = [0, null as FlatPiece | null];
   const letter = (cell: Vec3, view: View): string => {
-    const piece = byPath.get(grid.at(...cell) ?? '');
-    return piece ? cellLetter(piece, brickOf(lib, piece.brickId), cell, view) : '.';
+    const number = grid.numberAt(...cell);
+    if (!number) return '.';
+    if (number !== last || !piece) [last, piece] = [number, pieceAt(bricks, number - 1)];
+    return cellLetter(piece, defs[def[number - 1]], cell, view);
   };
-  const counts = new Map<string, number>();
-  for (const { brickId } of pieces) counts.set(brickId, (counts.get(brickId) ?? 0) + 1);
-  const list = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([id, n]) => `${n} ${id}`);
-  const glowing = pieces.filter((p) => p.glow > 0 || brickOf(lib, p.brickId).parts.some((part) => (part.glow ?? 0) > 0)).length;
+  const counts = new Array<number>(defs.length).fill(0);
+  const shines = defs.map((d) => d.parts.some((part) => (part.glow ?? 0) > 0));
+  let glowing = 0;
+  for (let i = 0; i < count; i++) {
+    counts[def[i]]++;
+    if (glow[i] > 0 || shines[def[i]]) glowing++;
+  }
+  const list = defs.map(({ id }, i) => [id, counts[i]] as const).filter(([, n]) => n)
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([id, n]) => `${n} ${id}`);
   return [
     ...drawViews({ ...grid.bounds()!, letter }, options),
     '',
     LEGEND,
-    `${pieces.length} ${pieces.length === 1 ? 'brick' : 'bricks'}, ${glowing} glowing: ${list.join(', ')}`,
+    `${count} ${count === 1 ? 'brick' : 'bricks'}, ${glowing} glowing: ${list.join(', ')}`,
   ].join('\n');
 }
 
@@ -196,18 +206,25 @@ function cellLetter(piece: FlatPiece, def: BrickDef, cell: Vec3, { right, up, de
 }
 
 export interface BuildTextOptions extends TextViewOptions {
-  /** Paths of the bricks to draw, e.g. StepFrame.shown. Default: all. */
-  shown?: Iterable<string>;
+  /** Draws only what is there in this step. */
+  frame?: Pick<StepFrame, 'shownSpans'>;
+}
+
+/** For each brick 1 if one of the spans has it. */
+export function inSpans(spans: readonly (readonly [number, number])[], count: number): Uint8Array {
+  const out = new Uint8Array(count);
+  for (const [from, to] of spans) out.fill(1, from, to);
+  return out;
 }
 
 /** The text views of a build, with its size and everything that is wrong with it. */
 export function renderBuild(build: BuildDef, lib: Library, options: BuildTextOptions = {}): string {
   const analysis = analyseBuild(build, lib);
-  const { origin, size, pieces } = analysis;
-  const shown = options.shown && new Set(options.shown);
+  const { origin, size, count, bricks } = analysis;
+  const shown = options.frame && inSpans(options.frame.shownSpans, bricks.count);
   const range = size.map((s, a) => `${'xyz'[a]} ${origin[a]} to ${origin[a] + s - 1}`).join(', ');
-  const out = [renderPieces(shown ? pieces.filter((p) => shown.has(p.path)) : pieces, lib, options)];
-  if (pieces.length) out.push(`Size: ${size.join(' x ')} (cells, cells, layers), ${range}`);
+  const out = [renderBricks(shown ? selectBricks(bricks, (i) => shown[i] === 1) : bricks, options)];
+  if (count) out.push(`Size: ${size.join(' x ')} (cells, cells, layers), ${range}`);
   out.push(...analysisWarnings(analysis).map((w) => `Warning: ${w}`));
   return out.join('\n');
 }
@@ -263,15 +280,21 @@ export function renderScene(scene: Scene, seconds: number, lib: Library, options
   const { actors, camera, time } = sceneAt(scene, seconds, lib);
   const target = camera.target.map(Math.round);
   const seen = actors.filter((a) => !a.hidden);
-  const stage: BuildDef = { id: 'stage', name: 'Stage', pieces: seen.map(standIn) };
+  // What is far away need not be looked at brick by brick.
+  const near = seen.map((a) => ({ piece: standIn(a), size: a.size })).filter(({ piece: { pos, rot = 0 }, size }) => {
+    const box = turnSize(size, rot);
+    return pos.every((v, a) => v - target[a] < STAGE[a] && v + box[a] - target[a] > -STAGE[a]);
+  });
+  const stage: BuildDef = { id: 'stage', name: 'Stage', pieces: near.map((n) => n.piece) };
   const lifts = new Map(seen.map((a) => [a.id, a.lift]));
-  const next = new Map<string, number>();
-  const pieces = resolveBuild(stage, lib).pieces.filter(({ path, pos }) => {
-    const id = path.split('/', 1)[0];
-    const i = next.get(id) ?? 0;
-    next.set(id, i + 1);
+  const all = compactBuild(stage, lib);
+  let [own, first] = [-1, 0];
+  const bricks = selectBricks(all, (i) => {
+    if (all.own[i] !== own) [own, first] = [all.own[i], i];
     // A brick that is still on its way is not drawn.
-    return !lifts.get(id)?.[i] && pos.every((v, a) => Math.abs(v - target[a]) < STAGE[a]);
+    if (lifts.get(all.ids[own])?.[i - first]) return false;
+    for (let a = 0; a < 3; a++) if (Math.abs(all.pos[i * 3 + a] - target[a]) >= STAGE[a]) return false;
+    return true;
   });
   const num = (v: number) => String(Math.round(v * 100) / 100 || 0);
   const at = (v: readonly number[]) => `(${v.map(num).join(', ')})`;
@@ -293,7 +316,7 @@ export function renderScene(scene: Scene, seconds: number, lib: Library, options
     `Caption: ${scene.caption || 'none'}`,
     `Camera: target ${at(camera.target)}, yaw ${num(camera.yaw)}, pitch ${num(camera.pitch)}, distance ${num(camera.distance)}`,
     '',
-    pieces.length ? renderPieces(pieces, lib, options) : 'No piece is to be seen near the camera target.',
+    bricks.count ? renderBricks(bricks, options) : 'No piece is to be seen near the camera target.',
     actors.length ? 'Actors (the position is the middle of the underside):' : 'There are no actors.',
     ...actors.map(line),
   ].join('\n');
