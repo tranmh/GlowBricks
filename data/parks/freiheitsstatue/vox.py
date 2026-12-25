@@ -1,24 +1,27 @@
-# Statue of Liberty: 5 cells and 10 layers per metre. x: right, y: back (she looks to the front, y < 0), z: up from the ground.
+# Statue of Liberty: 5 cells and 12.5 layers per metre (a layer is 0.4 of a cell). x: right, y: back (she looks to the front, y < 0), z: up from the ground.
+# Heights are written in metres. ck() rounds a level always to the same side, and H, the middle of a layer, is taken a hair lower: so boxes and masks end at the same layer.
 import numpy as np, json
-S=5; N=480; NZ=936; V=np.zeros((N,N,NZ),np.uint8); PAL=[None]; F=np.float32
-def C(c,glow=0,fx=None):
+S=5; N=480; NZ=1170; V=np.zeros((N,N,NZ),np.uint8); PAL=[None]; F=np.float32
+def C(c,glow=0,fx=None,light=None):   # c: LDraw code, or several that take turns from layer to layer (build.mjs), light: colour of the glow (free)
     k=dict(color=c)
+    if light:k['glowColor']=light
     if glow:k['glow']=glow
     if fx:k['effect']=fx
     if k not in PAL:PAL.append(k)
     return PAL.index(k)
-PAT=[C(c) for c in('#b9e0cf','#a3d3c0','#8dc5b0','#78b5a0','#639f8b','#4e8776','#3b6c5f','#2b5148')]; COPP=[C('#a2623c'),C('#955837'),C('#ad6c44')]
-GRAN=[C('#d3c6ae'),C('#c8baa1'),C('#ddd1ba'),C('#bfb198')]; GR2=[C('#b5a992'),C('#aa9e87'),C('#c0b49d')]; LEDGE=C('#e6dcc8'); CONC=[C('#a9a294'),C('#9f988a'),C('#b3ac9e')]; FORT=[C('#9d9284'),C('#92877a'),C('#a89d8f'),C('#887e72')]
-IRON=C('#5b4a44'); IRON2=C('#74605a'); STAIR=C('#d9a441'); LAMP=C('#ffe2a0',.95); WIN=C('#ffd684',.85); GLASS=C('#ffcf6a',.95); GOLD=C('#ffc42e',.75); GOLD2=C('#ffdc5c',.95); FLOOR=C('#e4dccb'); FLOOR2=C('#b8a88e'); DARK=C('#33302c'); BRONZE=C('#7a5a34'); PAVE=[C('#cfc3ad'),C('#c2b69f'),C('#dacfba')]; GRASS=[C('#5aa04a'),C('#66ad54'),C('#4f9342')]; RED=C('#b5362f'); BLUE=C('#2f5ea8'); WHITE=C('#f2efe6'); LIFT=C('#8fd0e8',.35); SHIELD=C('#c9a24e')
+# Copper with patina, eight tones from light to dark. LDraw has only 118 and 378 for it (323 looks white in the sun): the tone between them is one layer of each in turn
+PAT=[C(c) for c in(118,118,118,118,(118,378),378,378,8)]; LINE=C(8); COPP=[C(128),C(422),C(128)]
+GRAN=[C((503,19)),C(503),C((503,19)),C(503)]; GR2=[C(503)]; LEDGE=C(15); CONC=[C((503,71)),C((503,71)),C(503)]; FORT=[C((71,28))]*3+[C(71)]
+IRON=C(423); IRON2=C(370); STAIR=C(424); LAMP=C(18,.95,light='#ffe2a0'); WIN=C(18,.85,light='#ffd684'); GLASS=C(18,.95,light='#ffcf6a'); GOLD=C(14,.75,light='#ffc42e'); GOLD2=C(226,.95,light='#ffdc5c'); FLOOR=C(15); FLOOR2=C(503); DARK=C(0); BRONZE=C(86); PAVE=[C(503)]; GRASS=[C(10)]*7+[C(2)]; RED=C(4); BLUE=C(1); WHITE=C(15); LIFT=C(9,.35,light='#8fd0e8'); SHIELD=C(371)
 def hsh(a,b,c=0):
     a,b,c=[np.asarray(q).astype(np.int64) for q in(a,b,c)]
     h=(a*73856093^b*19349663^c*83492791)&0xffffffff; h=(h^(h>>15))*0x5bd1e995&0xffffffff; h=(h^(h>>13))*0x27d4eb2d&0xffffffff
     return ((h^(h>>15))&0xffff)/65536.
 pick=lambda p,k:np.asarray(p,np.uint8)[np.minimum((k*len(p)).astype(int),len(p)-1)]
-ci=lambda x:int(round((x+48)*S)); ck=lambda h:int(round(h*10))
+ci=lambda x:int(round((x+48)*S)); ck=lambda h:int(np.floor(h*12.5+.5+1e-6)) # a level in metres -> layers
 def box(x0,x1,y0,y1,h0,h1):
     a=[max(0,ci(x0)),min(N,ci(x1)),max(0,ci(y0)),min(N,ci(y1)),max(0,ck(h0)),min(NZ,ck(h1))]
-    return (slice(a[0],a[1]),slice(a[2],a[3]),slice(a[4],a[5])),((np.arange(a[0],a[1])+.5)/S-48).astype(F)[:,None,None],((np.arange(a[2],a[3])+.5)/S-48).astype(F)[None,:,None],((np.arange(a[4],a[5])+.5)/10).astype(F)[None,None,:]
+    return (slice(a[0],a[1]),slice(a[2],a[3]),slice(a[4],a[5])),((np.arange(a[0],a[1])+.5)/S-48).astype(F)[:,None,None],((np.arange(a[2],a[3])+.5)/S-48).astype(F)[None,:,None],((np.arange(a[4],a[5])+.5)/12.5-1e-3).astype(F)[None,None,:]
 def put(s,m,c,only=None):
     v=V[s]; m=np.broadcast_to(m,v.shape)
     if only=='empty': m=m&(v==0)
@@ -36,7 +39,7 @@ emb=(d>-.6)&(d<.4)&(H>3.4)&(H<5.0)&((r%4.2)<.8)&(r<43)&(r>34.5); put(s,emb,DARK)
 ins=(d>=1.3)
 put(s,ins&(H<.4),pick(CONC,hsh(np.floor(X/2),np.floor(Y/2),1))); put(s,ins&(H>=4.4)&(H<4.6),GR2[0]); put(s,ins&(H>=4.6)&(H<4.8),np.where((np.floor(X)+np.floor(Y))%2==0,FLOOR,FLOOR2))
 put(s,ins&(H>=.4)&(H<8.6)&((X%4)<.6)&((Y%4)<.6),GR2[0]); put(s,ins&(H>=.4)&(H<8.6)&(((np.abs(X)%12)<.4)&((Y%4)>1.4)|((np.abs(Y)%12)<.4)&((X%4)>1.4)&(np.abs(Y)>2)),pick(CONC,hsh(np.floor(X),np.floor(Y),np.floor(H))))
-lawn=ins&(d>3.6)&(np.maximum(np.abs(X),np.abs(Y))>19)&(np.abs(X)>2.6)&(np.abs(Y)>2.6); put(s,ins&(H>=8.6)&(H<9.0),GR2[1]); put(s,ins&(H>=8.8)&(H<9.0),pick(PAVE,hsh(np.floor(X*1.25),np.floor(Y*1.25),2))); put(s,lawn&(H>=8.8)&(H<9.0),pick(GRASS,hsh(np.floor(X*2.5),np.floor(Y*2.5),3)))
+lawn=ins&(d>3.6)&(np.maximum(np.abs(X),np.abs(Y))>19)&(np.abs(X)>2.6)&(np.abs(Y)>2.6); put(s,ins&(H>=8.6)&(H<9.0),GR2[0]); put(s,ins&(H>=8.8)&(H<9.0),pick(PAVE,hsh(np.floor(X*1.25),np.floor(Y*1.25),2))); put(s,lawn&(H>=8.8)&(H<9.0),pick(GRASS,hsh(np.floor(X*2.5),np.floor(Y*2.5),3)))
 put(s,ins&(((X%4)-2.2)**2<.05)&(((Y%4)-2.2)**2<.05)&(((H>8.4)&(H<8.6))|((H>4.2)&(H<4.4))),LAMP)
 # show cases on the ground floor, the old torch among them
 for x in range(-26,28,4):
@@ -58,7 +61,7 @@ s,X,Y,H=box(-15,15,-15,15,20,47); A=np.maximum(np.abs(X),np.abs(Y)); T=lat(X,Y);
 put(s,(aT>sh(H)-1.6)&(A<sh(H)+.2)&(A>=sh(H)-.4)&((H%2)<1)&(H>26)&(H<43),GRAN[2])                                   # corner stones
 put(s,(A<9.75)&(A>=9.2)&(np.hypot((T+20.35)%1.85-.925,(H-24.8))<.82)&(aT<9.0),SHIELD); put(s,(A<9.75)&(A>=9.4)&(np.hypot((T+20.35)%1.85-.925,(H-24.8))<.42)&(aT<9.0),LEDGE)
 lo=(aT<4.2)&(H>30.5)&(H<39.2); put(s,lo&(A<sh(H)+.4)&(A>sh(H)-2.8),0); put(s,(aT<5)&(H>30)&(H<39.8)&(A<=sh(H)-2.8)&(A>sh(H)-3.8),pick(GR2,hsh(np.floor(T+60),np.floor(H*1.2),6)))
-put(s,(aT>=4.2)&(aT<5)&(H>30)&(H<39.8)&(A<sh(H)-.2)&(A>sh(H)-3.8),GR2[2]); put(s,(aT<5)&(((H>30.1)&(H<=30.6))|((H>39.1)&(H<39.8)))&(A<sh(H)+.3)&(A>sh(H)-3.8),LEDGE)
+put(s,(aT>=4.2)&(aT<5)&(H>30)&(H<39.8)&(A<sh(H)-.2)&(A>sh(H)-3.8),GR2[0]); put(s,(aT<5)&(((H>30.1)&(H<=30.6))|((H>39.1)&(H<39.8)))&(A<sh(H)+.3)&(A>sh(H)-3.8),LEDGE)
 for t in(-1.45,1.45): put(s,(np.abs(T-t)<.45)&(H>30.5)&(H<39.2)&(A<sh(H))&(A>sh(H)-.9),LEDGE)
 for t in(-1.45,1.45,-4.1,4.1): put(s,(np.abs(T-t)<.7)&(((H>30.5)&(H<31.2))|((H>38)&(H<39.2)))&(A<sh(H)+.2)&(A>sh(H)-1.1),GRAN[2])
 for t in(-2.9,0,2.9): put(s,(np.abs(T-t)<.7)&(H>31.2)&(H<35.5)&(A<=sh(H)-2.8)&(A>sh(H)-3.8),WIN)
@@ -76,6 +79,7 @@ put(s,(np.abs(np.abs(X)-1.5)<.11)&(np.abs(np.abs(Y)-.1)<.11),IRON); bx(-.2,.2,-.
 s,X,Y,H=box(-7,7,-7,7,.4,46.2)
 for i,(a,b) in enumerate(zip([.4]+[f+.4 for f in FL],FL+[46.2])):   # flights along the back of the lift, and a well in the floor above
     k=(H-a)/(b+.4-a); sg=1 if i%2 else -1; xp=X*sg; m=(Y>2.2)&(Y<3.6)&(H>=a)&(H<b+.4); put(s,m&(np.abs(xp)<3.4)&(H>b-2.2)&(xp>-1)&(xp<2.4),0); put(s,m&(np.abs(xp-(k*6.4-3.2))<.55),STAIR)
+bx(-.4,0,3.6,4,16.6,18.4,IRON); bx(-.4,0,3,4,18.16,18.4,IRON,only='empty') # a post with an arm beside the well: the flight up to 20 m passes from one build into the next here
 # ================================================================ the figure, z = height above her heels, made of smooth shapes
 Z0=47.0; bs,X,Y,H=box(-11,11,-10,10,46.2,93.6); z=H-Z0; fr=-Y
 sm=lambda a,b,k:(lambda h:b+(a-b)*h-k*h*(1-h))(np.clip(.5+.5*(b-a)/k,0,1))
@@ -143,17 +147,21 @@ def er(m,a,b):
     return m
 def blur(m,a):
     o=m.astype(F)
-    for ax,n in((0,a),(1,a),(2,2*a)):
+    for ax,n in((0,a),(1,a),(2,5*a//2)):
         p=np.pad(o,[(n+1,n) if i==ax else (0,0) for i in range(3)],mode='edge'); cs=np.cumsum(p,ax,dtype=np.float64); hi=np.take(cs,range(2*n+1,cs.shape[ax]),ax); lo_=np.take(cs,range(0,cs.shape[ax]-2*n-1),ax); o=((hi-lo_)/(2*n+1)).astype(F)
     return o
 full=solid|flame; ao=(blur(full,2)-.5)*1.5+(blur(full,5)-.5)*1.5; nz=hsh(np.floor(X*2.5),np.floor(Y*2.5),np.floor(z*1.1)); streak=hsh(np.floor(X*2.5)+np.floor(Y*2.5)*3,0,8)
 tone=np.clip(np.floor(2.9+ao*6.0+(nz-.5)*.7+(streak-.5)*.8),0,7).astype(int); col=np.asarray(PAT,np.uint8)[tone]
-ins2=er(solid,3,4); deep=er(solid,1,1); col[deep]=PAT[3]; v=V[bs]; old=v.copy(); v[solid]=col[solid]
-inner=er(solid,2,3)&~ins2; v[inner]=pick(COPP,np.broadcast_to(hsh(np.floor(X*1.2),np.floor(Y*1.2),np.floor(z)),v.shape))[inner]
+ins2=er(solid,3,5); col[er(solid,1,0)]=0
+for _ in range(2):                                                     # behind the surface the same colour goes on, so that plates of the ridges reach inwards and hold
+    for ax in(0,1):
+        for d in(1,-1): t=np.roll(col,d,ax); m=(col==0)&solid&(t>0); col[m]=t[m]
+col[col==0]=PAT[3]; v=V[bs]; old=v.copy(); v[solid]=col[solid]
+inner=er(solid,2,4)&~ins2; v[inner]=pick(COPP,np.broadcast_to(hsh(np.floor(X*1.2),np.floor(Y*1.2),np.floor(z)),v.shape))[inner]
 hollow=ins2&(z>.6); v[hollow]=0; v[flame]=np.where(np.sin(ang_t*5+z*2.4)>.1,GOLD2,GOLD)[flame] if 0 else np.broadcast_to(np.where(np.sin(ang_t*5+z*2.4)>.1,GOLD2,GOLD),v.shape)[flame]
 fc=lambda m,c:v.__setitem__(m&solid&~ins2,c)
 face=(hf>1.05)&(hx<1.2)&(w>.2)&(w<3.8); fore=(w>3.05)&(w<3.75)&(hx<1.05); smooth=np.where(fore,1,np.clip(np.floor(1.5+ao*2.2),1,3)).astype(int); v[face&solid&~ins2&(head<.02)]=np.asarray(PAT,np.uint8)[smooth][face&solid&~ins2&(head<.02)]
-eye=(hf>1.2)&(np.abs(hx-.62)<.42); fc(eye&(np.abs(w-2.84)<.13),PAT[2]); fc((np.abs(hx-.62)<.12)&(hf>1.2)&(np.abs(w-2.84)<.13),PAT[6]); fc(eye&(np.abs(w-3.04)<.06),PAT[6]); fc((hx<.45)&(np.abs(w-1.24-.4*hx**2)<.06)&(hf>1.3),PAT[6]); fc((np.abs(hx-.66)<.5)&(np.abs(w-3.40+.35*np.clip(hx-.5,0,1))<.06)&(hf>1.2),PAT[4]); fc((np.abs(hx-.2)<.1)&(np.abs(w-1.92)<.06)&(hf>1.5),PAT[6])
+eye=(hf>1.2)&(np.abs(hx-.62)<.42); fc(eye&(np.abs(w-2.84)<.13),PAT[2]); fc((np.abs(hx-.62)<.12)&(hf>1.2)&(np.abs(w-2.84)<.13),LINE); fc(eye&(np.abs(w-3.04)<.06),PAT[5]); fc((hx<.45)&(np.abs(w-1.24-.4*hx**2)<.06)&(hf>1.3),LINE); fc((np.abs(hx-.66)<.5)&(np.abs(w-3.40+.35*np.clip(hx-.5,0,1))<.06)&(hf>1.2),PAT[4]); fc((np.abs(hx-.2)<.1)&(np.abs(w-1.92)<.06)&(hf>1.5),LINE)
 cw=np.arctan2(X/2.15,(hf+.15)/2.3); fc((np.abs(wc-4.4)<.36)&(np.abs(e-1)<.24)&(hf>-.6)&(((cw*11/np.pi)%1)<.66)&(w>3.4)&(band<.01),GLASS)
 # writing on the tablet
 F5={'J':['..#','..#','..#','#.#','.#.'],'U':['#.#','#.#','#.#','#.#','###'],'L':['#..','#..','#..','#..','###'],'Y':['#.#','#.#','.#.','.#.','.#.'],'I':['#','#','#','#','#'],'V':['#.#','#.#','#.#','#.#','.#.'],'M':['#.#','###','###','#.#','#.#'],'D':['##.','#.#','#.#','#.#','##.'],'C':['###','#..','#..','#..','###'],'X':['#.#','#.#','.#.','#.#','#.#'],' ':['.']*5}
@@ -165,23 +173,23 @@ fc((tab<0)&(tn>.1)&(np.maximum(np.abs(tu)-1.82,np.abs(tz)-3.35)>0),PAT[1])
 # ---------------- Eiffel's frame and the double stair
 hol=hollow; r2=np.hypot(X,fr); leg_=ip([0,26,33],[2.1,1.15,1.0]); A=np.maximum(np.abs(X),np.abs(fr)); B=np.minimum(np.abs(X),np.abs(fr)); T=np.where(np.abs(fr)>=np.abs(X),X,fr); per=3.0; k=(z%per)/per
 g=(z<26.5)&(np.abs(A-leg_)<.2)&((B>leg_-.2)|((z%per)<.35)|(np.abs(T-leg_*(2*k-1))<.22)); v[hol&g]=IRON
-bar=(z<27)&((z%per)<.35)&((np.abs(np.abs(X)-leg_)<.2)|(np.abs(np.abs(fr)-leg_)<.2)); v[hol&bar]=IRON; ribs=ins2&~er(ins2,1,0)&((z%1.5)<.3)&(z>.6); v[ribs]=IRON2
+bar=(z<27)&((z%per)<.35)&((np.abs(np.abs(X)-leg_)<.2)|(np.abs(np.abs(fr)-leg_)<.2)); v[hol&bar]=IRON; ribs=(ins2&~er(ins2,1,0)|inner)&((z%1.5)<.3)&(z>.6); v[ribs]=IRON2
 a=np.arctan2(fr,X)/(2*np.pi); dd=np.abs((a*2-z/1.5)%1-.5); st=hol&(z<30.6)&((r2<.21)|((r2<.98)&(dd<.10))); v[st]=STAIR
 v[hol&(np.abs(z-32.1)<.2)&(w>2)]=FLOOR; v[hol&(r2<.25)&(z>30)&(z<32.2)]=STAIR; v[hol&(np.abs(z-34.2)<.15)&(r2<.5)]=LAMP
-ladder=hol&(np.hypot(X-ip([24,31,37],[-3.0,-4.75,-4.85]),fr-ip([24,31,37],[0,.25,.6]))<.24)&(z>24); v[ladder]=IRON2
-for h in np.arange(2.7,26,3): v[hol&(np.abs(z-h)<.1)&(np.abs(A-1.2)<.12)&(B<.12)]=LAMP
+ladder=hol&(np.hypot(X-ip([24,31,37],[-3.0,-4.75,-4.85]),fr-ip([24,31.5,31.51,37],[-.3,-.3,.3,.6]))<.24)&(z>24); v[ladder]=IRON2
+for h in np.arange(2.9,26,3): v[hol&(np.abs(z-h)<.1)&(np.abs(A-leg_)<.12)&(B<.12)]=LAMP   # they hang from the frame
 # ================================================================ people
-COAT=[C(c) for c in('#2b2f3a','#7a1f2f','#24507a','#3a6b4a','#c98a2a','#e8dcc0','#b04a6a','#6a4a8a','#d8583a','#3aa0b0')]; PANT=[C('#222428'),C('#3a3a42'),C('#40588a'),C('#8a7a5a')]; SKIN=[C('#f0c8a0'),C('#c99468'),C('#8a5a3c')]; HAIR=[C('#2a1d16'),C('#6b4426'),C('#d8b56a')]; cnt=0
+COAT=[C(c) for c in(0,320,1,2,180,503,10022,219,123,3)]; PANT=[C(c) for c in(0,8,112,28)]; SKIN=[C(c) for c in(78,371,422)]; HAIR=[C(c) for c in(308,70,19)]; cnt=0
 def person(x,y,h):
     global cnt
     i,j,k=ci(x),ci(y),ck(h)
-    if not(3<i<N-3 and 3<j<N-3) or V[i-1:i+3,j-1:j+2,k:k+19].any() or (V[i:i+2,j,k-1]==0).any(): return
-    c=R(COAT); V[i:i+2,j,k:k+8]=R(PANT); V[i:i+2,j,k+8:k+14]=c; V[i:i+2,j,k+14:k+17]=R(SKIN); V[i:i+2,j,k+17:k+18]=R(HAIR); cnt+=1
+    if not(3<i<N-3 and 3<j<N-3) or V[i-1:i+3,j-1:j+2,k:k+24].any() or (V[i:i+2,j,k-1]==0).any(): return
+    c=R(COAT); V[i:i+2,j,k:k+10]=R(PANT); V[i:i+2,j,k+10:k+18]=c; V[i:i+2,j,k+18:k+21]=R(SKIN); V[i:i+2,j,k+21:k+22]=R(HAIR); cnt+=1
 for _ in range(650): t=rng.random()*6.283; q=rng.uniform(14,41); person(q*np.cos(t),q*np.sin(t),9.0)
 for _ in range(150): q=rng.uniform(-8,8); o=rng.uniform(6.9,7.7)*rng.choice([-1,1]); person(*((q,o) if rng.random()<.5 else (o,q)),43.8)
 for h in FL[:-1]:
     for _ in range(34): person(rng.uniform(-12,12),rng.uniform(-12,12),h+.4)
 for _ in range(500): person(rng.uniform(-34,34),rng.uniform(-34,34),R([.4,4.8]))
 for _ in range(60): person(rng.uniform(-1.6,1.6),rng.uniform(-2,1.6),Z0+32.3)
-print('people',cnt)
-np.save('w.npy',V); V.transpose(2,1,0).tofile('v.raw'); json.dump(dict(pal=PAL,dim=[N,N,NZ],o=[-N//2,-N//2]),open('meta.json','w')); print('cells',int((V>0).sum()),'colours',len(PAL)-1,[np.argwhere(V.any(a))[[0,-1],0].tolist() for a in((1,2),(0,2),(0,1))])
+print('people',cnt,'state of rng',rng.bit_generator.state['state']['state']%10**9)
+V.transpose(2,1,0).tofile('v.raw'); json.dump(dict(pal=PAL,dim=[N,N,NZ],o=[-N//2,-N//2]),open('meta.json','w')); print('cells',int((V>0).sum()),'colours',len(PAL)-1,[np.argwhere(V.any(a))[[0,-1],0].tolist() for a in((1,2),(0,2),(0,1))])
