@@ -1,0 +1,7 @@
+// close-ups through a second story in the scratch server only
+import {readFileSync} from 'fs';import {createRequire} from 'module';const q=createRequire('/home/tranmh/work/GlowBricks/package.json');
+const {Client}=await import(q.resolve('@modelcontextprotocol/sdk/client/index.js')),{StreamableHTTPClientTransport}=await import(q.resolve('@modelcontextprotocol/sdk/client/streamableHttp.js'));
+const s=JSON.parse(readFileSync('run/story.json'));const c=(target,yaw,pitch,distance)=>({target,yaw,pitch,distance});const A=s.scenes[0].actors,O=s.scenes[5].actors,K=s.scenes[4].actors;
+const S=[['steps',c([-40,-230,90],-15,25,70),A],['promenade',c([165,-20,60],70,14,70),A],['rail',c([150,60,155],100,20,60),A],['seats',c([-85,-30,170],240,20,50),K],['stage',c([-81,-40,170],250,12,55),K],['opera',c([70,-20,170],110,12,45),O],['rooms',c([80,40,90],100,8,60),O],['shell foot',c([-20,-60,170],-30,15,70),A],['bridge',c([-560,330,150],0,8,500),A],['city',c([-95,-560,250],180,10,520),A],['boats',c([330,160,30],60,18,130),A],['sail',c([290,-40,70],100,8,120),A]];
+const st={...s,id:'detail',name:'detail',scenes:S.map(([title,camera,actors])=>({...s.scenes[0],title,camera,actors,actions:[],backdrop:'day',lights:1,duration:5}))};
+const m=new Client({name:'x',version:'1'});await m.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:3901/mcp')));for(const[n,a]of[['open_story',{story:st}],['save_story',{name:'detail'}]]){const r=await m.callTool({name:n,arguments:a});console.log(r.content[0].text.slice(0,150))}await m.close();
