@@ -1,5 +1,18 @@
 # GlowBricks
 
+<!-- user-gallery:top -->
+<p align="center"><a href="docs/user-gallery.md#story-korallenriff-bei-australien"><img src="docs/screenshots/user/korallenriff-bei-australien/08.jpg" width="820" alt="Korallenriff bei Australien: Die Riesen"></a><br><b>Korallenriff bei Australien</b>, 1,000,000 bricks</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><a href="docs/user-gallery.md#story-gorch-fock"><img src="docs/screenshots/user/gorch-fock/01.jpg" width="400" alt="Gorch Fock: Die Gorch Fock"></a><br><b>Gorch Fock</b>, 984,811 bricks</td>
+    <td width="50%" valign="top"><a href="docs/user-gallery.md#story-oper-von-sydney"><img src="docs/screenshots/user/oper-von-sydney/07.jpg" width="400" alt="Oper von Sydney: Die Harbour Bridge"></a><br><b>Oper von Sydney</b>, 1,000,000 bricks</td>
+  </tr>
+</table>
+
+<p align="center"><b><a href="docs/user-gallery.md">User gallery: all 20 stories with more than 900,000 bricks</a></b></p>
+<!-- /user-gallery:top -->
+
 A virtual box of glowing building bricks in the browser, made for children. Design single bricks, put them together to
 models, use the models again in bigger ones, follow the building steps, and watch stories that are read aloud. It comes
 with 20 special bricks, 20 ready-made builds and 3 stories. An MCP server lets Claude do everything that the page can do
@@ -14,7 +27,7 @@ the same time.
 
 **Contents:** [Quick start](#quick-start) · [The four tabs](#the-four-tabs) · [The 20 builds](#the-20-builds) ·
 [The 20 special bricks](#the-20-special-bricks) · [The three stories](#the-three-stories) ·
-[Reading aloud](#reading-aloud) · [Using it with Claude (MCP)](#using-it-with-claude-mcp) ·
+[User gallery](#user-gallery) · [Reading aloud](#reading-aloud) · [Using it with Claude (MCP)](#using-it-with-claude-mcp) ·
 [Reusing builds](#reusing-builds) · [Your own things as files](#your-own-things-as-files) · [Settings](#settings) ·
 [Access from other devices](#access-from-other-devices) · [Security](#security) · [Limits](#limits) ·
 [Development](#development)
@@ -195,6 +208,61 @@ cones, domes, arches and wedges. A plate is half as high as a block.
 
 Each lasts between 75 and 90 seconds, longer if a slow voice reads it. To change one, open it in the Story tab and save
 it under a name of your own.
+
+## User gallery
+
+Stories and builds that were made with GlowBricks, up to 1,000,000 bricks each. They do not come with it, these are only
+pictures. Press one to see all its scenes in the [user gallery](docs/user-gallery.md).
+
+<!-- user-gallery:all -->
+<table>
+  <tr>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-aida"><img src="docs/screenshots/user/aida/01.jpg" width="200" alt="AIDA: Leinen los!"></a><br><b>AIDA</b><br><i>1,000,000 bricks, 11 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-berlin"><img src="docs/screenshots/user/berlin/01.jpg" width="200" alt="Berlin: Berlin"></a><br><b>Berlin</b><br><i>1,000,000 bricks, 8 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-chinesische-mauer"><img src="docs/screenshots/user/chinesische-mauer/01.jpg" width="200" alt="Chinesische Mauer: Die Chinesische Mauer"></a><br><b>Chinesische Mauer</b><br><i>1,000,000 bricks, 10 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-das-alte-peking"><img src="docs/screenshots/user/das-alte-peking/01.jpg" width="200" alt="Das alte Peking: Das alte Peking"></a><br><b>Das alte Peking</b><br><i>1,000,000 bricks, 13 scenes</i></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-goeppingen"><img src="docs/screenshots/user/goeppingen/01.jpg" width="200" alt="Göppingen: Göppingen"></a><br><b>Göppingen</b><br><i>1,000,000 bricks, 8 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-korallenriff-bei-australien"><img src="docs/screenshots/user/korallenriff-bei-australien/08.jpg" width="200" alt="Korallenriff bei Australien: Die Riesen"></a><br><b>Korallenriff bei Australien</b><br><i>1,000,000 bricks, 11 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-olympiastadion-muenchen"><img src="docs/screenshots/user/olympiastadion-muenchen/01.jpg" width="200" alt="Olympiastadion München: Das Olympiastadion"></a><br><b>Olympiastadion München</b><br><i>1,000,000 bricks, 9 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-oper-von-sydney"><img src="docs/screenshots/user/oper-von-sydney/07.jpg" width="200" alt="Oper von Sydney: Die Harbour Bridge"></a><br><b>Oper von Sydney</b><br><i>1,000,000 bricks, 8 scenes</i></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-t-rex"><img src="docs/screenshots/user/t-rex/01.jpg" width="200" alt="T-Rex: Der T-Rex"></a><br><b>T-Rex</b><br><i>1,000,000 bricks, 9 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-the-biggest-house-in-the-world"><img src="docs/screenshots/user/the-biggest-house-in-the-world/01.jpg" width="200" alt="The biggest house in the world: The biggest house in the world"></a><br><b>The biggest house in the world</b><br><i>1,000,000 bricks, 10 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-troja"><img src="docs/screenshots/user/troja/01.jpg" width="200" alt="Troja: Troja"></a><br><b>Troja</b><br><i>1,000,000 bricks, 10 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-washington-dc"><img src="docs/screenshots/user/washington-dc/01.jpg" width="200" alt="Washington DC: Washington DC"></a><br><b>Washington DC</b><br><i>1,000,000 bricks, 9 scenes</i></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-freiheitsstatue"><img src="docs/screenshots/user/freiheitsstatue/01.jpg" width="200" alt="Freiheitsstatue: Die Freiheitsstatue"></a><br><b>Freiheitsstatue</b><br><i>991,020 bricks, 9 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-sagrada-familia"><img src="docs/screenshots/user/sagrada-familia/01.jpg" width="200" alt="Sagrada Família: Sagrada Família"></a><br><b>Sagrada Família</b><br><i>988,296 bricks, 8 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-gorch-fock"><img src="docs/screenshots/user/gorch-fock/01.jpg" width="200" alt="Gorch Fock: Die Gorch Fock"></a><br><b>Gorch Fock</b><br><i>984,811 bricks, 9 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-niagarafaelle"><img src="docs/screenshots/user/niagarafaelle/01.jpg" width="200" alt="Niagarafälle: Die Niagarafälle"></a><br><b>Niagarafälle</b><br><i>983,612 bricks, 9 scenes</i></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-titanic"><img src="docs/screenshots/user/titanic/01.jpg" width="200" alt="Titanic: RMS Titanic"></a><br><b>Titanic</b><br><i>981,419 bricks, 10 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-golden-gate-bridge"><img src="docs/screenshots/user/golden-gate-bridge/03.jpg" width="200" alt="Golden Gate Bridge: The tower"></a><br><b>Golden Gate Bridge</b><br><i>981,016 bricks, 7 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-mct-supercar"><img src="docs/screenshots/user/mct-supercar/01.jpg" width="200" alt="MCT Supercar: The MCT supercar"></a><br><b>MCT Supercar</b><br><i>973,412 bricks, 7 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-burj-khalifa"><img src="docs/screenshots/user/burj-khalifa/01.jpg" width="200" alt="Burj Khalifa: Burj Khalifa"></a><br><b>Burj Khalifa</b><br><i>969,292 bricks, 7 scenes</i></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-new-york"><img src="docs/screenshots/user/new-york/01.jpg" width="200" alt="New York: New York"></a><br><b>New York</b><br><i>24,000 bricks, 7 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-akademie-sternenfels"><img src="docs/screenshots/user/akademie-sternenfels/01.jpg" width="200" alt="Die Akademie Sternenfels: Akademie Sternenfels"></a><br><b>Die Akademie Sternenfels</b><br><i>20,000 bricks, 5 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#story-schuler-pressenstrasse"><img src="docs/screenshots/user/schuler-pressenstrasse/01.jpg" width="200" alt="Die Schuler-Pressenstraße: Die Pressenstraße"></a><br><b>Die Schuler-Pressenstraße</b><br><i>20,000 bricks, 8 scenes</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#build-weihnachtsbaum"><img src="docs/screenshots/user/builds/weihnachtsbaum.jpg" width="200" alt="Weihnachtsbaum"></a><br><b>Weihnachtsbaum</b><br><i>5,000 bricks</i></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#build-erdbeertorte"><img src="docs/screenshots/user/builds/erdbeertorte.jpg" width="200" alt="Erdbeertorte"></a><br><b>Erdbeertorte</b><br><i>496 bricks</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#build-burger"><img src="docs/screenshots/user/builds/burger.jpg" width="200" alt="Burger"></a><br><b>Burger</b><br><i>495 bricks</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#build-pizza"><img src="docs/screenshots/user/builds/pizza.jpg" width="200" alt="Pizza"></a><br><b>Pizza</b><br><i>350 bricks</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#build-ny-haus-10"><img src="docs/screenshots/user/builds/ny-haus-10.jpg" width="200" alt="New York: Haus 10"></a><br><b>New York: Haus 10</b><br><i>323 bricks</i></td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#build-schokolade"><img src="docs/screenshots/user/builds/schokolade.jpg" width="200" alt="Schokolade"></a><br><b>Schokolade</b><br><i>300 bricks</i></td>
+  </tr>
+</table>
+<!-- /user-gallery:all -->
 
 ## Reading aloud
 
@@ -444,6 +512,7 @@ npm run typecheck
 npm run build       # page and server into dist/
 npm run e2e         # after a build: the page in a real browser, and MCP over stdio, HTTP and HTTPS
 node scripts/gallery.mjs    # draws the pictures of all bricks, builds and stories again
+node scripts/user-gallery.mjs    # the same for your own stories and builds on the running server, and writes their pages
 ```
 
 `npm run e2e` and the gallery need a Chromium; set `GLOWBRICKS_CHROMIUM` to its path. The e2e test uses free ports and

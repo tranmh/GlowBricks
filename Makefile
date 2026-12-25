@@ -136,6 +136,10 @@ e2e: dist/.built ## Test the built page in a real browser
 gallery: | node_modules ## Draw the pictures in docs/screenshots/presets again
 	node scripts/gallery.mjs
 
+.PHONY: user-gallery
+user-gallery: | node_modules ## Draw the own things of the running server for README.md and docs/user-gallery.md
+	node scripts/user-gallery.mjs --url "$(URL)/"
+
 ##@ Housekeeping
 
 .PHONY: backup
@@ -155,7 +159,7 @@ clean: ## Remove dist/ (saved things in data/ stay)
 
 .PHONY: help
 help: ## Show this list
-	@awk 'BEGIN {FS = ":.*## "} /^##@/ {printf "\n%s\n", substr($$0, 5)} /^[a-z0-9-]+:.*## / {printf "  make %-10s %s\n", $$1, $$2}' Makefile
+	@awk 'BEGIN {FS = ":.*## "} /^##@/ {printf "\n%s\n", substr($$0, 5)} /^[a-z0-9-]+:.*## / {printf "  make %-12s %s\n", $$1, $$2}' Makefile
 
 # Built again only if a source file is newer.
 dist/.built: $(SOURCES) | node_modules

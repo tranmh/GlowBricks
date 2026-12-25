@@ -1,0 +1,710 @@
+<!-- Written by scripts/user-gallery.mjs. Changes made here are lost. -->
+
+# User gallery
+
+Stories and builds that were made with GlowBricks. Names and texts are in the language in which they were written.
+The number of bricks of a story is that of its largest scene. [Back to the README](../README.md)
+
+**Stories with more than 900,000 bricks:** [AIDA](#story-aida) ·
+[Berlin](#story-berlin) ·
+[Chinesische Mauer](#story-chinesische-mauer) ·
+[Das alte Peking](#story-das-alte-peking) ·
+[Göppingen](#story-goeppingen) ·
+[Korallenriff bei Australien](#story-korallenriff-bei-australien) ·
+[Olympiastadion München](#story-olympiastadion-muenchen) ·
+[Oper von Sydney](#story-oper-von-sydney) ·
+[T-Rex](#story-t-rex) ·
+[The biggest house in the world](#story-the-biggest-house-in-the-world) ·
+[Troja](#story-troja) ·
+[Washington DC](#story-washington-dc) ·
+[Freiheitsstatue](#story-freiheitsstatue) ·
+[Sagrada Família](#story-sagrada-familia) ·
+[Gorch Fock](#story-gorch-fock) ·
+[Niagarafälle](#story-niagarafaelle) ·
+[Titanic](#story-titanic) ·
+[Golden Gate Bridge](#story-golden-gate-bridge) ·
+[MCT Supercar](#story-mct-supercar) ·
+[Burj Khalifa](#story-burj-khalifa)
+
+**Smaller stories:** [New York](#story-new-york) ·
+[Die Akademie Sternenfels](#story-akademie-sternenfels) ·
+[Die Schuler-Pressenstraße](#story-schuler-pressenstrasse)
+
+**Builds:** [Single builds](#single-builds)
+
+## Stories with more than 900,000 bricks
+
+<a id="story-aida"></a>
+
+### AIDA
+
+Das Kreuzfahrtschiff mit dem Kussmund, nach dem Vorbild der AIDAnova: 1.000.000 Steine, 845 Felder lang, von außen und von innen.
+
+*1,000,000 bricks, 11 scenes*
+
+<p align="center"><img src="screenshots/user/aida/01.jpg" width="960" alt="AIDA: Leinen los!"><br><b>Leinen los!</b><br>Das ist die AIDA, gebaut aus genau einer Million Steinen. Alle Mann an Bord, wir fahren los!</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/aida/02.jpg" width="300" alt="AIDA: Der Kussmund"><br><b>Der Kussmund</b><br>Vorne lacht der rote Kussmund, und zwei große Augen schauen übers Meer.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/aida/03.jpg" width="300" alt="AIDA: Im Trockendock"><br><b>Im Trockendock</b><br>Im Trockendock sieht man alles, auch das, was sonst unter Wasser ist. Hier stehen alle 1.000.000 Steine.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/aida/04.jpg" width="300" alt="AIDA: Die Propeller"><br><b>Die Propeller</b><br>Unter dem Heck hängen zwei Gondeln mit Propellern. Sie können sich drehen und so das Schiff lenken.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/aida/05.jpg" width="300" alt="AIDA: Auf dem Pooldeck"><br><b>Auf dem Pooldeck</b><br>Oben scheint die Sonne: Liegestühle, ein großer Pool und Palmen unter der Kuppel vom Beach Club.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/aida/06.jpg" width="300" alt="AIDA: Die Wasserrutschen"><br><b>Die Wasserrutschen</b><br>Gelb, rot oder blau? Welche Rutsche nimmst du zuerst?</td>
+    <td width="33%" valign="top"><img src="screenshots/user/aida/07.jpg" width="300" alt="AIDA: Aufgeschnitten"><br><b>Aufgeschnitten</b><br>Jetzt ist eine Hälfte weg, und wir schauen hinein. So viele Kabinen, und in jeder steht ein Bett.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/aida/08.jpg" width="300" alt="AIDA: Theater und Theatrium"><br><b>Theater und Theatrium</b><br>In der Mitte tanzen die Gäste im Theatrium. Weiter vorne beginnt gleich die Show im Theater.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/aida/09.jpg" width="300" alt="AIDA: Tief unten"><br><b>Tief unten</b><br>Ganz unten sind die Tanks mit flüssigem Erdgas und die grünen Motoren. Sie machen den Strom für das ganze Schiff.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/aida/10.jpg" width="300" alt="AIDA: Sonnenuntergang"><br><b>Sonnenuntergang</b><br>Am Abend sitzen alle auf ihren Balkonen und schauen zu, wie die Sonne untergeht.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/aida/11.jpg" width="300" alt="AIDA: Gute Nacht, AIDA"><br><b>Gute Nacht, AIDA</b><br>Nachts leuchten die Fenster über dem dunklen Meer. Gute Nacht, AIDA!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-berlin"></a>
+
+### Berlin
+
+Die Mitte Berlins aus 1.000.000 Steinen, nach dem echten Stadtplan. Kartendaten: © OpenStreetMap-Mitwirkende (ODbL).
+
+*1,000,000 bricks, 8 scenes*
+
+<p align="center"><img src="screenshots/user/berlin/01.jpg" width="960" alt="Berlin: Berlin"><br><b>Berlin</b><br>Willkommen in Berlin! Die Mitte der Hauptstadt aus einer Million Steinen, und über allem ragt der Fernsehturm.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/berlin/02.jpg" width="300" alt="Berlin: Das Brandenburger Tor"><br><b>Das Brandenburger Tor</b><br>Das Brandenburger Tor steht am Pariser Platz. Dahinter beginnt die Straße Unter den Linden.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/berlin/03.jpg" width="300" alt="Berlin: Der Reichstag"><br><b>Der Reichstag</b><br>Unter der gläsernen Kuppel des Reichstags tagt der Deutsche Bundestag.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/berlin/04.jpg" width="300" alt="Berlin: Der Gendarmenmarkt"><br><b>Der Gendarmenmarkt</b><br>Deutscher Dom, Französischer Dom und dazwischen das Konzerthaus: das ist der Gendarmenmarkt.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/berlin/05.jpg" width="300" alt="Berlin: Die Museumsinsel"><br><b>Die Museumsinsel</b><br>Auf der Museumsinsel stehen fünf Museen und der Berliner Dom mit seiner grünen Kuppel.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/berlin/06.jpg" width="300" alt="Berlin: Am Alexanderplatz"><br><b>Am Alexanderplatz</b><br>368 Meter hoch ist der Fernsehturm. Kein Bauwerk in Deutschland ist höher.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/berlin/07.jpg" width="300" alt="Berlin: Potsdamer Platz"><br><b>Potsdamer Platz</b><br>Wo früher die Mauer stand, wachsen heute Hochhäuser in den Himmel.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/berlin/08.jpg" width="300" alt="Berlin: Gute Nacht, Berlin"><br><b>Gute Nacht, Berlin</b><br>Am Abend gehen in tausenden Fenstern die Lichter an. Gute Nacht, Berlin!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-chinesische-mauer"></a>
+
+### Chinesische Mauer
+
+Die Chinesische Mauer aus 1.000.000 Steinen: Wüstenfestung, Wachtürme in den Bergen, das große Tor, Baustelle, Leuchtfeuer und der Drachenkopf am Meer. Frei nachgebaut, nicht maßstäblich.
+
+*1,000,000 bricks, 10 scenes*
+
+<p align="center"><img src="screenshots/user/chinesische-mauer/01.jpg" width="960" alt="Chinesische Mauer: Die Chinesische Mauer"><br><b>Die Chinesische Mauer</b><br>Das ist die Chinesische Mauer. Sie läuft von der Wüste über die Berge bis ins Meer. Hier ist sie aus genau 1.000.000 Steinen gebaut.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/chinesische-mauer/02.jpg" width="300" alt="Chinesische Mauer: Die Festung in der Wüste"><br><b>Die Festung in der Wüste</b><br>Ganz im Westen steht eine Festung in der Wüste. Kamele brachten von hier Seide und Tee in ferne Länder.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/chinesische-mauer/03.jpg" width="300" alt="Chinesische Mauer: Über die Berge"><br><b>Über die Berge</b><br>Dann klettert die Mauer über die Berge, rauf und runter, wie eine lange Schlange. Oben stehen Wachtürme.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/chinesische-mauer/04.jpg" width="300" alt="Chinesische Mauer: Die Baustelle"><br><b>Die Baustelle</b><br>Viele, viele Menschen haben hier gebaut. Sie schleppten jeden Stein den Berg hinauf. Das war sehr schwere Arbeit.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/chinesische-mauer/05.jpg" width="300" alt="Chinesische Mauer: Das große Tor"><br><b>Das große Tor</b><br>Im Tal zwischen den Bergen steht ein großes Tor. Hier mussten alle durch, die nach China wollten. Unter der Mauer fließt der Fluss.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/chinesische-mauer/06.jpg" width="300" alt="Chinesische Mauer: Wache auf der Mauer"><br><b>Wache auf der Mauer</b><br>Oben auf der Mauer gingen die Soldaten hin und her. Sie schauten nach Norden, wo die Reiter aus der Steppe wohnten.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/chinesische-mauer/07.jpg" width="300" alt="Chinesische Mauer: Die Leuchtfeuer"><br><b>Die Leuchtfeuer</b><br>Kam Gefahr, zündeten die Wachen ein Feuer an. Der nächste Turm sah es und machte auch eins. So lief die Nachricht schneller als jedes Pferd.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/chinesische-mauer/08.jpg" width="300" alt="Chinesische Mauer: Der Drachenkopf am Meer"><br><b>Der Drachenkopf am Meer</b><br>Im Osten läuft die Mauer ins Meer. Es sieht aus, als ob ein Drache Wasser trinkt. Darum heißt die Stelle Alter Drachenkopf.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/chinesische-mauer/09.jpg" width="300" alt="Chinesische Mauer: Die Sage vom Drachen"><br><b>Die Sage vom Drachen</b><br>Eine alte Sage erzählt: Ein Drache flog voraus und zeigte den Menschen den Weg. Wo er flog, bauten sie die Mauer.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/chinesische-mauer/10.jpg" width="300" alt="Chinesische Mauer: Die Mauer heute"><br><b>Die Mauer heute</b><br>Alle Stücke zusammen sind über 21.000 Kilometer lang. Vom Mond aus sieht man sie aber nicht. Dafür kannst du auf ihr spazieren gehen!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-das-alte-peking"></a>
+
+### Das alte Peking
+
+Das alte Peking aus 1.000.000 Steinen: Verbotene Stadt, Stadtmauer, Himmelstempel, Weiße Pagode, Kohlehügel und Hutongs. Frei nachgebaut und verkleinert, nicht maßstabsgetreu.
+
+*1,000,000 bricks, 13 scenes*
+
+<p align="center"><img src="screenshots/user/das-alte-peking/01.jpg" width="960" alt="Das alte Peking: Das alte Peking"><br><b>Das alte Peking</b><br>Das ist Peking, die alte Hauptstadt von China, so ähnlich wie vor 250 Jahren. Sie ist aus genau 1.000.000 Steinen gebaut.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/02.jpg" width="300" alt="Das alte Peking: Der tanzende Drache"><br><b>Der tanzende Drache</b><br>Auf der Marktstraße ist ein Fest! Viele Leute tragen einen langen Drachen. In China bringen Drachen Glück.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/03.jpg" width="300" alt="Das alte Peking: Das große Stadttor"><br><b>Das große Stadttor</b><br>Eine hohe Mauer schützt die Stadt. Wer hinein will, muss durch ein Tor. Von den Türmen passen die Wächter gut auf.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/04.jpg" width="300" alt="Das alte Peking: Die Karawane"><br><b>Die Karawane</b><br>Kamele bringen Tee, Seide und Kohle in die Stadt. Sie haben einen weiten Weg hinter sich.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/05.jpg" width="300" alt="Das alte Peking: Der Kaiser kommt"><br><b>Der Kaiser kommt</b><br>Platz da! In der gelben Sänfte sitzt der Kaiser. Nur er darf den Weg genau in der Mitte benutzen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/06.jpg" width="300" alt="Das alte Peking: Die Verbotene Stadt"><br><b>Die Verbotene Stadt</b><br>Hinter der roten Mauer und dem Wassergraben wohnt der Kaiser. Sein Palast heißt Verbotene Stadt, weil fast niemand hinein darf.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/07.jpg" width="300" alt="Das alte Peking: Die Halle der Höchsten Harmonie"><br><b>Die Halle der Höchsten Harmonie</b><br>Die größte Halle steht auf drei Stufen aus weißem Marmor. Davor stehen die Beamten in langen Reihen und warten.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/08.jpg" width="300" alt="Das alte Peking: Auf dem Drachenthron"><br><b>Auf dem Drachenthron</b><br>Wir nehmen das Dach ab! Zwischen goldenen Säulen sitzt der Kaiser auf seinem Thron. Alles hier ist rot und golden.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/09.jpg" width="300" alt="Das alte Peking: Die Weiße Pagode"><br><b>Die Weiße Pagode</b><br>Im Westen liegen stille Seen mit Lotusblumen. Auf der Insel leuchtet die Weiße Pagode, und Drachenboote fahren um die Wette.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/10.jpg" width="300" alt="Das alte Peking: Drachen über dem Kohlehügel"><br><b>Drachen über dem Kohlehügel</b><br>Der Kohlehügel ist aus der Erde vom Wassergraben gemacht. Von hier sieht man über den ganzen Palast. Und der Wind ist gut für Papierdrachen!</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/11.jpg" width="300" alt="Das alte Peking: Der Himmelstempel"><br><b>Der Himmelstempel</b><br>Rund wie der Himmel und blau wie der Himmel: In diesem Tempel bittet der Kaiser jedes Jahr um eine gute Ernte.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/12.jpg" width="300" alt="Das alte Peking: In den Hutongs"><br><b>In den Hutongs</b><br>Die meisten Menschen wohnen in den Hutongs. So heißen die schmalen Gassen. Die Häuser stehen im Viereck um einen kleinen Hof.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/13.jpg" width="300" alt="Das alte Peking: Gute Nacht, Peking"><br><b>Gute Nacht, Peking</b><br>Am Abend schlägt der Trommelturm die Zeit. Bumm, bumm, bumm! Die Tore gehen zu und die Laternen leuchten. Gute Nacht, Peking!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-goeppingen"></a>
+
+### Göppingen
+
+Göppingen aus 1.000.000 Steinen, nach dem echten Stadtplan. Kartendaten: © OpenStreetMap-Mitwirkende (ODbL).
+
+*1,000,000 bricks, 8 scenes*
+
+<p align="center"><img src="screenshots/user/goeppingen/01.jpg" width="960" alt="Göppingen: Göppingen"><br><b>Göppingen</b><br>Willkommen in Göppingen! Eine ganze Stadt aus einer Million Steinen, und dahinter der Hohenstaufen.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/goeppingen/02.jpg" width="300" alt="Göppingen: Die Innenstadt"><br><b>Die Innenstadt</b><br>Nach dem großen Stadtbrand von 1782 bekam die Innenstadt ihre geraden Straßen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/goeppingen/03.jpg" width="300" alt="Göppingen: Schloss und Stadtkirche"><br><b>Schloss und Stadtkirche</b><br>Hier stehen das Göppinger Schloss mit seinem Innenhof und gleich daneben die Stadtkirche.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/goeppingen/04.jpg" width="300" alt="Göppingen: Am Bahnhof"><br><b>Am Bahnhof</b><br>Einsteigen, bitte! Durch den Bahnhof rollen die Züge das Filstal entlang.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/goeppingen/05.jpg" width="300" alt="Göppingen: Schuler"><br><b>Schuler</b><br>In diesen Hallen entstehen die großen Pressen, die Autotüren formen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/goeppingen/06.jpg" width="300" alt="Göppingen: Die EWS Arena"><br><b>Die EWS Arena</b><br>In der EWS Arena wird Handball gespielt, und die ganze Stadt fiebert mit.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/goeppingen/07.jpg" width="300" alt="Göppingen: Die Oberhofenkirche"><br><b>Die Oberhofenkirche</b><br>Die Oberhofenkirche ist schon über 500 Jahre alt. Ihre zwei Türme sieht man von weitem.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/goeppingen/08.jpg" width="300" alt="Göppingen: Gute Nacht, Göppingen"><br><b>Gute Nacht, Göppingen</b><br>Am Abend gehen überall die Lichter an. Gute Nacht, Göppingen!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-korallenriff-bei-australien"></a>
+
+### Korallenriff bei Australien
+
+Ein Korallenriff vor Australien aus genau 1.000.000 Steinen, mit Schiffswrack, Seegraswiese, Tieren und Tauchern. Dazu ein Herzriff von oben.
+
+*1,000,000 bricks, 11 scenes*
+
+<p align="center"><img src="screenshots/user/korallenriff-bei-australien/08.jpg" width="960" alt="Korallenriff bei Australien: Die Riesen"><br><b>Die Riesen</b><br>Der Walhai ist der größte Fisch der Welt, länger als ein Bus. Er frisst nur winziges Plankton. Neben ihm fliegt ein Manta durchs Wasser.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/korallenriff-bei-australien/01.jpg" width="300" alt="Korallenriff bei Australien: Ein Riff von oben"><br><b>Ein Riff von oben</b><br>Vor der Küste Australiens liegt das Große Barriere-Riff. Es ist 2.300 Kilometer lang! Ein Riff sieht sogar aus wie ein Herz.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/korallenriff-bei-australien/02.jpg" width="300" alt="Korallenriff bei Australien: Abtauchen"><br><b>Abtauchen</b><br>Jetzt tauchen wir ab. Unter Wasser liegt ein bunter Garten aus Korallen. Alles zusammen sind es genau eine Million Steine.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/korallenriff-bei-australien/03.jpg" width="300" alt="Korallenriff bei Australien: Korallen sind Tiere"><br><b>Korallen sind Tiere</b><br>Korallen sehen aus wie Pflanzen, aber sie sind Tiere. Winzige Polypen bauen zusammen das ganze Riff, Stück für Stück, viele tausend Jahre lang.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/korallenriff-bei-australien/04.jpg" width="300" alt="Korallenriff bei Australien: Der Clownfisch"><br><b>Der Clownfisch</b><br>Der Clownfisch wohnt in einer Anemone. Ihre Arme brennen wie Brennnesseln, aber ihm tun sie nichts. So ist er vor großen Fischen sicher.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/korallenriff-bei-australien/05.jpg" width="300" alt="Korallenriff bei Australien: Das Schiffswrack"><br><b>Das Schiffswrack</b><br>Hier liegt ein altes Schiff auf dem Sand. Auf dem Eisen wachsen jetzt Korallen, und ein großer Zackenbarsch wohnt darin. Zwei Taucher sehen nach.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/korallenriff-bei-australien/06.jpg" width="300" alt="Korallenriff bei Australien: Die Seegraswiese"><br><b>Die Seegraswiese</b><br>Auf der Seegraswiese frisst ein Dugong, eine Seekuh. Er grast den ganzen Tag. Auch die grüne Meeresschildkröte mag Seegras.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/korallenriff-bei-australien/07.jpg" width="300" alt="Korallenriff bei Australien: Das Felsentor"><br><b>Das Felsentor</b><br>Durch diesen Felsen führt ein Tunnel. Der Riffhai schwimmt hindurch. Keine Angst: Riffhaie sind scheu und jagen kleine Fische.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/korallenriff-bei-australien/09.jpg" width="300" alt="Korallenriff bei Australien: Das Riff bei Nacht"><br><b>Das Riff bei Nacht</b><br>Nachts leuchten manche Korallen im Dunkeln. Auch die Quallen schimmern rosa, blau und lila.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/korallenriff-bei-australien/10.jpg" width="300" alt="Korallenriff bei Australien: Korallenhochzeit"><br><b>Korallenhochzeit</b><br>Einmal im Jahr, ein paar Nächte nach dem Vollmond, lassen fast alle Korallen gleichzeitig ihre Eier los. Dann schneit es im Meer, aber nach oben.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/korallenriff-bei-australien/11.jpg" width="300" alt="Korallenriff bei Australien: Auf Wiedersehen, Riff!"><br><b>Auf Wiedersehen, Riff!</b><br>Das Riff braucht sauberes und nicht zu warmes Wasser. Wenn wir gut darauf aufpassen, bleibt es so bunt. Auf Wiedersehen!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-olympiastadion-muenchen"></a>
+
+### Olympiastadion München
+
+Das Olympiastadion in München mit dem Zeltdach, aus 1.000.000 Steinen. Jeder der 63.695 Sitze ist ein eigener Stein.
+
+*1,000,000 bricks, 9 scenes*
+
+<p align="center"><img src="screenshots/user/olympiastadion-muenchen/01.jpg" width="960" alt="Olympiastadion München: Das Olympiastadion"><br><b>Das Olympiastadion</b><br>Das ist das Olympiastadion in München, gebaut aus genau einer Million Steinen!</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/olympiastadion-muenchen/02.jpg" width="300" alt="Olympiastadion München: Das Zeltdach"><br><b>Das Zeltdach</b><br>Das berühmte Dach ist wie ein Zelt. Acht hohe Masten halten es an dicken Seilen fest.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/olympiastadion-muenchen/03.jpg" width="300" alt="Olympiastadion München: Von oben"><br><b>Von oben</b><br>Von oben sieht man den Rasen, die rote Laufbahn und das halbe Dach. Es ist den Bergen, den Alpen, nachempfunden.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/olympiastadion-muenchen/04.jpg" width="300" alt="Olympiastadion München: Auf die Plätze, fertig, los!"><br><b>Auf die Plätze, fertig, los!</b><br>1972 waren hier die Olympischen Spiele. Acht Läufer rennen hundert Meter um die Wette!</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/olympiastadion-muenchen/05.jpg" width="300" alt="Olympiastadion München: Das große Finale"><br><b>Das große Finale</b><br>1974 war hier das Endspiel der Fußball-Weltmeisterschaft. Deutschland gewann 2 zu 1 gegen die Niederlande.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/olympiastadion-muenchen/06.jpg" width="300" alt="Olympiastadion München: Mitten im Publikum"><br><b>Mitten im Publikum</b><br>Fast 64.000 Plätze gibt es hier, und jeder Sitz ist ein einzelner kleiner Stein. Findest du einen freien Platz?</td>
+    <td width="33%" valign="top"><img src="screenshots/user/olympiastadion-muenchen/07.jpg" width="300" alt="Olympiastadion München: Unter dem Dach"><br><b>Unter dem Dach</b><br>Das Dach ist aus durchsichtigen Platten. So bleibt man trocken, und trotzdem ist es hell.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/olympiastadion-muenchen/08.jpg" width="300" alt="Olympiastadion München: Das olympische Feuer"><br><b>Das olympische Feuer</b><br>Hoch über den Rängen brennt das olympische Feuer.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/olympiastadion-muenchen/09.jpg" width="300" alt="Olympiastadion München: Gute Nacht, München"><br><b>Gute Nacht, München</b><br>Am Abend leuchten die Lampen, und überall blitzen die Kameras. Gute Nacht, Olympiastadion!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-oper-von-sydney"></a>
+
+### Oper von Sydney
+
+Das Opernhaus von Sydney mit Konzertsaal, Opernsaal, Hafen und Harbour Bridge aus genau 1.000.000 Steinen, von außen und innen.
+
+*1,000,000 bricks, 8 scenes*
+
+<p align="center"><img src="screenshots/user/oper-von-sydney/07.jpg" width="960" alt="Oper von Sydney: Die Harbour Bridge"><br><b>Die Harbour Bridge</b><br>Gegenüber steht die Harbour Bridge. Die Leute in Sydney nennen sie den Kleiderbügel.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/oper-von-sydney/01.jpg" width="300" alt="Oper von Sydney: Die Oper von Sydney"><br><b>Die Oper von Sydney</b><br>Das ist die Oper von Sydney in Australien. Mit ihrem Hafen besteht sie aus genau einer Million Steinen!</td>
+    <td width="33%" valign="top"><img src="screenshots/user/oper-von-sydney/02.jpg" width="300" alt="Oper von Sydney: Dächer wie Segel"><br><b>Dächer wie Segel</b><br>Die Dächer sehen aus wie Segel im Wind. Der Architekt Jørn Utzon hat sie alle aus einer einzigen großen Kugel geschnitten.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/oper-von-sydney/03.jpg" width="300" alt="Oper von Sydney: Glänzende Fliesen"><br><b>Glänzende Fliesen</b><br>Auf den echten Dächern liegen mehr als eine Million Fliesen. Der Regen wäscht sie sauber.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/oper-von-sydney/04.jpg" width="300" alt="Oper von Sydney: Die große Treppe"><br><b>Die große Treppe</b><br>Über die breite Treppe kommen die Gäste hinauf. Das kleine Dach links gehört zum Restaurant.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/oper-von-sydney/05.jpg" width="300" alt="Oper von Sydney: Der Konzertsaal"><br><b>Der Konzertsaal</b><br>Wir schneiden das Haus auf. Im Konzertsaal spielt das Orchester, und dahinter steht eine riesige Orgel.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/oper-von-sydney/06.jpg" width="300" alt="Oper von Sydney: Die Zauberflöte"><br><b>Die Zauberflöte</b><br>Hier ist der Opernsaal. Heute singt die Königin der Nacht vor Mond und Sternen, und neben ihr steht Papageno.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/oper-von-sydney/08.jpg" width="300" alt="Oper von Sydney: Lichter an"><br><b>Lichter an</b><br>Abends leuchten die Foyers wie Laternen über dem Wasser. Gute Nacht, Sydney!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-t-rex"></a>
+
+### T-Rex
+
+Ein Tyrannosaurus Rex aus genau 1.000.000 Steinen, von außen, von innen und als Skelett.
+
+*1,000,000 bricks, 9 scenes*
+
+<p align="center"><img src="screenshots/user/t-rex/01.jpg" width="960" alt="T-Rex: Der T-Rex"><br><b>Der T-Rex</b><br>Das ist ein Tyrannosaurus Rex aus genau einer Million Steinen. Vom Maul bis zur Schwanzspitze ist er fast 13 Meter lang!</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/t-rex/02.jpg" width="300" alt="T-Rex: Roaaar!"><br><b>Roaaar!</b><br>Mit seinem Maul konnte er stärker zubeißen als jedes andere Tier an Land.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/t-rex/03.jpg" width="300" alt="T-Rex: Die Zähne"><br><b>Die Zähne</b><br>Seine größten Zähne waren so lang wie eine Banane. Wenn einer ausfiel, wuchs ein neuer nach.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/t-rex/04.jpg" width="300" alt="T-Rex: Kleine Arme"><br><b>Kleine Arme</b><br>Seine Arme waren winzig, mit nur zwei Fingern. Trotzdem waren sie sehr stark.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/t-rex/05.jpg" width="300" alt="T-Rex: Bumm, bumm, bumm!"><br><b>Bumm, bumm, bumm!</b><br>Er lief auf zwei kräftigen Beinen. Wenn er losstampft, bebt der Boden!</td>
+    <td width="33%" valign="top"><img src="screenshots/user/t-rex/06.jpg" width="300" alt="T-Rex: Von innen"><br><b>Von innen</b><br>Jetzt schauen wir hinein. Du siehst die Wirbelsäule, die rosa Lunge, das rote Herz und den Bauch.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/t-rex/07.jpg" width="300" alt="T-Rex: Was hat er gefressen?"><br><b>Was hat er gefressen?</b><br>Nanu, was schwimmt denn da in seinem Bauch? Eine Quietscheente!</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/t-rex/08.jpg" width="300" alt="T-Rex: Das Skelett"><br><b>Das Skelett</b><br>So setzen Forscher sein Skelett zusammen, Knochen für Knochen. Das Kind daneben reicht ihm nicht einmal bis zum Knie.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/t-rex/09.jpg" width="300" alt="T-Rex: Lichter aus"><br><b>Lichter aus</b><br>Nachts leuchten nur seine Augen. Der T-Rex lebte vor 66 Millionen Jahren. Welche Farbe er hatte, weiß niemand genau. Gute Nacht!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-the-biggest-house-in-the-world"></a>
+
+### The biggest house in the world
+
+A giant house of 1,000,000 bricks with a garden, towers, a great hall and more than a hundred rooms, from outside and inside.
+
+*1,000,000 bricks, 10 scenes*
+
+<p align="center"><img src="screenshots/user/the-biggest-house-in-the-world/01.jpg" width="960" alt="The biggest house in the world: The biggest house in the world"><br><b>The biggest house in the world</b><br>Welcome to the biggest house in the world! It is made of exactly one million bricks.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/the-biggest-house-in-the-world/02.jpg" width="300" alt="The biggest house in the world: The front door"><br><b>The front door</b><br>Walk past the fountain and up the steps. The number above the door tells you how many bricks there are.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/the-biggest-house-in-the-world/03.jpg" width="300" alt="The biggest house in the world: The garden"><br><b>The garden</b><br>Outside there are flower beds, trees and visitors who have come to look.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/the-biggest-house-in-the-world/04.jpg" width="300" alt="The biggest house in the world: The towers"><br><b>The towers</b><br>A round tower stands at each corner. A spiral staircase winds up inside it.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/the-biggest-house-in-the-world/05.jpg" width="300" alt="The biggest house in the world: Open the house!"><br><b>Open the house!</b><br>Now the front half is gone, and you can look into the rooms like in a doll's house.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/the-biggest-house-in-the-world/06.jpg" width="300" alt="The biggest house in the world: The great hall"><br><b>The great hall</b><br>The stairs go up through six floors, around a giant chandelier.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/the-biggest-house-in-the-world/07.jpg" width="300" alt="The biggest house in the world: So many rooms"><br><b>So many rooms</b><br>Can you find the swimming pool, the cinema, the kitchens and the garage?</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/the-biggest-house-in-the-world/08.jpg" width="300" alt="The biggest house in the world: More rooms"><br><b>More rooms</b><br>Every room is different. Which one would you like to have?</td>
+    <td width="33%" valign="top"><img src="screenshots/user/the-biggest-house-in-the-world/09.jpg" width="300" alt="The biggest house in the world: The observatory"><br><b>The observatory</b><br>Under the dome there is a big telescope. From here you can see the stars.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/the-biggest-house-in-the-world/10.jpg" width="300" alt="The biggest house in the world: Good night"><br><b>Good night</b><br>At night the windows glow. Good night, biggest house in the world!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-troja"></a>
+
+### Troja
+
+Troja aus 1.000.000 Steinen: Burg, Palast, Unterstadt, das Lager der Griechen und das hölzerne Pferd. Frei nachgebaut nach der Sage und den Ausgrabungen.
+
+*1,000,000 bricks, 10 scenes*
+
+<p align="center"><img src="screenshots/user/troja/01.jpg" width="960" alt="Troja: Troja"><br><b>Troja</b><br>Das ist Troja, die berühmte Stadt mit den starken Mauern. Sie ist aus genau 1.000.000 Steinen gebaut.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/troja/02.jpg" width="300" alt="Troja: Die Schiffe der Griechen"><br><b>Die Schiffe der Griechen</b><br>Die alte Sage erzählt: Mit vielen Schiffen kamen die Griechen. Sie wollten die schöne Helena zurückholen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/troja/03.jpg" width="300" alt="Troja: Zwei Heere"><br><b>Zwei Heere</b><br>Zehn Jahre lang kämpften die Griechen und die Trojaner vor der Stadt. Keiner konnte gewinnen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/troja/04.jpg" width="300" alt="Troja: Mauern und Türme"><br><b>Mauern und Türme</b><br>Denn die Mauern der Burg waren hoch und dick. Durch das große Tor kam nur, wer hinein durfte.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/troja/05.jpg" width="300" alt="Troja: Im Palast"><br><b>Im Palast</b><br>Wir nehmen das Dach ab: In der Halle sitzt König Priamos auf seinem goldenen Thron. In der Mitte brennt das Feuer.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/troja/06.jpg" width="300" alt="Troja: Das hölzerne Pferd"><br><b>Das hölzerne Pferd</b><br>Da hatte der kluge Odysseus eine Idee. Die Griechen segelten fort und ließen ein riesiges Pferd aus Holz zurück.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/troja/07.jpg" width="300" alt="Troja: Durch das Tor"><br><b>Durch das Tor</b><br>Ein Geschenk!, riefen die Trojaner. Sie zogen das Pferd durch das Tor bis auf den Marktplatz.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/troja/08.jpg" width="300" alt="Troja: In der Nacht"><br><b>In der Nacht</b><br>Doch im Bauch des Pferdes saßen Griechen! Als alle schliefen, kletterten sie leise die Leiter hinunter.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/troja/09.jpg" width="300" alt="Troja: Das Ende von Troja"><br><b>Das Ende von Troja</b><br>Sie öffneten das Tor für ihre Freunde, die zurückgekommen waren. So gewannen sie, und Troja ging in Flammen auf.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/troja/10.jpg" width="300" alt="Troja: Troja heute"><br><b>Troja heute</b><br>Ob es das Pferd wirklich gab, weiß niemand. Aber die Reste der alten Mauern kann man heute in der Türkei besuchen.</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-washington-dc"></a>
+
+### Washington DC
+
+Die Innenstadt von Washington DC aus 1.000.000 Steinen, nach dem echten Stadtplan. Kartendaten: © OpenStreetMap-Mitwirkende (ODbL). Höhen: Terrain Tiles (Mapzen/AWS).
+
+*1,000,000 bricks, 9 scenes*
+
+<p align="center"><img src="screenshots/user/washington-dc/01.jpg" width="960" alt="Washington DC: Washington DC"><br><b>Washington DC</b><br>Willkommen in Washington, der Hauptstadt der USA! Die ganze Innenstadt besteht aus einer Million Steinen.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/washington-dc/02.jpg" width="300" alt="Washington DC: Das Washington Monument"><br><b>Das Washington Monument</b><br>Das Washington Monument ist 169 Meter hoch. Kein Haus in der Stadt ist höher.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/washington-dc/03.jpg" width="300" alt="Washington DC: Lincoln Memorial"><br><b>Lincoln Memorial</b><br>Im Lincoln Memorial sitzt der Präsident Abraham Lincoln aus Marmor und schaut über das lange Wasserbecken.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/washington-dc/04.jpg" width="300" alt="Washington DC: Kirschblüte am Tidal Basin"><br><b>Kirschblüte am Tidal Basin</b><br>Im Frühling blühen rund um das Tidal Basin die Kirschbäume. Hinter ihnen steht das Jefferson Memorial.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/washington-dc/05.jpg" width="300" alt="Washington DC: Das Weiße Haus"><br><b>Das Weiße Haus</b><br>Im Weißen Haus wohnt und arbeitet der Präsident. Ein Hubschrauber ist schon im Anflug.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/washington-dc/06.jpg" width="300" alt="Washington DC: Die Museen an der Mall"><br><b>Die Museen an der Mall</b><br>An der National Mall reiht sich Museum an Museum: Dinosaurier, Raketen und eine rote Burg. Der Eintritt ist frei.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/washington-dc/07.jpg" width="300" alt="Washington DC: Das Kapitol"><br><b>Das Kapitol</b><br>Unter der großen weißen Kuppel des Kapitols werden die Gesetze gemacht.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/washington-dc/08.jpg" width="300" alt="Washington DC: Der Weihnachtsbaum"><br><b>Der Weihnachtsbaum</b><br>Jedes Jahr im Dezember leuchtet vor dem Weißen Haus der große Weihnachtsbaum der Nation.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/washington-dc/09.jpg" width="300" alt="Washington DC: Gute Nacht, Washington"><br><b>Gute Nacht, Washington</b><br>Am Abend gehen überall die Lichter an. Gute Nacht, Washington!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-freiheitsstatue"></a>
+
+### Freiheitsstatue
+
+Die Freiheitsstatue in New York aus 960.000 Steinen, mit Sockel und Festung, von außen und innen.
+
+*991,020 bricks, 9 scenes*
+
+<p align="center"><img src="screenshots/user/freiheitsstatue/01.jpg" width="960" alt="Freiheitsstatue: Die Freiheitsstatue"><br><b>Die Freiheitsstatue</b><br>Das ist die Freiheitsstatue in New York, aus 960.000 Steinen. Vom Boden bis zur Fackel ist sie 93 Meter hoch!</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/freiheitsstatue/02.jpg" width="300" alt="Freiheitsstatue: Ihr Gesicht"><br><b>Ihr Gesicht</b><br>Ihre Krone hat sieben Strahlen und viele Fenster. Von dort oben kann man über den ganzen Hafen schauen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/freiheitsstatue/03.jpg" width="300" alt="Freiheitsstatue: Die Fackel"><br><b>Die Fackel</b><br>Hoch oben leuchtet die Fackel. Ihre Flamme ist mit echtem Gold überzogen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/freiheitsstatue/04.jpg" width="300" alt="Freiheitsstatue: Die Tafel"><br><b>Die Tafel</b><br>Auf der Tafel steht ein Datum: der 4. Juli 1776. An diesem Tag wurden die USA unabhängig.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/freiheitsstatue/05.jpg" width="300" alt="Freiheitsstatue: Der Sockel"><br><b>Der Sockel</b><br>Sie steht auf einem hohen Sockel aus Granit. Darunter liegt eine alte Festung, die wie ein Stern aussieht.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/freiheitsstatue/06.jpg" width="300" alt="Freiheitsstatue: Aufgeschnitten"><br><b>Aufgeschnitten</b><br>Jetzt fehlt die vordere Hälfte. Die Haut ist aus dünnem Kupfer, und innen hält sie ein Gerüst aus Eisen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/freiheitsstatue/07.jpg" width="300" alt="Freiheitsstatue: Die Wendeltreppe"><br><b>Die Wendeltreppe</b><br>Eine enge Wendeltreppe führt bis hinauf in die Krone. Das Gerüst hat Gustave Eiffel gebaut, der auch den Eiffelturm baute.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/freiheitsstatue/08.jpg" width="300" alt="Freiheitsstatue: Lichter aus"><br><b>Lichter aus</b><br>Nachts leuchten die Fackel und die Krone über dem Hafen, und dahinter glitzert Manhattan.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/freiheitsstatue/09.jpg" width="300" alt="Freiheitsstatue: Willkommen!"><br><b>Willkommen!</b><br>Sie war ein Geschenk aus Frankreich. Seit 1886 begrüßt sie alle, die mit dem Schiff nach New York kommen.</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-sagrada-familia"></a>
+
+### Sagrada Família
+
+The basilica in Barcelona with all 18 towers, made of 980,000 bricks, inside and outside.
+
+*988,296 bricks, 8 scenes*
+
+<p align="center"><img src="screenshots/user/sagrada-familia/01.jpg" width="960" alt="Sagrada Família: Sagrada Família"><br><b>Sagrada Família</b><br>This is the Sagrada Família in Barcelona, made of 980,000 bricks. It has 18 towers.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/sagrada-familia/02.jpg" width="300" alt="Sagrada Família: The Nativity side"><br><b>The Nativity side</b><br>On this side the stone seems to grow like a plant. A green tree with white doves stands between the towers.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/sagrada-familia/03.jpg" width="300" alt="Sagrada Família: The Passion side"><br><b>The Passion side</b><br>The other side is plain and sharp. Its leaning columns look like bones.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/sagrada-familia/04.jpg" width="300" alt="Sagrada Família: Up to the top"><br><b>Up to the top</b><br>The tallest tower carries a shining cross. The real one is 172 and a half metres high!</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/sagrada-familia/05.jpg" width="300" alt="Sagrada Família: Cut open"><br><b>Cut open</b><br>Now one half is gone, and we can look inside. The columns stand there like the trees of a forest.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/sagrada-familia/06.jpg" width="300" alt="Sagrada Família: A forest of stone"><br><b>A forest of stone</b><br>The sun paints the hall: blue and green in the morning, red and orange in the evening.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/sagrada-familia/07.jpg" width="300" alt="Sagrada Família: Lights out"><br><b>Lights out</b><br>At night the windows, the cross and the big star shine over the city.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/sagrada-familia/08.jpg" width="300" alt="Sagrada Família: Bon dia, Barcelona!"><br><b>Bon dia, Barcelona!</b><br>People have been building it since 1882. And you can fly around it whenever you like!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-gorch-fock"></a>
+
+### Gorch Fock
+
+Das Segelschulschiff Gorch Fock mit allen 23 Segeln aus 975.000 Steinen, von außen und von innen.
+
+*984,811 bricks, 9 scenes*
+
+<p align="center"><img src="screenshots/user/gorch-fock/01.jpg" width="960" alt="Gorch Fock: Die Gorch Fock"><br><b>Die Gorch Fock</b><br>Das ist die Gorch Fock, das Segelschulschiff der Deutschen Marine, gebaut aus 975.000 Steinen.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/gorch-fock/02.jpg" width="300" alt="Gorch Fock: Der goldene Albatros"><br><b>Der goldene Albatros</b><br>Vorn am Bug breitet ein goldener Albatros seine Flügel aus. Er führt das Schiff über die Meere.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/gorch-fock/03.jpg" width="300" alt="Gorch Fock: Dreiundzwanzig Segel"><br><b>Dreiundzwanzig Segel</b><br>23 Segel fangen den Wind. Zusammen sind sie fast so groß wie acht Tennisplätze.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/gorch-fock/04.jpg" width="300" alt="Gorch Fock: An Deck"><br><b>An Deck</b><br>An Deck ist die Mannschaft angetreten. In den Masten gibt es keinen Motor: Alle Segel werden von Hand gesetzt.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/gorch-fock/05.jpg" width="300" alt="Gorch Fock: Am Steuer"><br><b>Am Steuer</b><br>Ganz hinten stehen drei Steuerräder hintereinander. Bei Sturm halten viele Hände das Schiff auf Kurs.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/gorch-fock/06.jpg" width="300" alt="Gorch Fock: Der Blick hinein"><br><b>Der Blick hinein</b><br>Im Dock schauen wir hinein: Kojen, Tische, Kombüse, der grüne Motor und ganz unten der schwere Ballast.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/gorch-fock/07.jpg" width="300" alt="Gorch Fock: Hoch hinauf"><br><b>Hoch hinauf</b><br>45 Meter ragen die Masten über das Wasser. Von dort oben sieht man bis zum Horizont.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/gorch-fock/08.jpg" width="300" alt="Gorch Fock: Lichter auf See"><br><b>Lichter auf See</b><br>In der Nacht leuchten die Bullaugen, und an Backbord brennt die rote Positionslampe.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/gorch-fock/09.jpg" width="300" alt="Gorch Fock: Mast- und Schotbruch!"><br><b>Mast- und Schotbruch!</b><br>Die Gorch Fock segelt seit 1958 um die Welt. Mast- und Schotbruch, und immer eine Handbreit Wasser unter dem Kiel!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-niagarafaelle"></a>
+
+### Niagarafälle
+
+Die Niagarafälle aus 980.000 Steinen, nach echten Karten; Höhen 1,3-fach. Kartendaten: © OpenStreetMap-Mitwirkende (ODbL). Höhen: Terrain Tiles (Mapzen/AWS).
+
+*983,612 bricks, 9 scenes*
+
+<p align="center"><img src="screenshots/user/niagarafaelle/01.jpg" width="960" alt="Niagarafälle: Die Niagarafälle"><br><b>Die Niagarafälle</b><br>Willkommen an den Niagarafällen! Links liegen die USA, rechts Kanada, dazwischen der Fluss. Alles zusammen sind 980.000 Steine.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/niagarafaelle/02.jpg" width="300" alt="Niagarafälle: Die Hufeisenfälle"><br><b>Die Hufeisenfälle</b><br>Die Hufeisenfälle sind die größten. An ihre Kante passen sechs Fußballfelder hintereinander. Das Wasser stürzt mehr als 50 Meter tief.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/niagarafaelle/03.jpg" width="300" alt="Niagarafälle: Mitten in der Gischt"><br><b>Mitten in der Gischt</b><br>Mit roten Regenmänteln fahren die Leute im Boot ganz nah heran. Trocken bleibt hier niemand!</td>
+    <td width="33%" valign="top"><img src="screenshots/user/niagarafaelle/04.jpg" width="300" alt="Niagarafälle: American Falls"><br><b>American Falls</b><br>Auf der anderen Seite liegen die American Falls und daneben, ganz schmal, der Brautschleier-Fall. Unten türmen sich die Felsen.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/niagarafaelle/05.jpg" width="300" alt="Niagarafälle: Regenbogen"><br><b>Regenbogen</b><br>Scheint die Sonne in die Gischt, steht ein Regenbogen über der Schlucht.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/niagarafaelle/06.jpg" width="300" alt="Niagarafälle: Die Rainbow Bridge"><br><b>Die Rainbow Bridge</b><br>Über die Rainbow Bridge kann man zu Fuß von einem Land ins andere gehen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/niagarafaelle/07.jpg" width="300" alt="Niagarafälle: Der Skylon Tower"><br><b>Der Skylon Tower</b><br>160 Meter hoch ist der Skylon Tower. Von oben sieht man beide Wasserfälle auf einmal.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/niagarafaelle/08.jpg" width="300" alt="Niagarafälle: Clifton Hill"><br><b>Clifton Hill</b><br>Am Abend dreht sich in Clifton Hill das bunte Riesenrad, und in den Hotels gehen die Lichter an.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/niagarafaelle/09.jpg" width="300" alt="Niagarafälle: Gute Nacht, Niagara"><br><b>Gute Nacht, Niagara</b><br>Nachts werden die Fälle angestrahlt. Das Wasser rauscht weiter, Tag und Nacht. Gute Nacht!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-titanic"></a>
+
+### Titanic
+
+The famous ship of 1912, made of 970,000 bricks, 807 cells long, inside and outside.
+
+*981,419 bricks, 10 scenes*
+
+<p align="center"><img src="screenshots/user/titanic/01.jpg" width="960" alt="Titanic: RMS Titanic"><br><b>RMS Titanic</b><br>This is the Titanic, made of 970,000 bricks. In 1912 she was the largest ship in the world: 269 metres long!</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/titanic/02.jpg" width="300" alt="Titanic: The bow"><br><b>The bow</b><br>Up here is her name. A sailor in the crow's nest on the mast looks out over the sea.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/titanic/03.jpg" width="300" alt="Titanic: On the boat deck"><br><b>On the boat deck</b><br>The passengers go for a walk under the four big funnels. The fourth one was mostly there for fresh air.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/titanic/04.jpg" width="300" alt="Titanic: Three propellers"><br><b>Three propellers</b><br>In the dock we can see what is under water: three propellers, taller than a house, and the rudder.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/titanic/05.jpg" width="300" alt="Titanic: Cut open"><br><b>Cut open</b><br>Now one half is gone, and we can look inside. There are cabins on every deck, and even a swimming pool.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/titanic/06.jpg" width="300" alt="Titanic: Fire below"><br><b>Fire below</b><br>Deep down, men shovel coal into the boilers day and night. The steam drives engines as high as a house.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/titanic/07.jpg" width="300" alt="Titanic: The grand staircase"><br><b>The grand staircase</b><br>Under a dome of glass, the grand staircase leads down from deck to deck. Next to it are the finest rooms.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/titanic/08.jpg" width="300" alt="Titanic: Lights out"><br><b>Lights out</b><br>At night hundreds of windows shine over the dark sea.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/titanic/09.jpg" width="300" alt="Titanic: The iceberg"><br><b>The iceberg</b><br>On her first voyage she hit an iceberg and sank, and many people died. Since then every ship must carry lifeboats for everyone.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/titanic/10.jpg" width="300" alt="Titanic: We remember her"><br><b>We remember her</b><br>She is still remembered all over the world. Here you can visit her whenever you like.</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-golden-gate-bridge"></a>
+
+### Golden Gate Bridge
+
+The orange suspension bridge in San Francisco with cars, cables and both towers. The bridge alone has 960,000 bricks.
+
+*981,016 bricks, 7 scenes*
+
+<p align="center"><img src="screenshots/user/golden-gate-bridge/03.jpg" width="960" alt="Golden Gate Bridge: The tower"><br><b>The tower</b><br>Each tower is 227 metres high. The two big cables run over the top.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/golden-gate-bridge/01.jpg" width="300" alt="Golden Gate Bridge: Golden Gate Bridge"><br><b>Golden Gate Bridge</b><br>This is the Golden Gate Bridge in San Francisco. Its colour has a name of its own: International Orange.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/golden-gate-bridge/02.jpg" width="300" alt="Golden Gate Bridge: A ship below"><br><b>A ship below</b><br>The road hangs so high above the water that big ships can pass below it.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/golden-gate-bridge/04.jpg" width="300" alt="Golden Gate Bridge: On the road"><br><b>On the road</b><br>Six lanes lead across the bridge, with a path on each side for walking and cycling.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/golden-gate-bridge/05.jpg" width="300" alt="Golden Gate Bridge: Under the road"><br><b>Under the road</b><br>Look from below: thousands of steel beams keep the road stiff in the wind.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/golden-gate-bridge/06.jpg" width="300" alt="Golden Gate Bridge: The arch over the old fort"><br><b>The arch over the old fort</b><br>In the south the bridge makes a big arch, so that an old fort could stay where it is.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/golden-gate-bridge/07.jpg" width="300" alt="Golden Gate Bridge: Lights over the bay"><br><b>Lights over the bay</b><br>At night the lamps shine all the way across. Good night, San Francisco!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-mct-supercar"></a>
+
+### MCT Supercar
+
+A red two-seater, half Porsche and half Ferrari, made of 970,000 bricks.
+
+*973,412 bricks, 7 scenes*
+
+<p align="center"><img src="screenshots/user/mct-supercar/01.jpg" width="960" alt="MCT Supercar: The MCT supercar"><br><b>The MCT supercar</b><br>This is the MCT supercar: half Porsche, half Ferrari, all red, and made of 970,000 bricks!</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/mct-supercar/02.jpg" width="300" alt="MCT Supercar: Whose car is it?"><br><b>Whose car is it?</b><br>MCT! It is written on the doors, on the wing and on the number plates.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/mct-supercar/03.jpg" width="300" alt="MCT Supercar: Two seats"><br><b>Two seats</b><br>The roof flies up. Inside there are two red racing seats: one for MCT and one for a friend.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/mct-supercar/04.jpg" width="300" alt="MCT Supercar: Lights out"><br><b>Lights out</b><br>In the dark everything shines: the headlights, the blue light under the doors and the hot engine.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/mct-supercar/05.jpg" width="300" alt="MCT Supercar: Super fast"><br><b>Super fast</b><br>Full speed! Fire shoots out of the exhaust and the lights fly past.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/mct-supercar/06.jpg" width="300" alt="MCT Supercar: Super brakes"><br><b>Super brakes</b><br>And stop! The brake discs glow red-hot, the wing jumps up and the brake lights shine.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/mct-supercar/07.jpg" width="300" alt="MCT Supercar: Your turn"><br><b>Your turn</b><br>Ready for the next drive, MCT? Climb in!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-burj-khalifa"></a>
+
+### Burj Khalifa
+
+The tallest building in the world with 156 floors, rooms and lifts. The tower alone has 955,000 bricks.
+
+*969,292 bricks, 7 scenes*
+
+<p align="center"><img src="screenshots/user/burj-khalifa/01.jpg" width="960" alt="Burj Khalifa: Burj Khalifa"><br><b>Burj Khalifa</b><br>This is the Burj Khalifa in Dubai. It is 828 metres high, the tallest building in the world!</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/burj-khalifa/02.jpg" width="300" alt="Burj Khalifa: It grows and grows"><br><b>It grows and grows</b><br>Three wings hold each other up. Step by step they end, and the tower gets thinner and thinner.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/burj-khalifa/03.jpg" width="300" alt="Burj Khalifa: At the foot of the tower"><br><b>At the foot of the tower</b><br>Down here are the entrance halls, the palm trees and the big fountains.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/burj-khalifa/04.jpg" width="300" alt="Burj Khalifa: Look inside"><br><b>Look inside</b><br>We take off the upper floors. Now you can see the rooms with their beds, the corridors and the lifts in the middle.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/burj-khalifa/05.jpg" width="300" alt="Burj Khalifa: One terrace after another"><br><b>One terrace after another</b><br>Wherever a wing ends there is a terrace, with plants and a small pool.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/burj-khalifa/06.jpg" width="300" alt="Burj Khalifa: The very top"><br><b>The very top</b><br>The steel spire alone is more than 200 metres high. Red lights warn the planes.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/burj-khalifa/07.jpg" width="300" alt="Burj Khalifa: Night in Dubai"><br><b>Night in Dubai</b><br>At night thousands of windows are glowing. Good night, giant!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+## Smaller stories
+
+<a id="story-new-york"></a>
+
+### New York
+
+New York aus 24.000 Steinen: Manhattan, der Hafen mit der Freiheitsstatue und die Brücke nach Brooklyn.
+
+*24,000 bricks, 7 scenes*
+
+<p align="center"><img src="screenshots/user/new-york/01.jpg" width="960" alt="New York: New York"><br><b>New York</b><br>Willkommen in New York! Zwischen zwei Flüssen ragt Manhattan in den Himmel.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/new-york/02.jpg" width="300" alt="New York: Die Freiheitsstatue"><br><b>Die Freiheitsstatue</b><br>Im Hafen hebt die Freiheitsstatue ihre Fackel. Die orange Fähre fährt vorbei.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/new-york/03.jpg" width="300" alt="New York: Die Brooklyn Bridge"><br><b>Die Brooklyn Bridge</b><br>Die Brooklyn Bridge hängt an vielen Seilen und verbindet Manhattan mit Brooklyn.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/new-york/04.jpg" width="300" alt="New York: Midtown"><br><b>Midtown</b><br>Hier stehen das Empire State Building und das Chrysler Building. Unten fahren die gelben Taxis.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/new-york/05.jpg" width="300" alt="New York: Times Square"><br><b>Times Square</b><br>Am Times Square leuchten die Wände in allen Farben.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/new-york/06.jpg" width="300" alt="New York: Central Park"><br><b>Central Park</b><br>Mitten in der Stadt liegt der Central Park mit seinen Bäumen, Wiesen und Seen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/new-york/07.jpg" width="300" alt="New York: Die Stadt, die niemals schläft"><br><b>Die Stadt, die niemals schläft</b><br>Nachts gehen überall die Lichter an. Gute Nacht, New York!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-akademie-sternenfels"></a>
+
+### Die Akademie Sternenfels
+
+Eine eigene Zauberschule aus 20.000 Steinen, gebaut im Maßstab der Menschen, die in ihr leben.
+
+*20,000 bricks, 5 scenes*
+
+<p align="center"><img src="screenshots/user/akademie-sternenfels/01.jpg" width="960" alt="Die Akademie Sternenfels: Akademie Sternenfels"><br><b>Akademie Sternenfels</b><br>Hoch über den Wolken liegt die Akademie Sternenfels. Fünf Türme stehen rund um die große Sternwarte.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/akademie-sternenfels/02.jpg" width="300" alt="Die Akademie Sternenfels: Durch das Tor"><br><b>Durch das Tor</b><br>Neue Schüler kommen an. Das Tor ist offen, und die Laternen leuchten ihnen den Weg.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/akademie-sternenfels/03.jpg" width="300" alt="Die Akademie Sternenfels: Im Schulhof"><br><b>Im Schulhof</b><br>Am Leuchtbrunnen treffen sich alle. So klein sind die Menschen neben ihrer Schule.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/akademie-sternenfels/04.jpg" width="300" alt="Die Akademie Sternenfels: Fünf Türme"><br><b>Fünf Türme</b><br>Feuer, Wasser, Wind, Wald und Licht: Jeder Turm lehrt eine andere Kunst.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/akademie-sternenfels/05.jpg" width="300" alt="Die Akademie Sternenfels: Sternennacht"><br><b>Sternennacht</b><br>In der Nacht leuchtet der Sternkristall über der Kuppel. Schlaf gut, Sternenfels!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-schuler-pressenstrasse"></a>
+
+### Die Schuler-Pressenstraße
+
+Fünf Pressen und sechs KUKA-Roboter bauen aus flachem Blech eine Autotür. 20.000 Steine arbeiten zusammen.
+
+*20,000 bricks, 8 scenes*
+
+<p align="center"><img src="screenshots/user/schuler-pressenstrasse/01.jpg" width="960" alt="Die Schuler-Pressenstraße: Die Pressenstraße"><br><b>Die Pressenstraße</b><br>Willkommen im Presswerk! Fünf große Schuler-Pressen und sechs KUKA-Roboter bauen hier Autotüren.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/schuler-pressenstrasse/02.jpg" width="300" alt="Die Schuler-Pressenstraße: Die Platine"><br><b>Die Platine</b><br>Am Anfang ist die Tür nur ein flaches Blech. Der erste Roboter saugt es an und legt es in die Presse.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/schuler-pressenstrasse/03.jpg" width="300" alt="Die Schuler-Pressenstraße: Tiefziehen"><br><b>Tiefziehen</b><br>Rumms! Die erste Presse drückt das Blech in Form. Das nennt man Tiefziehen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/schuler-pressenstrasse/04.jpg" width="300" alt="Die Schuler-Pressenstraße: Von Presse zu Presse"><br><b>Von Presse zu Presse</b><br>Die Roboter fahren, drehen sich und geben die Tür weiter. Alle arbeiten im gleichen Takt.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/schuler-pressenstrasse/05.jpg" width="300" alt="Die Schuler-Pressenstraße: Schneiden, biegen, lochen"><br><b>Schneiden, biegen, lochen</b><br>Presse zwei schneidet das Fenster aus. Presse drei biegt die Kanten. Presse vier macht das Loch für den Türgriff.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/schuler-pressenstrasse/06.jpg" width="300" alt="Die Schuler-Pressenstraße: Die letzte Presse"><br><b>Die letzte Presse</b><br>Die fünfte Presse macht alles ganz genau. Dann legt der letzte Roboter die Tür auf das Förderband.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/schuler-pressenstrasse/07.jpg" width="300" alt="Die Schuler-Pressenstraße: Die Lackierung"><br><b>Die Lackierung</b><br>In der Kabine bekommt die Tür Farbe. Silbern fährt sie hinein, und rot kommt sie wieder heraus.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/schuler-pressenstrasse/08.jpg" width="300" alt="Die Schuler-Pressenstraße: Fertig!"><br><b>Fertig!</b><br>Fertig ist die Autotür! Sie passt genau zu dem schnellen roten Auto.</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+## Single builds
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><a id="build-weihnachtsbaum"></a><img src="screenshots/user/builds/weihnachtsbaum.jpg" width="300" alt="Weihnachtsbaum"><br><b>Weihnachtsbaum</b><br>Ein großer Weihnachtsbaum aus genau 5000 Steinen, mit Kerzen, Kugeln, Lichterketten, Schnee, Geschenken und einem leuchtenden Stern.<br><i>5,000 bricks</i></td>
+    <td width="33%" valign="top"><a id="build-erdbeertorte"></a><img src="screenshots/user/builds/erdbeertorte.jpg" width="300" alt="Erdbeertorte"><br><b>Erdbeertorte</b><br>Drei Böden, Creme und Erdbeeren. Ein Stück fehlt, darum sieht man die Schichten.<br><i>496 bricks</i></td>
+    <td width="33%" valign="top"><a id="build-burger"></a><img src="screenshots/user/builds/burger.jpg" width="300" alt="Burger"><br><b>Burger</b><br>Mit Salat, Käse, Tomate und Sesambrötchen.<br><i>495 bricks</i></td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><a id="build-pizza"></a><img src="screenshots/user/builds/pizza.jpg" width="300" alt="Pizza"><br><b>Pizza</b><br>Salami, Oliven, Pilze und Basilikum. Ein Stück ist schon herausgezogen.<br><i>350 bricks</i></td>
+    <td width="33%" valign="top"><a id="build-ny-haus-10"></a><img src="screenshots/user/builds/ny-haus-10.jpg" width="300" alt="New York: Haus 10"><br><b>New York: Haus 10</b><br><i>323 bricks</i></td>
+    <td width="33%" valign="top"><a id="build-schokolade"></a><img src="screenshots/user/builds/schokolade.jpg" width="300" alt="Schokolade"><br><b>Schokolade</b><br>Eine Tafel Schokolade, halb ausgepackt, mit einem abgebrochenen Stück und Haselnüssen.<br><i>300 bricks</i></td>
+  </tr>
+</table>
