@@ -19,6 +19,7 @@ import {
 import type { App, Tab } from '../app.js';
 import { BrowserVoice, Reader } from '../speech.js';
 import { ask, button, cardBox, el, icon, iconButton, setIcon, slider, toast, toggle, type Control } from '../ui.js';
+import { myThings } from './play-mine.js';
 import { copyText, download, edit, entry, menu } from './play-open.js';
 import { neededFor } from './play-parts.js';
 import { SceneWords } from './play-words.js';
@@ -41,8 +42,6 @@ export function create(app: App): Tab {
   // Gallery
   // -------------------------------------------------------------------------------------------
 
-  const gallery = el('div', { className: 'play-gallery' });
-  let listed = '';
 
   const card = (kind: DocKind, id: string | null, name: string, note?: string) => {
     const node = el(
@@ -56,6 +55,17 @@ export function create(app: App): Tab {
     return node;
   };
 
+  const amount = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`;
+  const noteOf = (kind: DocKind, { scenes = 0, pieces }: { scenes?: number; pieces: number }) =>
+    kind === 'story' ? `${amount(scenes, 'scene')}, ${amount(pieces, 'brick')}` : kind === 'build' ? `Build, ${amount(pieces, 'brick')}` : NOUN.brick;
+
+  // My things stay on the page all the time, so that nobody loses the place in the search field.
+  const unsaved = el('div', { className: 'gallery-part' });
+  const mine = myThings(app, (thing) => card(thing.kind, thing.id, thing.name, noteOf(thing.kind, thing)));
+  const readyMade = el('div', { className: 'gallery-part' });
+  const gallery = el('div', { className: 'play-gallery' }, unsaved, mine.node, readyMade);
+  let listed = '';
+
   function showGallery(): void {
     const copies = (['story', 'build', 'brick'] as const).filter((kind) => {
       const { item, dirty } = client.doc(kind);
@@ -64,28 +74,26 @@ export function create(app: App): Tab {
     });
     const key = JSON.stringify([
       copies.map((k) => [k, client.doc(k).item.name]),
-      ...[client.stories, client.builds, client.bricks].map((list) => list.map((i) => [i.id, i.name])),
+      client.stories.map((s) => [s.id, s.name, s.description, s.scenes, s.pieces, s.savedAt]),
+      client.builds.map((b) => [b.id, b.name, b.description, b.pieces, b.savedAt, b.parents.length > 0]),
+      client.bricks.map((b) => [b.id, b.name, b.description, b.savedAt]),
     ]);
     if (key === listed) return;
     listed = key;
-    const steps = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
     type Make = () => HTMLElement;
-    const stories = (mine: boolean) => client.stories.filter((s) => s.builtin !== mine).map((s): Make => () => card('story', s.id, s.name, `Story, ${steps(s.scenes, 'scene')}`));
-    const builds = (mine: boolean) => client.builds.filter((b) => b.builtin !== mine).map((b): Make => () => card('build', b.id, b.name, `Build, ${steps(b.pieces, 'brick')}`));
-    const bricks = (group: 'basic' | 'special' | 'saved') => client.bricks.filter((b) => b.group === group).map((b): Make => () => card('brick', b.id, b.name));
+    const bricks = (group: 'basic' | 'special') => client.bricks.filter((b) => b.group === group).map((b): Make => () => card('brick', b.id, b.name));
     const section = (title: string, cards: Make[], hint = '') =>
       cards.length > 0 && el('section', {}, el('h2', { textContent: title }), hint && el('p', { className: 'soft', textContent: hint }), cardBox(cards, (make) => make()));
+    const fill = (node: HTMLElement, sections: (HTMLElement | false)[]) => node.replaceChildren(...sections.filter((n) => n !== false));
     const basics = bricks('basic');
-    gallery.replaceChildren(
-      ...[
-        section('On the workbench', copies.map((k): Make => () => card(k, null, client.doc(k).item.name, `${NOUN[k]}, not saved yet`))),
-        section('My things', [...stories(true), ...builds(true), ...bricks('saved')]),
-        section('Stories', stories(false), 'Press one to watch it.'),
-        section('Builds', builds(false), 'Look at them from all sides, and learn how to build them.'),
-        section('Special bricks', bricks('special')),
-        basics.length > 0 && el('details', {}, el('summary', { textContent: `All the plain bricks (${basics.length})` }), cardBox(basics, (make) => make())),
-      ].filter((n) => n !== false),
-    );
+    fill(unsaved, [section('On the workbench', copies.map((k): Make => () => card(k, null, client.doc(k).item.name, `${NOUN[k]}, not saved yet`)))]);
+    mine.refresh();
+    fill(readyMade, [
+      section('Stories', client.stories.filter((s) => s.builtin).map((s): Make => () => card('story', s.id, s.name, noteOf('story', s))), 'Press one to watch it.'),
+      section('Builds', client.builds.filter((b) => b.builtin).map((b): Make => () => card('build', b.id, b.name, noteOf('build', b))), 'Look at them from all sides, and learn how to build them.'),
+      section('Special bricks', bricks('special')),
+      basics.length > 0 && el('details', {}, el('summary', { textContent: `All the plain bricks (${basics.length})` }), cardBox(basics, (make) => make())),
+    ]);
   }
 
   // -------------------------------------------------------------------------------------------

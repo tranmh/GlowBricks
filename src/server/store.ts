@@ -54,6 +54,7 @@ const collator = new Intl.Collator();
 /** A folder with one JSON file per item, named after its id. */
 export class JsonStore<K extends DocKind> {
   private readonly items = new Map<string, DocTypes[K]>();
+  private readonly times = new Map<string, number>();
   private sorted: readonly DocTypes[K][] | undefined;
   protected readonly dir: string;
   private readonly schema: z.ZodType<DocTypes[K]>;
@@ -70,7 +71,7 @@ export class JsonStore<K extends DocKind> {
   protected readAll(): void {
     for (const file of this.fileNames()) {
       const item = this.read(file);
-      if (item) this.items.set(item.id, item);
+      if (item) this.set(item);
     }
   }
 
@@ -81,6 +82,16 @@ export class JsonStore<K extends DocKind> {
       if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
       return [];
     }
+  }
+
+  private set(item: DocTypes[K]): void {
+    this.items.set(item.id, item);
+    this.times.set(item.id, statSync(this.file(item.id)).mtimeMs);
+  }
+
+  /** When an item was saved, in milliseconds since 1970. */
+  savedAt(id: string): number | undefined {
+    return this.times.get(id);
   }
 
   /** What is in a file, or undefined if that is no valid item. */
@@ -127,7 +138,7 @@ export class JsonStore<K extends DocKind> {
 
   /** For saveAll(). */
   keep(items: readonly DocTypes[K][]): void {
-    for (const item of items) this.items.set(item.id, item);
+    for (const item of items) this.set(item);
     this.sorted = undefined;
   }
 
@@ -136,6 +147,7 @@ export class JsonStore<K extends DocKind> {
     if (!this.items.has(id)) return false;
     rmSync(this.file(id), { force: true });
     this.sorted = undefined;
+    this.times.delete(id);
     return this.items.delete(id);
   }
 
@@ -252,6 +264,10 @@ export class BuildStore extends JsonStore<'build'> {
 
   head(id: string): BuildHead | undefined {
     return this.entries.get(id)?.head;
+  }
+
+  override savedAt(id: string): number | undefined {
+    return this.entries.get(id)?.time;
   }
 
   /** In the order of their names. */

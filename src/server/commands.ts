@@ -350,12 +350,12 @@ const entries: Entries = {
   // --- Stories ---------------------------------------------------------------------------------
   list_stories: {
     title: 'List stories',
-    description: 'Lists all stories, built-in and saved ones, with their ids and number of scenes.',
+    description: 'Lists all stories, built-in and saved ones, with their ids, number of scenes and number of bricks in the largest scene.',
     mutates: false,
     run: ({ bench }) => {
       const { stories } = bench.library;
       const line = (s: (typeof stories)[number]) =>
-        `${s.id}: "${s.name}" (${s.builtin ? 'built-in' : 'saved'}), ${plural(s.scenes, 'scene')}${s.description ? `. ${s.description}` : ''}`;
+        `${s.id}: "${s.name}" (${s.builtin ? 'built-in' : 'saved'}), ${plural(s.scenes, 'scene')}, ${plural(s.pieces, 'brick')}${s.description ? `. ${s.description}` : ''}`;
       return { text: stories.map(line).join('\n') || 'There are no stories yet.', data: { stories } };
     },
   },

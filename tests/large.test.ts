@@ -104,6 +104,7 @@ describe('a large library', () => {
     rmSync(file('b-249'));
     const next = new Workbench(dir);
     expect(next.library.builds.find((b) => b.id === 'b-10')?.pieces).toBe(3);
+    expect(next.library.builds.find((b) => b.id === 'b-11')?.savedAt).toBe(1000);
     expect(next.find('build', 'b-249')).toBeUndefined();
     writeFileSync(index(), 'nonsense');
     expect(new Workbench(dir).library).toEqual(next.library);

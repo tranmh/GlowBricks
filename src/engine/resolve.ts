@@ -325,6 +325,10 @@ export function buildBox(build: BuildDef, lib: Library): { origin: Vec3; size: V
   return { origin, size };
 }
 
+/** Number of bricks in the scene that has the most. `count` gives that of a build, or undefined if there is none. */
+export const storyPieces = ({ scenes }: StoryDef, count: (build: string) => number | undefined): number =>
+  scenes.reduce((most, { actors }) => Math.max(most, actors.reduce((sum, a) => sum + (a.build === undefined ? 1 : (count(a.build) ?? 1)), 0)), 0);
+
 /** Number of bricks after child builds are resolved. Stops counting above LIMITS.resolvedPieces. */
 export function countPieces(build: BuildDef, lib: Library): number {
   return Math.min(measurer(lib)(headOf(build)).count, LIMITS.resolvedPieces + 1);

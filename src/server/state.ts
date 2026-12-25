@@ -24,6 +24,7 @@ import {
   normalizeStory,
   OpError,
   planSave,
+  storyPieces,
   UNSAVED,
   usersOf,
   validateBrick,
@@ -200,6 +201,7 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
     const heads = [...this.lib.heads!()];
     const measure = measurer(this.lib);
     const parents = new Map<string, string[]>();
+    const pieces = new Map<string, number>();
     for (const head of heads) {
       for (const child of childrenOf(head)) {
         const users = parents.get(child);
@@ -214,30 +216,41 @@ export class Workbench extends EventEmitter<{ library: []; doc: [DocChange]; pla
         return {
           id, name, ...(description ? { description } : {}), group, size,
           studs: compileBrick(def).studs.length,
-          revision: this.savedRevision('brick', id),
+          ...this.saved('brick', id),
           ...(group === 'saved' ? { def } : {}),
         };
       }),
       builds: heads.map((head): BuildInfo => {
         const { id, name, description } = head;
         const { size, count } = measure(head);
+        pieces.set(id, Math.min(count, LIMITS.resolvedPieces + 1));
         return {
           id, name, ...(description ? { description } : {}),
           builtin: isBuiltin('build', id),
           size,
-          pieces: Math.min(count, LIMITS.resolvedPieces + 1),
+          pieces: pieces.get(id)!,
           children: [...childrenOf(head)],
           parents: parents.get(id) ?? [],
-          revision: this.savedRevision('build', id),
+          ...this.saved('build', id),
         };
       }),
-      stories: [...this.lib.stories()].map(({ id, name, description, scenes }): StoryInfo => ({
-        id, name, ...(description ? { description } : {}),
-        builtin: isBuiltin('story', id),
-        scenes: scenes.length,
-        revision: this.savedRevision('story', id),
-      })),
+      // After the builds, whose bricks are known by now.
+      stories: [...this.lib.stories()].map((story): StoryInfo => {
+        const { id, name, description, scenes } = story;
+        return {
+          id, name, ...(description ? { description } : {}),
+          builtin: isBuiltin('story', id),
+          scenes: scenes.length,
+          pieces: storyPieces(story, (build) => pieces.get(build)),
+          ...this.saved('story', id),
+        };
+      }),
     };
+  }
+
+  private saved(kind: DocKind, id: string): { revision: number; savedAt?: number } {
+    const time = isBuiltin(kind, id) ? undefined : this.stores[kind].savedAt(id);
+    return { revision: this.savedRevision(kind, id), ...(time === undefined ? {} : { savedAt: Math.round(time) }) };
   }
 
   private savedRevision(kind: DocKind, id: string): number {

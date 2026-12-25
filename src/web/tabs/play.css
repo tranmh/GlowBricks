@@ -21,9 +21,16 @@
   scrollbar-color: #4a4185 transparent;
 }
 
-.play-gallery section + section,
-.play-gallery details {
-  margin-top: 26px;
+.play-gallery,
+.gallery-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 26px;
+}
+
+.gallery-part:empty {
+  display: none;
 }
 
 .play-gallery h2,
@@ -44,6 +51,50 @@
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 44%), 1fr));
   gap: 14px;
   margin-top: 10px;
+}
+
+.mine-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.mine-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mine-bar .field {
+  margin: 0;
+}
+
+.mine-bar legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.mine-bar input[type='search'] {
+  flex: 1 1 160px;
+  width: auto;
+  max-width: 300px;
+}
+
+.mine-bar select {
+  flex: 0 1 auto;
+  width: auto;
+}
+
+.mine-none {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 14px;
 }
 
 .big-card {
@@ -525,6 +576,16 @@ body.large .caption {
 }
 
 @media (max-width: 760px) {
+  .mine-bar input[type='search'] {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .mine-bar select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
   .play-top .button:not(.square, .entry) span {
     position: absolute;
     width: 1px;

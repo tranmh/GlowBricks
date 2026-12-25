@@ -184,6 +184,8 @@ export interface BrickInfo {
   studs: number;
   /** Rises when the brick is saved again. */
   revision: number;
+  /** When it was saved, in milliseconds since 1970. Missing for built-in ones. */
+  savedAt?: number;
   /** Only for saved bricks: pages have the built-in ones already. */
   def?: BrickDef;
 }
@@ -199,6 +201,8 @@ export interface BuildInfo {
   children: string[];
   parents: string[];
   revision: number;
+  /** When it was saved, in milliseconds since 1970. Missing for built-in ones. */
+  savedAt?: number;
 }
 export interface StoryInfo {
   id: string;
@@ -206,7 +210,11 @@ export interface StoryInfo {
   description?: string;
   builtin: boolean;
   scenes: number;
+  /** Number of bricks in the scene that has the most, those of its builds included. */
+  pieces: number;
   revision: number;
+  /** When it was saved, in milliseconds since 1970. Missing for built-in ones. */
+  savedAt?: number;
 }
 
 /** `revision` is that of the working copy, and missing for saved and built-in items. */

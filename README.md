@@ -46,6 +46,11 @@ keyboard.
 The gallery shows everything there is: what is on the workbench and not saved yet, your own things, stories, builds and
 bricks. All open pages show the same here, so that a tablet can follow what is started on the computer.
 
+*My things* begins with your stories, those with the most bricks first; the bricks of a story are those of its largest
+scene. The bar above them shows builds, bricks or everything instead, finds things by name or description, filters by
+size and sorts by bricks, scenes, date or name. Builds that are only parts of other builds are left out until *Parts of
+other builds* is switched on. A page that is opened again starts with these settings anew.
+
 - **Builds** can be looked at from all sides. *Show me how to build it* goes through the building steps: new bricks fly
   in, earlier ones are dimmed, and a list shows which bricks are needed. A build inside another build is built first,
   once. *By itself* goes on without pressing *Next*.

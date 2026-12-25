@@ -230,9 +230,12 @@ async function launch(name: string) {
   return { server, client, messages, viaPage, viaMcp, everything, lib: () => bench.lib };
 }
 
-/** Takes out what must differ: the port, who did it, and how long the player has been running. */
+/** The same without the times at which things were saved. */
+const timeless = <T>(value: T): T => JSON.parse(JSON.stringify(value).replace(/"savedAt":\d+/g, '"savedAt":0')) as T;
+
+/** Takes out what must differ: the port, who did it, when it was saved, and how long the player has been running. */
 const plain = (reply: Reply): Reply =>
-  JSON.parse(JSON.stringify(reply).replace(/127\.0\.0\.1:\d+/g, 'HOST').replace(/"positionMs":\d+/g, '"positionMs":0').replace(/: Claude (\w)/g, (_, c: string) => `: ${c.toUpperCase()}`));
+  JSON.parse(JSON.stringify(reply).replace(/127\.0\.0\.1:\d+/g, 'HOST').replace(/"positionMs":\d+/g, '"positionMs":0').replace(/"savedAt":\d+/g, '"savedAt":0').replace(/: Claude (\w)/g, (_, c: string) => `: ${c.toUpperCase()}`));
 
 describe('parity of pages and MCP clients', () => {
   it('offers exactly the commands as tools, with the same schemas', async () => {
@@ -276,7 +279,7 @@ describe('parity of pages and MCP clients', () => {
       const wanted = !refused && name === 'get_snapshot' && args.view !== 'text';
       expect(a.images, label).toEqual(wanted ? [{ mimeType: 'image/png', data: PNG.toString('base64') }] : undefined);
     }
-    const [a, b] = [page.everything(), mcp.everything()];
+    const [a, b] = [timeless(page.everything()), timeless(mcp.everything())];
     expect(b).toEqual(a);
     expect(Object.keys(a.files).sort()).toEqual([
       'bricks/blinky.json', 'bricks/lamp-two.json', 'builds/house.json', 'builds/wall.json', 'stories/again.json', 'stories/moving-day.json',
@@ -287,7 +290,7 @@ describe('parity of pages and MCP clients', () => {
     const told = ({ messages }: typeof page) =>
       messages.filter((m) => m.type === 'doc' || m.type === 'library').map((m) => (m.type === 'doc' ? { ...m, by: '', undoLabel: m.undoLabel?.replace(/^Claude /, '').toLowerCase() } : m));
     await expect.poll(() => told(mcp).length).toBe(told(page).length);
-    expect(told(mcp)).toEqual(told(page));
+    expect(timeless(told(mcp))).toEqual(timeless(told(page)));
   }, 30_000);
 
   it('sends changes from which a page can follow every working copy', async () => {

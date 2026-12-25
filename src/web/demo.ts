@@ -15,6 +15,7 @@ import {
   countPieces,
   docDigest,
   playbackSteps,
+  storyPieces,
   UNSAVED,
   type BrickDef,
   type BuildDef,
@@ -149,7 +150,8 @@ export function startDemo(client: Client): void {
       parents: builds.filter((p) => childBuilds(p).has(b.id)).map((p) => p.id), revision: 0,
     })),
     stories: [...BUILTIN.stories()].map((s) => ({
-      id: s.id, name: s.name, ...(s.description ? { description: s.description } : {}), builtin: true, scenes: s.scenes.length, revision: 0,
+      id: s.id, name: s.name, ...(s.description ? { description: s.description } : {}), builtin: true, scenes: s.scenes.length,
+      pieces: storyPieces(s, (id) => builds.filter((b) => b.id === id).map((b) => countPieces(b, BUILTIN))[0]), revision: 0,
     })),
   });
   for (const kind of ['brick', 'build', 'story'] as const) full(kind);
