@@ -1,10 +1,12 @@
-// voxels and whole bricks -> pieces -> builds. `node build.mjs dry` only counts. Follows peking/build.mjs, which knows only plates and tiles.
+// voxels and whole bricks of the current folder -> pieces -> builds. `node build.mjs dry` only counts. Follows peking/build.mjs, which knows only plates and tiles.
 import {readFileSync,writeFileSync,mkdirSync,rmSync} from 'fs';
-const {toId}=await import('/home/tranmh/work/GlowBricks/dist/server/store.js');const e=await import('/home/tranmh/work/GlowBricks/dist/engine/index.js');
+const DIST=new URL('../../../dist/',import.meta.url).href,{toId}=await import(DIST+'server/store.js'),e=await import(DIST+'engine/index.js');
 const DRY=process.argv[2]==='dry',T0=Date.now();
 const SZ={plate:[[4,8],[4,4],[2,8],[2,6],[2,4],[2,3],[2,2],[1,8],[1,6],[1,4],[1,3],[1,2],[1,1]],tile:[[2,4],[2,2],[1,4],[1,3],[1,2],[1,1]]};
-const FULL=255;
-function model(V,[NX,NY,NZ],pal,fix,alone){ // alone: it does not stand on the ground, the biggest group is what counts
+const FULL=255,LOST=+(process.env.LOST??16); // LOST: how many of the groups that were left out are listed
+// two names of one colour are the same for the bricks
+const one=pal=>{const seen=new Map();return Uint8Array.from({length:256},(_,i)=>{if(!pal[i])return i;const k=JSON.stringify(pal[i]);if(!seen.has(k))seen.set(k,i);return seen.get(k)})};
+function model(V,[NX,NY,NZ],pal,fix,alone){const same1=one(pal);for(let i=0;i<V.length;i++)V[i]=same1[V[i]]; // alone: it does not stand on the ground, the biggest group is what counts
  const own=new Int32Array(NX*NY*NZ),stud=new Uint8Array(own.length),P=[null];
  const paint=(n,p)=>{for(let j=0;j<p.d;j++)for(let i=0;i<p.w;i++){const q=p.x+i+NX*(p.y+j+NY*p.z);own[q]=n;stud[q]=n&&!p.t?1:0}};
  for(const[b,x,y,z,r,c]of fix){const k=e.turnBrick(e.compileBrick(e.BUILTIN.brick(b)),r),[w,d,h]=k.size,n=P.push({x,y,z,w,d,h,fix:b,rot:r,c,sock:k.sockets})-1;for(let l=0;l<h;l++)for(let j=0;j<d;j++)for(let i=0;i<w;i++)own[x+i+NX*(y+j+NY*(z+l))]=n;for(const[i,j,l]of k.studs)stud[x+i+NX*(y+j+NY*(z+l))]=1}
@@ -32,7 +34,7 @@ function model(V,[NX,NY,NZ],pal,fix,alone){ // alone: it does not stand on the g
     const q=P[oB];P[i]=null;P[oB]=null;paint(0,p);paint(0,q);const inner=dx?{x:dx>0?c.x:c.x+1,y:c.y,w:len-1,d:1}:{x:c.x,y:dy>0?c.y:c.y+1,w:1,d:len-1};rest(p,inner);rest(q,{x:bx,y:by,w:1,d:1});P.push({...p,...c,t});paint(P.length-1,P.at(-1));made++;if(++k>=most)break search;continue search}}}
   bridges+=made;if(map.size<best*.995){best=map.size;stale=0}else stale++;if(stale>8)same=9;if(!made){for(const l of map.values()){lost.push(l.map(i=>P[i]).filter(Boolean));for(const i of l)if(P[i]){drop(P[i]);P[i]=null}}break}}
  lost=lost.filter(l=>l.length).sort((a,b)=>b.length-a.length);const list=P.filter(Boolean);
- console.log('bricks',list.length,'whole ones',list.filter(p=>p.fix).length,'of',nf-1,'bridges',bridges,'left out as loose: groups',lost.length,'bricks',lost.flat().length,'|',lost.slice(0,16).map(l=>`${l.length} ${pal[l[0].c].color}${l[0].fix?' '+l[0].fix:''} @${[l[0].x,l[0].y,l[0].z]}`).join(' | '));
+ console.log('bricks',list.length,'whole ones',list.filter(p=>p.fix).length,'of',nf-1,'bridges',bridges,'left out as loose: groups',lost.length,'bricks',lost.flat().length,'|',lost.slice(0,LOST).map(l=>`${l.length} ${pal[l[0].c].color}${l[0].fix?' '+l[0].fix:''} @${[l[0].x,l[0].y,l[0].z]}`).join(' | '));
  return list}
 const all=[],T='Athen: ',sizes={};const add=(name,pieces)=>{const b={id:toId('build',T+name),name:T+name,pieces};if(pieces.length>2000||!pieces.length)throw Error(name+' '+pieces.length);all.push(b);return b.id};
 const top=p=>p.z+(p.h??1);
