@@ -1,7 +1,7 @@
 // voxels -> bricks -> builds. `node --max-old-space-size=14000 build.mjs dry` only counts. TOTAL=n in the environment: smaller bricks until the first scene has exactly n.
 // Fields are 128 cells wide, the most that a build may be, so no brick crosses their borders.
 import {readFileSync,writeFileSync,mkdirSync,rmSync} from 'fs';
-const {toId}=await import('/home/tranmh/work/GlowBricks/dist/server/store.js');
+const {toId}=await import(new URL('../../../dist/server/store.js',import.meta.url));
 const DRY=process.argv[2]==='dry',TOTAL=+(process.env.TOTAL??0),B=128,T0=Date.now();
 const SZ={plate:[[4,8],[4,4],[2,8],[2,6],[2,4],[2,3],[2,2],[1,8],[1,6],[1,4],[1,3],[1,2],[1,1]],tile:[[2,4],[2,2],[1,4],[1,3],[1,2],[1,1]]};
 const FY=y=>y<128?0:y<256?1:y<352?2:y<449?3:4; // fields of the body: a border at the front edge of the roof opening, and none in the tail, which hangs free
@@ -46,7 +46,7 @@ function put(name,ps){ps.sort((a,b)=>a.z-b.z||a.y-b.y||a.x-b.x);let lo=[1e9,1e9,
  const conv=(l,o)=>l.map((p,j)=>{const s=Math.min(p.w,p.d),L=Math.max(p.w,p.d),b=`${p.t?'tile':'plate'}-${s}x${L}`;sizes[b]=(sizes[b]??0)+1;return{id:'p'+(j+1),brick:b,pos:[p.x-o[0],p.y-o[1],p.z-o[2]],...(p.w>p.d?{rot:1}:{}),...(p.look??LOOK[p.c])}});let id;
  if(ps.length<=2000)id=add(name,conv(ps,lo));else{const root=[];for(let i=0;i*2000<ps.length;i++){const l=ps.slice(i*2000,i*2000+2000),o=[Math.min(...l.map(p=>p.x)),Math.min(...l.map(p=>p.y)),l[0].z];root.push({id:'t'+(i+1),build:add(`${name} ${i+1}`,conv(l,o)),pos:o.map((q,a)=>q-lo[a])})}id=add(name,root)}
  return{id,lo,size:hi.map((h,a)=>h-lo[a]),n:ps.length}}
-const meta=JSON.parse(readFileSync('meta.json')),LOOK=meta.pal,out={ox:meta.ox,oy:meta.oy,L:meta.L,parts:{}},H=228; // fields are at most 256 layers high: what is above layer H of the car is a part of its own
+const meta=JSON.parse(readFileSync('meta.json')),LOOK=meta.pal,out={ox:meta.ox,oy:meta.oy,L:meta.L,dim:meta.dim,parts:{}},H=285; // builds are at most 256 layers high (the body begins at layer 30): what is above layer H of the car is a part of its own
 // everything but the body first, so that the body can be split to reach the number
 const names=Object.keys(meta.parts).filter(k=>k!=='body');let rest=0;const emit=(k,l,[ox,oy,oz])=>{const by=new Map();for(const p of l){const n=k+(p.part?' '+p.part:'');if(!by.has(n))by.set(n,[]);by.get(n).push(p)}for(const[n,ps]of by){const q=put(n,ps);q.lo=[q.lo[0]+ox,q.lo[1]+oy,q.lo[2]+oz];q.group=k;out.parts[n]=q}};
 const go=(k,partOf,o)=>{const m=meta.parts[k];console.log('==',k,m.size.join('x'));return model(readFileSync(k+'.raw'),m.size,meta.pal,partOf,o)};

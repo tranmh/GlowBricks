@@ -1,20 +1,20 @@
-# Porsche Carrera GT (2003-2006), life size: 1 cell = 8 mm, 1 layer = 4 mm, as with real building bricks.
+# Porsche Carrera GT (2003-2006), life size: 1 cell = 8 mm, 1 layer = 3.2 mm (2.5 layers per cell), as with real building bricks.
 # 4613 x 1921 x 1166 mm, wheelbase 2730, track 1612/1587, tyres 265/35 ZR19 and 335/30 ZR20. x: right seen from the front (the driver's side), y: back, z: up; all in cells.
-# Writes one raw grid per removable part and meta.json. vox.py [step]: a step of 2 or more only draws the views, coarser.
-import numpy as np, json, sys
+# Writes one raw grid per removable part and meta.json to the current folder. vox.py [step]: a step of 2 or more only draws the views, coarser.
+import numpy as np, json, os, re, sys
 from multiprocessing import Pool
 from PIL import Image, ImageDraw, ImageFont
-NX,NY,NZ=256,640,300; OX,OY=128,30; L=576.6; YF,YR=127.,468.25; RF,RR=41.8,44.3
+NX,NY,NZ=256,640,375; HZ=.4; OX,OY=128,30; L=576.6; YF,YR=127.,468.25; RF,RR=41.8,44.3
 PAL=[None]
-def C(c,glow=0,fx=None):
+def C(c,glow=0,light=None): # LDraw code; what shines keeps its own light colour
     k=dict(color=c)
-    if glow: k['glow']=glow
-    if fx: k['effect']=fx
+    if glow: k.update(glow=glow,glowColor=light)
     if k not in PAL: PAL.append(k)
     return PAL.index(k)
-SIL=C('#8e949c'); BLK=C('#15161a'); CARB=C('#25282e'); CORE=C('#4b5058'); GLASS=C('#0d141d'); MESH=C('#a9adb3'); RUB=C('#1b1c1f'); RIM=C('#a4a9b1'); RIMD=C('#70757d'); DISC=C('#7d828a'); HOLE=C('#4a4f57'); CAL=C('#f5c211')
-RED=C('#c8202c'); BLUE=C('#1f7fd0'); STEEL=C('#878c94'); ALU=C('#b3b8bf'); LEA=C('#202125'); LEA2=C('#34363c'); WOOD=C('#8a5128'); PLATE=C('#f2f3f5'); COP=C('#a8703c'); BELT=C('#7d8088'); MAG=C('#747a82')
-LAMP=C('#ffffff',1); RING=C('#dcecff',.7); HOUS=C('#30343b'); IND=C('#ff9a2a',.3); TL=C('#d3101c',.3); TLD=C('#ff3540',.8); FOG=C('#ff2a30',.7); DIAL=C('#e8f0ff',.6); NEED=C('#ff5a20',.8); STOP=C('#ff2430',.6)
+# 71 Light_Bluish_Grey, 0 Black, 72 Dark_Bluish_Grey, 8 Dark_Grey, 151 Very_Light_Bluish_Grey, 14 Yellow, 4 Red, 1 Blue, 422 Sienna_Brown, 15 White, 84 Medium_Nougat, 20 Light_Violet, 123 Dark_Salmon
+SIL=C(71); BLK=C(0); CARB=C(0); WEAVE=C(8); CORE=C(72); GLASS=C(0); MESH=C(151); RUB=C(0); RIM=C(151); RIMD=C(72); DISC=C(71); HOLE=C(72); CAL=C(14)
+RED=C(4); BLUE=C(1); STEEL=C(71); ALU=C(151); LEA=C(0); LEA2=C(8); WOOD=C(422); PLATE=C(15); COP=C(84); BELT=C(71); MAG=C(71)
+LAMP=C(15,1,'#ffffff'); RING=C(20,.7,'#dcecff'); HOUS=C(0); TL=C(4,.3,'#d3101c'); TLD=C(4,.8,'#ff3540'); FOG=C(4,.7,'#ff2a30'); DIAL=C(15,.6,'#e8f0ff'); NEED=C(123,.8,'#ff5a20'); STOP=C(4,.6,'#ff2430')
 PARTS=['body','door-left','door-right','roof','cover','wing','wheel-fl','wheel-fr','wheel-rl','wheel-rr','headlights','taillights','foglights']; P={n:i for i,n in enumerate(PARTS)}
 g=np.arange(-60,680)+.5
 def curve(pts,s=4):
@@ -32,7 +32,7 @@ def text(s,u,v,h,st=1.): # u right, v up
 def rrect(u,v,a,b,r): return np.hypot(np.maximum(np.abs(u)-a+r,0),np.maximum(np.abs(v)-b+r,0))-r # <0 inside
 def slab(a):
     j0,j1,st=a; ii=np.arange(0,NX,st); jj=np.arange(j0,j1,st); kk=np.arange(0,NZ,st)
-    x=(ii-OX+.5).astype(np.float32)[:,None,None]; Y=(jj-OY+.5).astype(np.float32)[None,:,None]; Z=((kk+.5)/2).astype(np.float32)[None,None,:]; X=np.abs(x); f=lambda c:np.interp(Y,g,c).astype(np.float32)
+    x=(ii-OX+.5).astype(np.float32)[:,None,None]; Y=(jj-OY+.5).astype(np.float32)[None,:,None]; Z=((kk+.5)*HZ).astype(np.float32)[None,None,:]; X=np.abs(x); f=lambda c:np.interp(Y,g,c).astype(np.float32)
     out=np.zeros((len(ii),len(jj),len(kk)),np.uint8); part=np.zeros_like(out); full=out.shape
     def put(m,c,p=None):
         m=np.broadcast_to(m,full); out[m]=c if np.isscalar(c) else np.broadcast_to(c,full)[m]
@@ -61,7 +61,7 @@ def slab(a):
     # ---- front: bonnet, air intakes, splitter
     hx=np.interp(Y,[34,38,46,60,110,166],[30,44,54,59,68,77]); hood=(Y>35)&(X<hx); hood1=(Y>36.2)&(X<hx-1.2); tint(hood&~hood1&(dT<2.4)&(Y<170),BLK)
     m0=rrect(X-0,Z-35,50-(46-Z)*.28,11,5)<0; m1=(X>60+(46-Z)*.12)&(rrect(X-80,Z-35.5,21-(46-Z)*.35,10,6)<0); grill=(m0|m1)&(Y<70); hole=grill&(dF<13); back=grill&(dF<22)
-    tint(back,BLK); tint(back&((kk//2%3==0)[None,None,:]|(ii%4==0)[:,None,None]),CARB); body&=~np.broadcast_to(hole,full)
+    tint(back,BLK); tint(back&((kk%8<1)[None,None,:]|(ii%8==0)[:,None,None]),WEAVE); body&=~np.broadcast_to(hole,full)
     tint((Z<14)&(dF<30)&(Y<80),CARB)
     # ---- headlights
     a_,b_=Y-51,X-82; u=(a_*.94+b_*.34)/28.5; v=(b_*.94-a_*.34)/19; e=np.hypot(u,v*(1+.22*u)); zb_=65+np.maximum(X-92,0)*.25; hl=(e<1)&(dT<6)&(Y<90)&(X>50)&(Z>zb_); tint((e<1.06)&(dT<2.2)&(dS>1)&(Z>zb_-1.1)&(X>50)&(Y<90),BLK)
@@ -69,8 +69,8 @@ def slab(a):
     # ---- rear: lights, panel with exhausts, number plate, diffuser
     tz=88.5-(X-95)*.05; tl=(rrect(X-101,Z-tz,25,12.5-np.maximum(X-108,0)*.35,6)<0)&(Y>527+(X-77)*.12)&(np.minimum(dR,np.minimum(dS,dT))<5)
     tlo=(rrect(X-101,Z-tz,26.2,13.6-np.maximum(X-108,0)*.35,6)<0)&(Y>525.6)&(d<6); tint(tlo,BLK)
-    led=((kk//2%4)<2)[None,None,:]&(((ii%4)<2)[:,None,None]|((jj%5)<2)[None,:,None]&(X>112))
-    pan=rrect(X,Z-43.5,94,13,8); tint((pan<0)&(dR<12)&(Y>500),CARB); body&=~np.broadcast_to((pan<-.8)&(dR<5)&(Y>500),full); tint((pan<-.8)&(X<41)&(dR<12)&(kk//2%2==0)[None,None,:]&(Y>500),BLK)
+    led=((kk%10)<5)[None,None,:]&(((ii%4)<2)[:,None,None]|((jj%5)<2)[None,:,None]&(X>112))
+    pan=rrect(X,Z-43.5,94,13,8); tint((pan<0)&(dR<12)&(Y>500),CARB); body&=~np.broadcast_to((pan<-.8)&(dR<5)&(Y>500),full); tint((pan<-.8)&(X<41)&(dR<12)&(kk%5<1)[None,None,:]&(Y>500),WEAVE)
     dif=(Y>505)&(Z<30); tint(dif,CARB); body&=~np.broadcast_to(dif&(Z<27-(X/95)**2*3)&(X<92)&(np.abs((X%23)-11.5)>1.2)&(Y>518),full)
     slot=(Y>530)&(Z>93)&(Z<106)&(X<72); tint(slot&(dR<16),BLK); body&=~np.broadcast_to(slot&(dR<8)&(Z>95)&(X<70),full); tint(slot&(X<42)&(dR>=8)&(dR<11)&(Z>95)&(Z<100),MESH)
     tint((dT<3)&(np.abs(X-73.5)<.6)&(Y>372)&(Y<537),BLK)
@@ -93,7 +93,7 @@ def slab(a):
     frame=(X>44)&(tw>0)&(Z<132.5)&(Z>98)&(Y<337-np.maximum(Z-106,0)*.15)&(Y>base+(top-base)*np.clip((Z-101)/43,0,1)+4)&~ws
     seam=(np.abs(Z-106)<.6)&(X>70)&(Y>215)&(Y<340); gcol=np.where(side,GLASS,gcol); gcol=np.where(seam,BLK,gcol)
     rwin=(Y>yb-3)&(rrect(X-36,Z-116,25,17,11)<0); gcol=np.where(rwin|(Y>yb-3)&(X<9)&(Z>112)&(Z<130),GLASS,gcol)
-    roofm=(Y>255)&(Y<337)&(Z>132.4); gcol=np.where(roofm,np.where(((ii+jj[:,None]//1).T//3%2==0)[...,None],BLK,CARB),gcol) # carbon weave
+    roofm=(Y>255)&(Y<337)&(Z>132.4); gcol=np.where(roofm,np.where(((ii+jj[:,None]//1).T%6!=0)[...,None],BLK,WEAVE),gcol) # carbon weave
     gcol=np.where((np.abs(X)<.6)&(Y>255)&(Y<337)&(R0-Z<1.6),SIL,gcol); gcol=np.where((np.abs(Y-338)<.6)&(Z>106),BLK,gcol)
     gcol=np.where((R0-Z>2.2)&(Z>T+3)&~ws&(X<gx-3)&(Y<yb-3),LEA,gcol)
     tint((Y>199)&(Y<346)&(X>76)&(Z<31)&(dS>2),CARB)
@@ -113,7 +113,7 @@ def slab(a):
     n=(0,.92,.39); q0,q1,q2=x-38,Y-240,Z-83; hq=q1*n[1]+q2*n[2]; r=np.sqrt(np.maximum(q0**2+q1**2+q2**2-hq**2,0)); up=-q1*.39+q2*.92
     put(I&(np.abs(hq)<1.9)&(np.abs(r-21.5)<2),LEA); put(I&(np.abs(hq)<1.5)&(r<21)&((np.abs(up)<2.4)|(np.abs(q0)<2.2)&(up<0)),MAG); put(I&(np.abs(hq)<2.6)&(r<6),LEA); put(I&(r<3.2)&(hq<-1)&(hq>-32),BLK)
     cu=I&(seat<27)&(Y>258)&(Y<322)&(Z<33+np.maximum(seat-18,0)*1.1+np.clip(272-Y,0,20)*.0); put(cu,CARB); put(cu&(seat<19)&(Z>25),LEA)
-    by=313+(Z-34)*.30; bw=np.interp(Z,[30,60,86,104,112,124],[27,28,26,16,13,11]); bk=I&(Y>by-np.maximum(seat-18,0)*1.0)&(Y<by+9)&(Z<124)&(Z>21)&(seat<bw); put(bk,CARB); put(bk&(seat<bw-5)&(Y<by+3.5),LEA); put(bk&(seat<bw-5)&(Y<by+1.4)&((kk//2%8)==0)[None,None,:],LEA2)
+    by=313+(Z-34)*.30; bw=np.interp(Z,[30,60,86,104,112,124],[27,28,26,16,13,11]); bk=I&(Y>by-np.maximum(seat-18,0)*1.0)&(Y<by+9)&(Z<124)&(Z>21)&(seat<bw); put(bk,CARB); put(bk&(seat<bw-5)&(Y<by+3.5),LEA); put(bk&(seat<bw-5)&(Y<by+1.4)&((kk%20)<1)[None,None,:],LEA2)
     put(I&(np.abs(seat-9)<1.8)&(Y>by-1.6)&(Y<=by+.4)&(Z>34)&(Z<106),BELT)
     # ---- V10 with 68 degrees between its banks
     B=bay&(out==0); put(B&(Z<27),CARB); put(B&(X<22)&(Y>384)&(Y<462)&(Z<58),HOUS); lx=X*.83-(Z-44)*.56; lz=X*.56+(Z-44)*.83
@@ -138,29 +138,33 @@ def slab(a):
         bx=to-19; dr=23.7; dis=(np.abs(X-bx)<2.2)&(r<dr); put(dis,np.where((r>10)&(((an*18/np.pi+r*.35)%2)<.55)&((r%4)<1.7),HOLE,np.where(r<10,BLK,DISC)),n_); put((r<8)&(X>ti+2)&(X<face-5),MAG,n_)
         ca=(np.abs(X-bx)<6)&(r>12.5)&(r<26.5)&(np.abs(an)<.55); put(ca&~sp,CAL,n_)
         put((r<6)&(X>ti+1)&(X<=bx),MAG,n_)
+    # cells of the window frame that touch their door neither above nor below stay with the body, which holds them
+    for _ in range(3):
+        ad=(part==dn)&(out>0); u=np.zeros_like(ad); u[:,:,:-1]|=ad[:,:,1:]; u[:,:,1:]|=ad[:,:,:-1]; bo=(part==0)&(out>0); v=np.zeros_like(ad); v[:,:,:-1]|=bo[:,:,1:]; v[:,:,1:]|=bo[:,:,:-1]; part[ad&~u&v&shell&(Y<240)]=0
     return out,part
+LD={int(a):[int(b[i:i+2],16) for i in(0,2,4)] for a,b in re.findall(r"\[(\d+), '\w+', 0x([0-9a-f]{6}),",open(os.path.dirname(os.path.abspath(__file__))+'/../../../src/engine/ldraw/colors.ts').read())}
 def views(V,name,st,cols=2): # four views with simple light
-    RGB=np.array([[232,236,240]]+[[int(p['color'][i:i+2],16) for i in(1,3,5)] for p in PAL[1:]],float); ims=[]
+    RGB=np.array([[232,236,240]]+[LD[p['color']] for p in PAL[1:]],float); ims=[]
     for ax,rev in((0,True),(1,False),(2,True),(1,True)):
-        A=np.moveaxis(V,ax,0); A=A[::-1] if rev else A; o=A>0; i=o.argmax(0); hit=o.any(0); c=np.take_along_axis(A,i[None],0)[0]; dep=np.where(hit,i,i[hit].max()).astype(float)*(1 if ax!=2 else .5)
+        A=np.moveaxis(V,ax,0); A=A[::-1] if rev else A; o=A>0; i=o.argmax(0); hit=o.any(0); c=np.take_along_axis(A,i[None],0)[0]; dep=np.where(hit,i,i[hit].max()).astype(float)*(1 if ax!=2 else HZ)
         ks=np.array([1,2,3,2,1])/9; q=dep
         for a in(0,1): q=np.apply_along_axis(lambda l:np.convolve(np.pad(l,2,'edge'),ks,'valid'),a,q)
-        gu,gv=np.gradient(q); gv=gv*(1 if ax==2 else 2); nn=1/np.sqrt(1+gu**2+gv**2); li=np.clip(.45*nn+.55*np.clip((-.25*gu*(-1 if ax==1 and rev else 1)+(.75 if ax!=2 else .2)*gv+.6)*nn,0,1.2),.12,1.2)
+        gu,gv=np.gradient(q); gv=gv*(1 if ax==2 else 1/HZ); nn=1/np.sqrt(1+gu**2+gv**2); li=np.clip(.45*nn+.55*np.clip((-.25*gu*(-1 if ax==1 and rev else 1)+(.75 if ax!=2 else .2)*gv+.6)*nn,0,1.2),.12,1.2)
         im=RGB[c]*np.where(hit,li,1)[...,None]
         if ax==1 and rev: im=im[::-1]
         if ax==2: im=im.transpose(1,0,2) if False else im; im=im.transpose(0,1,2)
         im=im.transpose(1,0,2)[::-1]
         if ax==2: im=np.rot90(im,1,(0,1)) # nose to the left
-        I=Image.fromarray(np.clip(im,0,255).astype(np.uint8)); r=(I.width*st,I.height*st//(1 if ax==2 else 2)); ims.append(I.resize((int(r[0]*1.6),int(r[1]*1.6)),Image.LANCZOS))
+        I=Image.fromarray(np.clip(im,0,255).astype(np.uint8)); r=(I.width*st,int(I.height*st*(1 if ax==2 else HZ))); ims.append(I.resize((int(r[0]*1.6),int(r[1]*1.6)),Image.LANCZOS))
     Wd=ims[0].width; S=Image.new('RGB',(max(Wd,ims[1].width+ims[3].width),ims[0].height+ims[2].height+ims[1].height),(232,236,240)); S.paste(ims[0],(0,0)); S.paste(ims[2],(0,ims[0].height)); S.paste(ims[1],(0,ims[0].height+ims[2].height)); S.paste(ims[3],(ims[1].width,ims[0].height+ims[2].height)); S.save(name)
 if __name__=='__main__':
     st=int(sys.argv[1]) if len(sys.argv)>1 else 1
     with Pool(6) as p: r=p.map(slab,[(j,min(NY,j+32),st) for j in range(0,NY,32)],1)
     V=np.concatenate([a for a,_ in r],1); Q=np.concatenate([b for _,b in r],1); print('cells',int((V>0).sum())*st**3,{n:int(((V>0)&(Q==i)).sum())*st**3 for n,i in P.items()})
-    print('body width mm',8*int((np.argwhere(((Q==0)|(Q>5))&(V>0)).max(0)-np.argwhere(((Q==0)|(Q>5))&(V>0)).min(0)+1)[0])); views(V,'shots/views.png',st); views(np.where((Q==0)|(Q>5),V,0),'shots/open.png',st)
+    print('body width mm',8*int((np.argwhere(((Q==0)|(Q>5))&(V>0)).max(0)-np.argwhere(((Q==0)|(Q>5))&(V>0)).min(0)+1)[0])); views(V,'views.png',st); views(np.where((Q==0)|(Q>5),V,0),'open.png',st)
     if st==1:
-        n=np.argwhere(V>0); lo,hi=n.min(0),n.max(0)+1; print('mm',(hi-lo)*[8,8,4],lo,hi); B=V[(Q==0)|(Q>9)]
+        n=np.argwhere(V>0); lo,hi=n.min(0),n.max(0)+1; print('mm',(hi-lo)*[8,8,3.2],lo,hi); B=V[(Q==0)|(Q>9)]
         meta={}
         for k,i in P.items():
             v=np.where(Q==i,V,0); n=np.argwhere(v); a,b=n.min(0),n.max(0)+1; s=v[a[0]:b[0],a[1]:b[1],a[2]:b[2]]; s.transpose(2,1,0).tofile(k+'.raw'); meta[k]=dict(lo=a.tolist(),size=[int(z) for z in b-a])
-        json.dump(dict(pal=PAL,parts=meta,ox=OX,oy=OY,L=L),open('meta.json','w'))
+        json.dump(dict(pal=PAL,parts=meta,ox=OX,oy=OY,L=L,dim=[NX,NY,NZ]),open('meta.json','w'))

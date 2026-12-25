@@ -1,0 +1,12 @@
+// Which saved builds are not as in final/ of the current folder, and which are of this park but no longer made. Only reads.
+// GLOWBRICKS_DATA_DIR: the data folder of the server, if it is not that of this repository
+import {readFileSync,readdirSync} from 'fs';import {fileURLToPath} from 'url';import {isDeepStrictEqual} from 'util';
+const D=(process.env.GLOWBRICKS_DATA_DIR??fileURLToPath(new URL('../..',import.meta.url)))+'/builds/';const light=c=>typeof c==='string'?0x2000000+parseInt(c.slice(1),16):c;const key=b=>JSON.stringify(b.pieces.map(p=>[p.id,p.brick,p.build,p.pos,p.rot??0,light(p.color),light(p.glowColor),p.glow??0,p.effect]));
+// The ids that this park has or had: a part of the car, its fields, and a number behind it if it takes more than one build. Not only the beginning "carrera-gt-": another build may be called so, too.
+const MINE=/^carrera-gt-(body-x[01]y[0-4](-top)?|door-(left|right)-y[01]|(roof|cover|wing|headlights|taillights|foglights)-x[01]|wheel-[fr][lr])(-\d+)?$/;
+export const mine=(id,name)=>MINE.test(id)&&name.startsWith('Carrera GT: ');
+export const saved=()=>readdirSync(D).filter(f=>MINE.test(f.slice(0,-5))).map(f=>{const b=JSON.parse(readFileSync(D+f));return{id:b.id,name:b.name,parts:b.pieces.filter(p=>p.build).map(p=>p.build)}}).filter(b=>mine(b.id,b.name));
+export const differ=()=>readdirSync('final').filter(f=>{try{const a=JSON.parse(readFileSync(D+f)),b=JSON.parse(readFileSync('final/'+f));return a.name!==b.name||key(a)!==key(b)}catch{return true}});
+if(process.argv[1].endsWith('check.mjs')){const l=differ(),made=new Set(readdirSync('final')),old=saved().map(b=>b.id),gone=old.filter(i=>!made.has(i+'.json')),no=[...made].filter(f=>!MINE.test(f.slice(0,-5))),other=readdirSync(D).filter(f=>f.startsWith('carrera')&&!old.includes(f.slice(0,-5)));
+ console.log('of this park and saved',old.length,'no longer made',gone.length,gone.join(' '));console.log('begin with carrera but are not of this park',other.length,other.join(' '));console.log('made, but not known as of this park',no.length,no.slice(0,5).join(' '));console.log('differ or missing',l.length,l.slice(0,5).join(' '));let story='as meant';try{if(!isDeepStrictEqual(...[D+'../stories/carrera-gt.json','story.json'].map(f=>JSON.parse(readFileSync(f)))))story='different'}catch(e){story='missing'}console.log('story',story);
+ if(process.argv[2]==='strict'&&(story!=='as meant'||l.length||gone.length||no.length))process.exit(1)}

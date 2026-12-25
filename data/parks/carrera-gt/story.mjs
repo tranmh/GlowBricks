@@ -1,10 +1,10 @@
-// node story.mjs: story.json from out.json
-import {readFileSync,writeFileSync} from 'fs';const e=await import('/home/tranmh/work/GlowBricks/dist/engine/index.js'),o=JSON.parse(readFileSync('out.json')),CY=o.L/2;
-const at=(p,d=[0,0,0])=>[p.lo[0]+p.size[0]/2-o.ox+d[0],p.lo[1]+p.size[1]/2-o.oy-CY+d[1],p.lo[2]+d[2]],ID=s=>s.toLowerCase().replaceAll(' ','-');
+// node story.mjs: story.json from out.json. Heights are written in half cells and become layers here: 2.5 layers are a cell
+import {readFileSync,writeFileSync} from 'fs';const e=await import(new URL('../../../dist/engine/index.js',import.meta.url)),o=JSON.parse(readFileSync('out.json')),CY=o.L/2,Q=1.25;
+const at=(p,d=[0,0,0])=>[p.lo[0]+p.size[0]/2-o.ox+d[0],p.lo[1]+p.size[1]/2-o.oy-CY+d[1],p.lo[2]+d[2]*Q],ID=s=>s.toLowerCase().replaceAll(' ','-');
 const all=Object.entries(o.parts),G=g=>all.filter(([,p])=>p.group===g);
 const car=(off={},turn={})=>all.map(([n,p])=>({id:ID(n),build:p.id,at:at(p,off[p.group]),...(turn[p.group]?{turn:turn[p.group]}:{})}));
 const mv=(g,d,t,dur)=>G(g).map(([n,p])=>({actor:ID(n),do:'move',at:t,dur,to:at(p,d)})),glow=(g,to,t,dur=.4)=>G(g).map(([n])=>({actor:ID(n),do:'glow',at:t,dur,to})),turn=(g,by,t,dur)=>G(g).map(([n])=>({actor:ID(n),do:'turn',at:t,dur,by}));
-const cam=(target,yaw,pitch,distance,to)=>({target,yaw,pitch,distance,...(to?{to}:{})}),S=(title,backdrop,lights,caption,duration,camera,actors,actions=[])=>({title,backdrop,lights,caption,duration,camera,actors,actions});
+const up=t=>[t[0],t[1],t[2]*Q],cam=(target,yaw,pitch,distance,to)=>({target:up(target),yaw,pitch,distance,...(to?{to:{...to,...(to.target?{target:up(to.target)}:{})}}:{})}),S=(title,backdrop,lights,caption,duration,camera,actors,actions=[])=>({title,backdrop,lights,caption,duration,camera,actors,actions});
 const steer=(a,t,d)=>[...turn('wheel-fl',a,t,d),...turn('wheel-fr',a,t,d)];
 const scenes=[
  S('Der Carrera GT','day',.9,'Das ist der Porsche Carrera GT in Silber und Schwarz, gebaut aus 9.500.000 Steinen. Er ist genau so groß wie der echte!',14,cam([0,0,95],38,14,820,{yaw:20,pitch:18,distance:740}),car(),[...glow('headlights',0,.5),...glow('headlights',1,1.2)]),
@@ -19,4 +19,4 @@ const scenes=[
 ];
 const story={id:'carrera-gt',name:'Porsche Carrera GT',description:`Ein Porsche Carrera GT in Silber und Schwarz in Lebensgröße aus ${o.total.toLocaleString('de-DE')} Steinen: 1 Zelle = 8 mm. Türen, Dach, Motorhaube, Flügel und Räder lassen sich abnehmen.`,scenes};
 const m=new Map(),lib={brick:i=>e.BUILTIN.brick(i),build:i=>{if(!m.has(i))try{m.set(i,JSON.parse(readFileSync('final/'+i+'.json')))}catch{m.set(i,undefined)}return m.get(i)}};
-console.log('actors',scenes[0].actors.length,'bricks',o.total,'problems',e.validateStory(story,lib));writeFileSync('story.json',JSON.stringify(story));
+console.log('actors',scenes[0].actors.length,'bricks',o.total,'problems',JSON.stringify(e.validateStory(story,lib)));if(e.validateStory(story,lib).length)process.exitCode=1;writeFileSync('story.json',JSON.stringify(story));
