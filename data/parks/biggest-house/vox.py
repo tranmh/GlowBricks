@@ -1,20 +1,22 @@
-# The biggest house in the world: 4 cells and 8 layers per metre. x: right, y: back (the front looks to y < 0), z: up.
+# The biggest house in the world: 4 cells and 10 layers per metre. x: right, y: back (the front looks to y < 0), z: up.
+# Heights are written in metres, in steps of 1/8. ck() rounds LEVELS, never thicknesses, so that what touches in metres also touches in layers; a storey is 40 layers.
 # Everything is cut open at y = 0: the walls between front and back stand just in front of it.
 import numpy as np, json
-F=np.float32; NX,NY,NZ=512,320,480; V=np.zeros((NX,NY,NZ),np.uint8); PAL=[None]
-def C(c,glow=0,fx=None):
+F=np.float32; NX,NY,NZ=512,320,600; V=np.zeros((NX,NY,NZ),np.uint8); PAL=[None]
+# Every call makes an entry of its own, also for a code that is there already: some tests below ask for the entry (white of a frame or white of a wall). build.mjs joins
+# equal ones. c: LDraw code, or a tuple of codes that take turns from layer to layer: fine courses that look like one colour from afar, where the palette has none. light: colour of the glow, free RGB.
+def C(c,glow=0,fx=None,light=None):
     k=dict(color=c)
-    if glow:k['glow']=glow
+    if glow:k.update(glow=glow,glowColor=light)
     if fx:k['effect']=fx
-    if k not in PAL:PAL.append(k)
-    return PAL.index(k)
+    PAL.append(k); return len(PAL)-1
 def hsh(a,b,c=0):
     a,b,c=[np.asarray(q).astype(np.int64) for q in(a,b,c)]
     h=(a*73856093^b*19349663^c*83492791)&0xffffffff; h=(h^(h>>15))*0x5bd1e995&0xffffffff; h=(h^(h>>13))*0x27d4eb2d&0xffffffff
     return ((h^(h>>15))&0xffff)/65536.
 pick=lambda p,k:np.asarray(p,np.uint8)[np.minimum((k*len(p)).astype(int),len(p)-1)]
 rng=np.random.default_rng(1000000); R=lambda a:a[int(rng.integers(len(a)))]
-ci=lambda x:min(NX,max(0,int(round((x+64)*4)))); cj=lambda y:min(NY,max(0,int(round((y+48)*4)))); ck=lambda h:min(NZ,max(0,int(round(h*8))))
+ci=lambda x:min(NX,max(0,int(round((x+64)*4)))); cj=lambda y:min(NY,max(0,int(round((y+48)*4)))); ck=lambda h:min(NZ,max(0,int(np.floor(h*10+.5))))
 def sl(x0,x1,y0,y1,h0,h1):
     if y0>y1:y0,y1=y1,y0
     return slice(ci(x0),ci(x1)),slice(cj(y0),cj(y1)),slice(ck(h0),ck(h1))
@@ -23,16 +25,16 @@ def bx(x0,x1,y0,y1,h0,h1,c,only=None):
     if only=='empty': v[v==0]=c
     elif only=='full': v[v>0]=c
     else: v[...]=c
-def box(*a):
-    s=sl(*a); return s,((np.arange(s[0].start,s[0].stop)+.5)/4-64).astype(F)[:,None,None],((np.arange(s[1].start,s[1].stop)+.5)/4-48).astype(F)[None,:,None],((np.arange(s[2].start,s[2].stop)+.5)/8).astype(F)[None,None,:]
+def box(*a):   # the middles of the cells; heights a hair lower, so that H<h ends at the same layer as ck(h)
+    s=sl(*a); return s,((np.arange(s[0].start,s[0].stop)+.5)/4-64).astype(F)[:,None,None],((np.arange(s[1].start,s[1].stop)+.5)/4-48).astype(F)[None,:,None],((np.arange(s[2].start,s[2].stop)+.5)/10-1e-3).astype(F)[None,None,:]
 def put(s,m,c,only=None):
     v=V[s]; m=np.broadcast_to(m,v.shape)
     if only=='empty':m=m&(v==0)
     if only=='full':m=m&(v>0)
     v[m]=np.broadcast_to(c,v.shape)[m]
-BRICK=[C(c) for c in('#b5523c','#a94a36','#c05c44','#b04e42')]; STONE=[C(c) for c in('#f3ead8','#eadfca','#f8f1e2')]; WHITE=C('#fbf7ee'); ROOF=[C(c) for c in('#2f5470','#294b65','#37607e','#31586a')]; PLINTH=[C(c) for c in('#a8a298','#9b958b','#b4aea3')]
-WARM=C('#ffd98a',.8); COOL=C('#a5dcf2',.25); GOLD=C('#ffc42e',.6); GOLDD=C('#e0a930'); LAMP=C('#fff0c0',1); DOOR=C('#2f6b4a'); WOOD=[C('#9a6236'),C('#8a552d'),C('#a96f42')]; DARKW=C('#5a3820'); BLACK=C('#26262c'); GREY=C('#8d939c'); STEEL=C('#c3cad2'); SLAB=C('#cfc6b4'); WATER=C('#38b6e8',.35); WATER2=C('#7ad6f5',.45); RED=C('#d5342f'); BLUE=C('#2f62c4'); YEL=C('#ffd02e'); GRN=C('#3c9a4a'); PINK=C('#f08ab4'); PURP=C('#7d54b8'); ORA=C('#f2842c'); TEAL=C('#27a59a'); CREAM=C('#f2e2bd'); SCREEN=C('#6ec8ff',.9); FIRE=C('#ff7a1c',1,'flicker'); LEAF=[C('#3f8f3c'),C('#4f9f48'),C('#357d36')]; GRASS=[C('#5aa04a'),C('#66ad54'),C('#4f9342')]; PATH=[C('#e0d3b4'),C('#d6c8a7'),C('#e8dcc0')]; TRUNK=C('#6b4a2c'); SPORT=C('#d9924a')
-PAPER=[C(c) for c in('#f6dfc0','#cfe6d6','#cfe0f2','#f5cfd3','#e2d4f0','#fbeeb6','#bfe3e4','#f3c9a4')]; COLS=[RED,BLUE,YEL,GRN,PINK,PURP,ORA,TEAL]
+BRICK=[C(c) for c in((128,128,4),(128,128,216),(128,128,4),(128,508,4))]; STONE=[C(c) for c in(15,(78,15),15)]; WHITE=C(15); ROOF=[C(c) for c in((1,8),(110,8),(1,8),(1,8))]; PLINTH=[C(c) for c in(503,71,503)]
+WARM=C(18,.8,light='#ffd98a'); COOL=C(9,.25,light='#a5dcf2'); GOLD=C(14,.6,light='#ffc42e'); GOLDD=C(180); LAMP=C(18,1,light='#fff0c0'); DOOR=C(288); WOOD=[C(422),C(484),C(84)]; DARKW=C(6); BLACK=C(0); GREY=C(71); STEEL=C(151); SLAB=C(503); WATER=C(322,.35,light='#38b6e8'); WATER2=C(232,.45,light='#7ad6f5'); RED=C(4); BLUE=C(1); YEL=C(14); GRN=C(2); PINK=C(351); PURP=C(431); ORA=C(462); TEAL=C(11); CREAM=C(19); SCREEN=C(322,.9,light='#6ec8ff'); FIRE=C(462,1,'flicker','#ff7a1c'); LEAF=[C(2),C(10),C(2)]; GRASS=[C(10),C(10),C(10),C(74)]; PATH=[C(503),C(503),C(503),C(151)]; TRUNK=C(70); SPORT=C(509)
+PAPER=[C(c) for c in(78,323,20,77,31,120,118,68)]; COLS=[RED,BLUE,YEL,GRN,PINK,PURP,ORA,TEAL]
 brk=lambda X,Y,H,k=0:pick(BRICK,hsh(np.floor(X+np.floor(H*4)%2*.5),np.floor(Y+np.floor(H*4)%2*.5),np.floor(H*4)+k*999))
 B0=1.5; ST=4.; fl=lambda s:B0+ST*s
 # x0,x1,y0,y1,storeys
@@ -52,8 +54,9 @@ def hedge(x0,x1,y0,y1,h=1.25): bx(x0,x1,y0,y1,.25,h,LEAF[2],'empty'); bx(x0,x1,y
 def tree(x,y,h=7,rad=2.6,cols=LEAF,cone=False):
     s,X,Y,H=box(x-rad-.5,x+rad+.5,y-rad-.5,y+rad+.5,.25,h+.5); r=np.hypot(X-x,Y-y); put(s,(r<.4)&(H<h-1),TRUNK,'empty')
     m=(r<rad*(h-H)/(h-1.2))&(H>1.2)&(H<h) if cone else (r/rad)**2+((H-h*.65)/(h*.35))**2<1
-    put(s,m,pick(cols,hsh(np.floor(X*1.4),np.floor(Y*1.4),np.floor(H*2)+int(x*7))))
-BLOS=[C('#f7a8c8'),C('#f28ab5'),C('#fbc4da')]; AUT=[C('#f0a030'),C('#e88428'),C('#f5b84a')]
+    q=np.floor(H*10+.1)%2*.4   # every other layer is shifted, so that the leaves hold each other
+    put(s,m,pick(cols,hsh(np.floor((X+q)*1.4),np.floor((Y+q)*1.4),np.floor(H*2)+int(x*7))))
+BLOS=[C(29),C(351),C(77)]; AUT=[C(180),C(462),C(191)]
 for sx in(-1,1):
     for x in range(8,24,3): bx(sx*x-1,sx*x+1,-46.5,-45.5,.25,.5,TRUNK); [bx(sx*x+a,sx*x+a+.5,-46.25+b,-46+b,.5,1,R(COLS)) for a in(-1,-.5,0,.5) for b in(0,.25)]
     hedge(sx*34-28+(0 if sx>0 else 0),sx*34+28,-47.75,-47.0) if 0 else None
@@ -110,7 +113,8 @@ for k,(x0,x1,y0,y1,n) in enumerate(VOL):
                 p=(c-e,c+e,min(wall,wall+outer*.5),max(wall,wall+outer*.5)); 
                 bx(*(p if horizontal else p[2:]+p[:2]),h+z0,h+z1,col)
             p=(c-.125,c+.125,min(wall,wall+outer*.5),max(wall,wall+outer*.5))
-            bx(*((c-1.25,c+1.25,min(wall,wall-outer*.25),max(wall,wall-outer*.25)) if horizontal else (min(wall,wall-outer*.25),max(wall,wall-outer*.25),c-1.25,c+1.25)),h+a-.375,h+a-.125,STONE[2])
+            q=(wall-.25,wall+.25)   # the sill reaches one cell into the wall, which holds it
+            bx(*((c-1.25,c+1.25,*q) if horizontal else (*q,c-1.25,c+1.25)),h+a-.375,h+a-.125,STONE[2])
             bx(*((c-w,c+w,*p[2:]) if horizontal else (*p[2:],c-w,c+w)),h+2.25,h+2.375,WHITE)
         for c in np.arange(-56,57,4):
             if x0<c<x1:
@@ -139,10 +143,10 @@ for cx in(-12,-8,-4,4,8,12):
     for sy,yw in((-1,-18),(1,22)):
         s,X,Y,H=box(cx-1.75,cx+1.75,*sorted((yw-sy*.5,yw-sy*5)),T,T+5.5); ay=(yw-Y)*sy; ax=np.abs(X-cx); t=T+(ay+.75)*1.5; rt=T+5-ax*.9; m=(H>t-.75)&(ay>1); put(s,m&(ax<1.25)&(H<rt),0); put(s,m&(ax<1.25)&((ax>.95)|(ay<1.5))&(H<rt),WHITE); put(s,(ay>1)&(ay<1.5)&(ax<.75)&(H>T+1.75)&(H<T+3.5),WARM); put(s,m&(ax<1.75)&(H<rt+.375)&(H>=rt-.25),slate(X,Y,H,3))
 TR=T+7; s,X,Y,H=box(-19,19,-19,23,TR,TR+1.5); d=np.minimum(np.minimum(X+18,18-X),np.minimum(Y+18,22-Y)); put(s,(d>4.25)&(d<4.75)&((((X+Y+100)%1)<.5)|(H>TR+1)|(H<TR+.25)),STONE[2])
-# dome with the observatory; its slit is open to the front
-s,X,Y,H=box(-12,12,-12,12,TR,NZ/8); r=np.hypot(X,Y); ang=np.arctan2(Y,X); T2=TR+5
+# dome with the observatory; near the top the golden ribs are only skin, with whole plates between, or they would hang on nothing
+s,X,Y,H=box(-12,12,-12,12,TR,NZ/10); r=np.hypot(X,Y); ang=np.arctan2(Y,X); T2=TR+5
 put(s,(r<9.5)&(r>8.8)&(H<T2),STONE[0]); w=((ang*8/np.pi+.5)%1-.5)*np.pi/8*9.2; put(s,(r<9.5)&(r>8.8)&(np.abs(w)<1)&(H>TR+.75)&(H<TR+4),WHITE); put(s,(r<9.5)&(r>8.8)&(np.abs(w)<.75)&(H>TR+1)&(H<TR+3.75),WARM); put(s,(r<10)&(r>9.4)&(np.abs(np.abs(w)-1.8)<.3)&(H<T2),WHITE)
-put(s,(r<10.4)&(r>8.6)&(H>=T2-.375)&(H<T2+.25),WHITE); R3=np.sqrt(r**2+((H-T2)*.95)**2); put(s,(H>=T2+.25)&(R3<9.6)&(R3>8.7),np.where(np.abs(((ang*8/np.pi)%1)-.5)>.38,GOLD,pick(ROOF,hsh(np.floor(ang*8/np.pi*2),np.floor(H*2),5)))); L=T2+10.0
+put(s,(r<10.4)&(r>8.6)&(H>=T2-.375)&(H<T2+.25),WHITE); R3=np.sqrt(r**2+((H-T2)*.95)**2); put(s,(H>=T2+.25)&(R3<9.6)&(R3>8.7),np.where((np.abs(((ang*8/np.pi)%1)-.5)>.38)&((r>4.5)|(R3>9.3)|(R3<9)),GOLD,pick(ROOF,hsh(np.floor(ang*8/np.pi*2),np.floor(H*2),5)))); L=T2+10.0
 put(s,(r<2)&(H>L-.6)&(H<L),WHITE); put(s,(r<1.6)&(H>=L)&(H<L+2.5),np.where(np.abs(((ang*4/np.pi)%1)-.5)>.3,WHITE,LAMP)); put(s,(r<2.2-(H-L-2.5))&(H>=L+2.5)&(H<L+4.5),GOLDD); put(s,(r<.4)&(H>=L+4)&(H<L+7),GOLD); put(s,r**2+(H-L-5.5)**2<.8,GOLD); print('top',L+7,'m; layers',ck(TR),ck(T2))
 bx(-4,4,-3,4,TR,TR+.25,RED); bx(-1,1,5,7,TR,TR+2,GREY)
 for i in range(28): h=TR+2+i*.125; y=6-i*.125; bx(-.75,.75,y-1,y+1,h,h+.125,BLUE if i%9 else GOLDD)
@@ -153,7 +157,7 @@ for i in range(10): bx(-9,9,-24-(10-i)*.375,-24,.25+i*.125,.375+i*.125,STONE[i%3
 Hc=fl(4)
 for x in(-11.5,-7,-2.75,2.75,7,11.5):
     s,X,Y,H=box(x-1.5,x+1.5,-24,-21,B0,Hc); r=np.hypot(X-x,Y+22.5); fa=np.arctan2(Y+22.5,X-x); put(s,r<.9,np.where((np.floor(fa*8/np.pi)%2)==0,STONE[2],WHITE)); put(s,(r<1.3)&((H<B0+.5)|(H>Hc-.5)),STONE[0]); put(s,(r<1.1)&(H>Hc-1)&(H<Hc-.5),GOLDD)
-s,X,Y,H=box(-14,14,-24.5,-17.75,Hc,Hc+9.75); ax=np.abs(X); put(s,(ax<13)&(H<Hc+1.5)&(Y>-24)&(Y<-18),np.where((H<Hc+.25)|(H>Hc+1.25),WHITE,STONE[0])); ph=Hc+1.5+(13.25-ax)*.55; put(s,(H>=Hc+1.5)&(H<ph)&(Y>-23.5)&(Y<-18),0); put(s,(H>=Hc+1.5)&(H<ph)&(Y>-23.5)&(Y<-22.75),STONE[1]); put(s,(H>=Hc+1.5)&(H<ph+.25)&(H>ph-.5)&(Y>-24)&(Y<-17.9),np.where(Y<-23,WHITE,slate(X,Y,H,4)))
+s,X,Y,H=box(-14,14,-24.5,-17.75,Hc,Hc+9.75); ax=np.abs(X); put(s,(ax<13)&(H<Hc+1.5)&(Y>-24)&(Y<-18),np.where((H<Hc+.25)|(H>Hc+1.25),WHITE,STONE[0])); ph=Hc+1.5+(13.25-ax)*.55; put(s,(H>=Hc+1.5)&(H<ph)&(Y>-23.5)&(Y<-18),0); put(s,(H>=Hc+1.5)&(H<ph)&(Y>-23.5)&(Y<-22.75),STONE[1]); put(s,(H>=Hc+1.5)&(H<ph+.25)&(H>ph-.5)&(Y>-24)&(Y<-17.9),np.where(Y<-23,WHITE,slate(X,Y,H,4))); bx(-1.5,1.5,-22.75,-18.25,Hc+1.5,fl(6),STONE[0],'empty')   # a pier under the ridge, out of sight
 G={'1':['.#.','##.','.#.','.#.','###'],'0':['###','#.#','#.#','#.#','###'],' ':['.']*5}
 def text(t,x,y,z,px,c):
     rows=['.'.join(G[ch][i] for ch in t) for i in range(5)]; w=len(rows[0])*px
@@ -161,13 +165,14 @@ def text(t,x,y,z,px,c):
         for j,ch in enumerate(q):
             if ch=='#': bx(x-w/2+j*px,x-w/2+(j+1)*px,y,y+.25,z+(4-i)*px,z+(5-i)*px,c)
 text('1 000 000',0,-23.5,Hc+1.875,.5,BLUE)
-bx(-2,2,-18.25,-17.5,B0,B0+3.75,WHITE); bx(-1.5,1.5,-18.25,-17.5,B0,B0+3.25,0); bx(-1.5,-.0,-18,-17.75,B0,B0+3.25,DOOR); bx(0,1.5,-18,-17.75,B0,B0+3.25,DOOR); bx(-.25,0,-18.25,-18,B0+1.25,B0+1.5,GOLD); bx(-1.25,1.25,-18,-17.75,B0+2.5,B0+3,WARM)
+bx(-2,2,-18.25,-17.5,B0,B0+3.75,WHITE); bx(-1.5,1.5,-18.25,-17.5,B0,B0+3.25,0); bx(-1.5,-.0,-18,-17.75,B0,B0+3.25,DOOR); bx(0,1.5,-18,-17.75,B0,B0+3.25,DOOR); bx(-.25,0,-18.25,-17.75,B0+1.25,B0+1.5,GOLD); bx(-1.25,1.25,-18,-17.75,B0+2.5,B0+3,WARM)
 for x in(-4.5,4): bx(x,x+.5,-18.5,-18,B0,B0+2,BLACK); bx(x-.25,x+.75,-18.75,-18,B0+2,B0+2.75,LAMP)
 # back terrace door
 # ================================================================ rooms
 class Room:
     def __init__(r,x0,x1,yb,sg,D,h,paper): r.x0,r.W,r.yb,r.sg,r.D,r.h,r.p=x0,x1-x0,yb,sg,D,h,paper
-    def b(r,u0,u1,d0,d1,z0,z1,c,only=None): bx(r.x0+max(0,u0),r.x0+min(r.W,u1),r.yb+r.sg*max(0,d0),r.yb+r.sg*min(r.D,d1),r.h+z0,r.h+z1,c,only)
+    def b(r,u0,u1,d0,d1,z0,z1,c,only=None):   # half cells always to the same side, or a post of one cell gets no width in some rooms
+        u0,u1,d0,d1=[np.floor(q*4+.5)/4 for q in(u0,u1,d0,d1)]; bx(r.x0+max(0,u0),r.x0+min(r.W,u1),r.yb+r.sg*max(0,d0),r.yb+r.sg*min(r.D,d1),r.h+z0,r.h+z1,c,only)
     def rug(r,u0,u1,d0,d1,c,c2=None):
         r.b(u0,u1,d0,d1,-.125,0,c,'full')
         if c2: r.b(u0+.5,u1-.5,d0+.5,d1-.5,-.125,0,c2,'full')
@@ -236,14 +241,14 @@ def music(r):
     r.rug(1,r.W-1,2,r.D-2,PURP,CREAM); m=r.W/2; 
     for u in(m-1,m+.75): r.b(u,u+.25,3,3.25,0,.75,BLACK)
     r.b(m,m+.25,5,5.25,0,.75,BLACK); r.b(m-1,m+1,3,5.25,.75,1.125,BLACK); r.b(m-1,m+1,2.75,3,.75,1,BLACK); r.b(m-1,m+1,2.75,3,.875,1,WHITE); r.b(m+.75,m+1,3.25,5,1.125,1.75,BLACK); chair(r,m-.25,2,RED,'near')
-    r.b(.75,1.75,3,4,0,.875,RED); r.b(.5,.75,2.5,2.75,0,1.5,GOLDD); r.b(.25,1,2.25,3,1.5,1.625,GOLDD); r.b(2,2.5,3,3.5,0,.625,WHITE)
+    r.b(.75,1.75,3,4,0,.875,RED); r.b(.5,.75,2.5,2.75,0,1.5,GOLDD); r.b(.25,1,2.25,3,1.5,1.7,GOLDD); r.b(2,2.5,3,3.5,0,.625,WHITE)
     u=r.W-1; r.b(u,u+.75,3,3.75,0,1,ORA); r.b(u+.25,u+.5,3.25,3.5,1,2.25,DARKW); r.b(u,u+.75,5,5.5,0,1.75,GOLDD); r.b(u,u+.25,5,5.5,1.75,2.75,GOLDD)
     for d in rep(7,r.D-1.5,1):
         for q in rep(1,r.W-1.5,.75): chair(r,q,d,RED)
 def gym(r):
     r.b(0,r.W,0,r.D,-.125,0,SPORT,'full'); r.rug(1,3,3,6,BLUE); [ (r.b(u,u+.75,3,5,0,.25,BLACK),r.b(u,u+.75,4.75,5,.25,1.25,GREY),r.b(u,u+.75,4.75,5,1.25,1.5,SCREEN)) for u in rep(4,r.W-1,1.25)]
     for d in rep(7,r.D-2,2.5):
-        for u in rep(1,r.W-2.5,3): r.b(u,u+.25,d,d+.25,0,1,STEEL); r.b(u+1.25,u+1.5,d,d+.25,0,1,STEEL); r.b(u-.5,u+2,d,d+.25,1,1.125,STEEL); r.b(u-.5,u-.25,d,d+.25,1.125,1.5,RED); r.b(u+1.75,u+2,d,d+.25,1.125,1.5,RED); r.b(u+.5,u+1,d+.25,d+1.75,0,.5,BLACK)
+        for u in rep(1,r.W-2.5,3): r.b(u,u+.25,d,d+.25,0,1,STEEL); r.b(u+1.25,u+1.5,d,d+.25,0,1,STEEL); r.b(u-.25,u+1.75,d,d+.25,1,1.125,STEEL); r.b(u-.25,u,d,d+.25,1.125,1.5,RED); r.b(u+1.5,u+1.75,d,d+.25,1.125,1.5,RED); r.b(u+.5,u+1,d+.25,d+1.75,0,.5,BLACK)
 def cinema(r):
     r.b(0,r.W,0,r.D,-.125,0,PURP,'full'); r.b(1,r.W-1,r.D-.5,r.D-.25,0,.75,BLACK); r.b(1,r.W-1,r.D-.5,r.D-.25,.75,3.25,SCREEN); r.b(.25,1,r.D-.5,r.D,0,3.5,RED); r.b(r.W-1,r.W-.25,r.D-.5,r.D,0,3.5,RED)
     for d in rep(2,r.D-3,1.25):
@@ -301,15 +306,15 @@ def laundry(r):
     r.checker(WHITE,YEL); [ (r.b(0,.75,d,d+.75,0,1,WHITE),r.b(.5,.75,d+.25,d+.5,.25,.75,BLUE)) for d in rep(2,r.D-1.5,1)]; r.b(r.W-1,r.W,3,5,0,2.5,WOOD[0]); [r.b(r.W/2-.5+i*.0,r.W/2+.5,3+i,3.5+i,0,.5+.25*(i%2),R(COLS)) for i in range(4)]
 def attic(r):
     for _ in range(int(r.W*1.6)): u,d,k=rng.integers(1,int(r.W*4)-6)/4,rng.integers(2,int(r.D*4)-6)/4,rng.integers(2,5)/4; r.b(u,u+k+.25,d,d+k+.25,0,k,R(WOOD+COLS),'empty')
-COAT=COLS+[CREAM,BLACK]; SKIN=[C('#f0c8a0'),C('#c99468'),C('#8a5a3c')]; HAIR=[C('#2a1d16'),C('#6b4426'),C('#d8b56a')]; PANT=[BLACK,C('#40588a'),C('#8a7a5a')]; cnt=0
-def person(x,y,h):
+COAT=COLS+[CREAM,BLACK]; SKIN=[C(78),C(371),C(422)]; HAIR=[C(308),C(70),C(19)]; PANT=[BLACK,C(112),C(28)]; cnt=0
+def person(x,y,h):   # 16 layers: legs 8, body 5, head 2, hair 1; needs 18
     global cnt
     i,j,k=ci(x),cj(y),ck(h)
-    if not(2<i<NX-4 and 2<j<NY-4) or V[i:i+2,j,k:k+14].any() or (V[i:i+2,j,k-1]==0).any(): return
-    c=R(COAT); V[i:i+2,j,k:k+6]=R(PANT); V[i:i+2,j,k+6:k+10]=c; V[i:i+2,j,k+10:k+12]=R(SKIN); V[i:i+2,j,k+12:k+13]=R(HAIR); cnt+=1
+    if not(2<i<NX-4 and 2<j<NY-4) or V[i:i+2,j,k:k+18].any() or (V[i:i+2,j,k-1]==0).any(): return
+    c=R(COAT); V[i:i+2,j,k:k+8]=R(PANT); V[i:i+2,j,k+8:k+13]=c; V[i:i+2,j,k+13:k+15]=R(SKIN); V[i:i+2,j,k+15:k+16]=R(HAIR); cnt+=1
 SMALL=[bedroom,bedroom,kids,kitchen,living,bath,library,music,office,games,laundry,dining,garden]; BIG=[pool,garage,cinema,bowling,gym,ballroom,gallery,dining,library,garden,living]; names={}
 def make(x0,x1,yb,sg,D,h,fn,door=True,sw=(1,1)):   # x0..x1 inside the walls
-    p=R(PAPER); r=Room(x0,x1,yb,sg,D,h,p); s=sl(x0-.25,x1+.25,min(yb,yb+sg*(D))-.25,max(yb,yb+sg*D)+.25,h,h+3.625); v=V[s]; e=np.zeros(v.shape,bool); e[1:-1,1:-1]=1; keep=np.isin(v,[0,WARM,COOL,WHITE]); v[~e&~keep]=p; bb=v[:,:,:2]; bb[(~e&~keep)[:,:,:2]]=WHITE
+    p=R(PAPER); r=Room(x0,x1,yb,sg,D,h,p); s=sl(x0-.25,x1+.25,min(yb,yb+sg*(D))-.25,max(yb,yb+sg*D)+.25,h,h+3.625); v=V[s]; e=np.zeros(v.shape,bool); e[1:-1,1:-1]=1; keep=np.isin(v,[0,WARM,COOL,WHITE]); v[~e&~keep]=p; n=ck(h+.25)-ck(h); bb=v[:,:,:n]; bb[(~e&~keep)[:,:,:n]]=WHITE
     fn(r); names[fn.__name__]=names.get(fn.__name__,0)+1
     m=(x0+x1)/2
     for u in([m] if x1-x0<9 else [m-2.5,m+2.5]):
@@ -368,7 +373,7 @@ attic(Room(-14,14,0,1,17,fl(6),0)); attic(Room(-14,14,-.5,-1,13,fl(6),0)); [bx(x
 for _ in range(420): person(rng.uniform(-62,62),rng.uniform(-46,-19),.25)
 for _ in range(90): person(rng.uniform(-60,60),rng.uniform(24,30),.25)
 for _ in range(40): person(rng.uniform(-12,12),rng.uniform(-23.5,-18.5),B0); person(rng.uniform(-13,13),rng.uniform(-13,17),TR)
-print('people',cnt,'rooms',sum(names.values()),names)
+print('rng',rng.bit_generator.state['state']['state'],'(this number is the plan: if it changes, other rooms and people come out)'); print('people',cnt,'rooms',sum(names.values()),names)
 np.save('w.npy',V); V.transpose(2,1,0).tofile('v.raw'); json.dump(dict(pal=PAL,dim=[NX,NY,NZ],o=[-256,-192]),open('meta.json','w')); print('cells',int((V>0).sum()),'colours',len(PAL)-1,[np.argwhere(V.any(a))[[0,-1],0].tolist() for a in((1,2),(0,2),(0,1))])
 
-fl0=V[ci(-5.5):ci(5.5),cj(0):cj(21),ck(1.5)-3:ck(1.5)]; print('holes in the hall floor',np.argwhere(fl0==0)[:5].tolist(),(fl0==0).sum())
+fl0=V[ci(-5.5):ci(5.5),cj(0):cj(21),ck(1.5)-4:ck(1.5)]; print('holes in the hall floor',np.argwhere(fl0==0)[:5].tolist(),(fl0==0).sum())
