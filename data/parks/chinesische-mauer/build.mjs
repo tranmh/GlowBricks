@@ -1,6 +1,6 @@
 // voxels -> bricks -> builds. `node build.mjs dry` only counts. The bricks of the first scene, junks included, are exactly 1,000,000.
 import {readFileSync,writeFileSync,mkdirSync,rmSync} from 'fs';
-const {toId}=await import('/home/tranmh/work/GlowBricks/dist/server/store.js');
+const {toId}=await import(new URL('../../../dist/server/store.js',import.meta.url));
 const DRY=process.argv[2]==='dry',SHIPS=4,TOTAL=1000000,T0=Date.now();
 const SZ={plate:[[4,8],[4,4],[2,8],[2,6],[2,4],[2,3],[2,2],[1,8],[1,6],[1,4],[1,3],[1,2],[1,1]],tile:[[2,4],[2,2],[1,4],[1,3],[1,2],[1,1]]};
 let seed=11;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32};
@@ -43,7 +43,7 @@ function put(name,ps){ps.sort((a,b)=>a.z-b.z||a.y-b.y||a.x-b.x);let lo=[1e9,1e9,
  return{id,lo,size:hi.map((h,a)=>h-lo[a]),n:ps.length}}
 const meta=JSON.parse(readFileSync('meta.json')),ex=JSON.parse(readFileSync('extras.json')),out={...meta,pal:0,parts:{},extra:{}};
 for(const[k,name]of[['dragon','Der goldene Drache'],['ship','Dschunke']]){console.log(k);const m=model(readFileSync(k+'.raw'),ex.items[k],ex.pal,()=>0);out.extra[k]=put(name,m.list().map(p=>({...p,look:ex.pal[p.c]})))}
-const parts=[],index=new Map(),partOf=(x,y)=>{const n=`Land ${1+(x/120|0)}-${1+(y/120|0)}`;if(!index.has(n)){index.set(n,parts.length);parts.push(n)}return index.get(n)};
+const parts=[],index=new Map(),TOP=meta.cut,partOf=(x,y,z)=>{const n=`Land ${1+(x/120|0)}-${1+(y/120|0)}`+(z>=TOP?' oben':'');if(!index.has(n)){index.set(n,parts.length);parts.push(n)}return index.get(n)};
 const land=model(readFileSync('v.raw'),meta.dim,meta.pal,partOf),extras=SHIPS*out.extra.ship.n;console.log('ships',extras,'dragon',out.extra.dragon.n,'s',(Date.now()-T0)/1e3);
 if(DRY){const cb={};for(const p of land.list()){const c=meta.pal[p.c].color;(cb[c]??=[0,0])[0]++;cb[c][1]+=p.w*p.d}console.log(Object.entries(cb).sort((a,b)=>b[1][0]-a[1][0]).slice(0,30).map(([c,[k,v]])=>`${c} ${k} (${(v/k).toFixed(1)})`).join('  '));process.exit()}
 land.split(TOTAL-extras);if(land.n()!==TOTAL-extras)throw Error('not reached');
