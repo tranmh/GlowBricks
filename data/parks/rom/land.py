@@ -21,7 +21,7 @@ fx=cell(28,41); ff=~intown&(L<=G+2)&(edge>3); K[ff&(fx<.3)]=np.where((X.astype(i
 garden=np.zeros((NX,NY),bool)
 for m in(((X-555)/82)**2+((Y-838)/32)**2<1,box(903,984,482,588),box(500,530,360,392),((X-85)/36)**2+((Y-400)/100)**2<1): garden|=m
 garden&=intown&~water; K[garden]=grassy[garden]
-bank=grow8(water,1)&~water; K[bank]=TRAV3; K[water]=pick(noise(10,1)*.6+noise(4,3)*.4,TIBER)[water]; K[island]=TRAV2
+bank=grow8(water,1)&~water; K[bank]=TRAV3; K[water]=pick(np.clip(1.25*(1-RD/wide)+.6*(noise(14,1)-.5),0,.999),TIBER)[water]; K[island]=TRAV2
 # plots: x0,x1,y0,y1,height above G, colour
 PL=dict(forum=(470,597,406,488,1,FORUM),jup=(402,458,396,456,30,FORUM2),juno=(414,446,460,500,30,FORUM2),pal=(508,672,298,392,28,FORUM2),circus=(413,757,195,271,0,SAND),col=(752,912,380,515,0,FORUM),venus=(664,752,444,508,3,TRAV2),max=(590,664,463,517,1,FORUM),
  fora=(462,560,489,548,1,FORUM),nerva=(566,590,489,541,1,FORUM),pax=(598,658,518,578,1,FORUM),traj=(463,567,545,692,1,FORUM),mark=(567,602,556,624,1,FORUM),marc=(330,392,386,470,0,FORUM2),pomp=(272,414,468,536,0,FORUM2),dom=(260,324,542,698,0,FORUM2),pan=(355,415,600,690,0,FORUM),agr=(350,414,556,604,0,FORUM2),
@@ -46,5 +46,7 @@ def soft(): # streets do not jump
 soft(); lib.L=L; lib.K=K; L[water]=W
 def ground():
     p=np.pad(L,2,mode='edge'); lo=np.min([p[2+a:NX+2+a,2+b:NY+2+b] for a,b in((1,0),(-1,0),(0,1),(0,-1))],0); steep=L-lo>=4
-    for z in range(int(L.max())):
-        m=z<L; c=np.full((NX,NY),EARTH,np.uint8); c[steep]=TUFF; c[bank|island]=TRAV3; c[water]=TIBER[2]; c=np.where(z==L-1,K,c); V[:,:,z][m]=c[m]
+    UL=U(L)
+    for k in range(int(UL.max())):
+        m=k<UL; c=np.full((NX,NY),EARTH,np.uint8); c[steep]=TUFF; c[bank|island]=TRAV3; c[water]=TIBER[0]; c=np.where(k==UL-1,K,c); V[:,:,k][m]=c[m]
+lot()
