@@ -1,10 +1,20 @@
-// voxels -> bricks -> builds. `node build.mjs dry` only counts. The bricks of the first scene, dragon, kites, camels, sedan chair and boats included, are exactly 1,000,000.
+// voxels -> bricks -> builds. `node build.mjs dry` only counts. The bricks of the first scene, dragon, kites, camels, sedan chair and boats included, are exactly 1,200,000 (TOTAL; about 1,180,000 come out of the tiling, the rest by splitting).
 import {readFileSync,writeFileSync,mkdirSync,rmSync} from 'fs';
-const {toId}=await import('/home/tranmh/work/GlowBricks/dist/server/store.js');
-const DRY=process.argv[2]==='dry',TOTAL=1000000,T0=Date.now();
+const {toId}=await import(new URL('../../../dist/server/store.js',import.meta.url));
+const DRY=process.argv[2]==='dry',TOTAL=1200000,T0=Date.now();
 const SZ={plate:[[4,8],[4,4],[2,8],[2,6],[2,4],[2,3],[2,2],[1,8],[1,6],[1,4],[1,3],[1,2],[1,1]],tile:[[2,4],[2,2],[1,4],[1,3],[1,2],[1,1]]};
 let seed=11;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32};
-function model(V,[NX,NY,NZ],pal,partOf){
+// a colour may be a list of codes that take turns from layer to layer: every layer gets the entry of the code that is laid there, and equal entries become one
+function plain(V,A,pal){const key=new Map(),entry=p=>{const k=JSON.stringify(p);if(!key.has(k)){let i=pal.findIndex(q=>JSON.stringify(q)===k);if(i<0)i=pal.push(p)-1;key.set(k,i)}return key.get(k)};const N=pal.length;
+ for(let z=0;z*A<V.length;z++){const on=Uint8Array.from({length:N},(_,i)=>{const p=pal[i];return p?entry(Array.isArray(p.color)?{...p,color:p.color[z%p.color.length]}:p):0});for(let q=z*A;q<z*A+A;q++)if(V[q])V[q]=on[V[q]]}}
+// What touches the model only side by side, or only at an edge, can be held by no bond: such parts get single cells above or below, in the colour of what they are to hold on to
+function mend(V,[X,Y,Z]){const A=X*Y,G=V.length,D=[1,-1,X,-X];let added=0;for(let round=0;round<6;round++){const U=new Int32Array(G+1);for(let i=0;i<=G;i++)U[i]=i;const F=i=>{while(U[i]!==i)i=U[i]=U[U[i]];return i};
+ for(let i=0;i<G;i++)if(V[i]){const x=i%X,y=(i/X|0)%Y;if(i<A)U[F(i)]=F(G);else if(V[i-A])U[F(i)]=F(i-A);if(x&&V[i-1]===V[i])U[F(i)]=F(i-1);if(y&&V[i-X]===V[i])U[F(i)]=F(i-X)}
+ let n=0;for(let i=A;i<G-A;i++){if(!V[i]||F(i)===F(G))continue;const x=i%X,y=(i/X|0)%Y;if(!x||!y||x===X-1||y===Y-1)continue;
+  search:for(const up of[-A,A]){const q=i+up;if(V[q])continue;for(const d of D)if(V[q+d]&&F(q+d)===F(G)){V[q]=V[q+d];U[q]=q;U[F(q)]=F(q+d);U[F(i)]=F(G);n++;break search}
+   for(const d of D)if(V[i+d]&&F(i+d)===F(G)&&!V[q+d]){V[q]=V[q+d]=V[i];U[F(q)]=F(i);U[F(q+d)]=F(q);U[F(i)]=F(G);n+=2;break search}}}
+ added+=n;if(!n)break}return added}
+function model(V,[NX,NY,NZ],pal,partOf){plain(V,NX*NY,pal);console.log('cells added',mend(V,[NX,NY,NZ]));
  const own=new Int32Array(NX*NY*NZ),stud=new Uint8Array(own.length),P=[null];
  const paint=(n,p)=>{for(let j=0;j<p.d;j++)for(let i=0;i<p.w;i++){const q=p.x+i+NX*(p.y+j+NY*p.z);own[q]=n;stud[q]=n&&!p.t?1:0}};
  {const w=NX,d=NY,f=new Int32Array(w*d);for(let z=0;z<NZ;z++){const odd=z&1,shift=(z>>1)&1,raw=(x,y)=>V[x+NX*(y+NY*z)];let any=0;for(let k=0;k<w*d;k++){const c=V[k+w*d*z];any|=c;f[k]=c?c*2+(z+1<NZ&&V[k+w*d*(z+1)]?1:0):0}if(!any)continue;
@@ -25,11 +35,11 @@ function model(V,[NX,NY,NZ],pal,partOf){
     let t=true;for(let u=0;u<len&&t;u++){const q=at(c.x+(dx?u:0),c.y+(dy?u:0),p.z+1);if(q>=0&&own[q])t=false}
     let ok=p.w*p.d===len-1;for(let u=0;u<len&&!ok;u++){const x=c.x+(dx?u:0),y=c.y+(dy?u:0);if(x===bx&&y===by)continue;const m=at(x,y,p.z-1),h=at(x,y,p.z+1);if(m>=0&&own[m]&&stud[m]||h>=0&&own[h])ok=true}if(!ok)continue;
     const q=P[oB];P[i]=null;P[oB]=null;paint(0,p);paint(0,q);const inner=dx?{x:dx>0?c.x:c.x+1,y:c.y,w:len-1,d:1}:{x:c.x,y:dy>0?c.y:c.y+1,w:1,d:len-1};rest(p,inner);rest(q,{x:bx,y:by,w:1,d:1});P.push({...p,...c,t});paint(P.length-1,P.at(-1));made++;if(++k>=most)break search;continue search}}}
-  bridges+=made;if(map.size<best*.995){best=map.size;stale=0}else stale++;if(stale>8)same=9;if(!made){for(const l of map.values()){lost.push(l.map(i=>P[i]).filter(Boolean));for(const i of l)if(P[i]){paint(0,P[i]);P[i]=null}}break}}
+  bridges+=made;if(map.size<best*.995){best=map.size;stale=0}else stale++;if(stale>40)same=9;if(!made){for(const l of map.values()){lost.push(l.map(i=>P[i]).filter(Boolean));for(const i of l)if(P[i]){paint(0,P[i]);P[i]=null}}break}}
  lost=lost.filter(l=>l.length).sort((a,b)=>b.length-a.length);let n=P.reduce((s,p)=>s+(p?1:0),0);
- {const h={};for(const l of lost){const k=pal[l[0].c].color;h[k]=(h[k]??0)+1}console.log('loose by colour',JSON.stringify(Object.entries(h).sort((a,b)=>b[1]-a[1]).slice(0,16)))}console.log('natural',n,'bridges',bridges,'loose groups',lost.length,'bricks',lost.flat().length,'|',lost.slice(0,14).map(l=>`${l.length} ${pal[l[0].c].color} @${[l[0].x,l[0].y,l[0].z]}`).join(' | '));
+ {const h={};for(const l of lost)for(const p of l){const k=pal[p.c].color+' z'+(p.z/20|0)*20;h[k]=(h[k]??0)+1}console.log('loose by colour',Object.entries(h).sort((a,b)=>b[1]-a[1]).slice(0,20).join(' | '))}if(process.env.LOST)writeFileSync('lost-'+NX+'.txt',lost.flat().map(p=>[p.x,p.y,p.z,p.w,p.d,p.t?'tile':'plate',pal[p.c].color].join(' ')).join('\n'));console.log('natural',n,'bridges',bridges,'loose groups',lost.length,'bricks',lost.flat().length,'|',lost.slice(0,14).map(l=>`${l.length} ${pal[l[0].c].color} @${[l[0].x,l[0].y,l[0].z]}`).join(' | '));
  // smaller bricks where both halves stand on something that is held straight from below: nothing can come loose
- const split=target=>{if(n>target)throw Error('too many '+n);const dg=new Uint8Array(4e6),below=p=>{if(p.z===0)return true;for(let j=0;j<p.d;j++)for(let i=0;i<p.w;i++){const q=p.x+i+NX*(p.y+j+NY*(p.z-1));if(own[q]&&stud[q]&&dg[own[q]])return true}return false};
+ const split=target=>{if(n>target)throw Error('too many '+n);const dg=new Uint8Array(6e6),below=p=>{if(p.z===0)return true;for(let j=0;j<p.d;j++)for(let i=0;i<p.w;i++){const q=p.x+i+NX*(p.y+j+NY*(p.z-1));if(own[q]&&stud[q]&&dg[own[q]])return true}return false};
   const o=[];for(let i=1;i<P.length;i++)if(P[i])o.push(i);o.sort((a,b)=>P[a].z-P[b].z);for(const i of o)if(below(P[i]))dg[i]=1;const cand=[];const seen=p=>{for(let j=-1;j<=p.d;j++)for(let i=-1;i<=p.w;i++){const x=p.x+i,y=p.y+j;if(x<0||y<0||x>=NX||y>=NY)return true;const edge=i<0||j<0||i===p.w||j===p.d;if(!own[x+NX*(y+NY*(edge?p.z:Math.min(NZ-1,p.z+1)))])return true}return false};
   const later=[];P.forEach((p,i)=>{if(p&&dg[i]&&p.w*p.d>1)(seen(p)?cand:later).push(i)});console.log('visible, can be split',cand.length,'enclosed',later.length);
   while(n<target){if(!cand.length){if(!later.length)break;console.log('visible ones done at',n);cand.push(...later.splice(0,later.length))}const k=(rnd()*cand.length)|0,i=cand[k];cand[k]=cand.at(-1);cand.pop();const p=P[i],wide=p.w>=p.d,l=wide?p.w:p.d,h=l===3?1:l>>1;const p1=wide?{...p,w:h}:{...p,d:h},p2=wide?{...p,x:p.x+h,w:p.w-h}:{...p,y:p.y+h,d:p.d-h};
