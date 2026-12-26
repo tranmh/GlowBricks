@@ -1,0 +1,18 @@
+// Independent check of the finished files in the current folder with the engine; ends with an error if something is wrong.
+// node verify.mjs whole: the assembled park for overlaps, hold, height and number; sections: every build by checkBuild; format: bricks and colours; without an argument all three
+import {readFileSync,readdirSync} from 'fs';
+const e=await import(new URL('../../../dist/engine/index.js',import.meta.url)),mode=process.argv[2];const by=new Map(readdirSync('final').map(f=>JSON.parse(readFileSync('final/'+f))).map(b=>[b.id,b]));const lib={brick:i=>e.BUILTIN.brick(i),build:i=>by.get(i)},root=by.get('freizeitpark-rebental');let wrong=0;
+if(!mode||mode==='format'){const ids={},cs={},bad=[],code=c=>Number.isInteger(c)&&e.ldrawColor(c);let n=0;for(const b of by.values())for(const p of b.pieces){if(!p.brick)continue;n++;ids[p.brick]=(ids[p.brick]??0)+1;cs[p.color]=(cs[p.color]??0)+1;const d=lib.brick(p.brick);if(!code(p.color))bad.push(b.id+' colour '+p.color);if(!code(p.accent??d?.accent))bad.push(b.id+' '+p.brick+' accent '+p.accent);if(!d||d.classic)bad.push(b.id+' '+p.brick)}
+ console.log('FORMAT files',by.size,'pieces',n,'classic, unknown or without a code',bad.length,bad.slice(0,5).join(' '),JSON.stringify(ids),'colours',JSON.stringify(cs));wrong+=bad.length}
+if(!mode||mode==='sections'){let bad=0,most=0;for(const b of by.values()){const c=e.checkBuild(b,lib),a=c.analysis;most=Math.max(most,b.pieces.length);if(c.problems.length||!a||a.overlaps.length||a.limits.length||a.broken.length){bad++;console.log('BAD',b.id,JSON.stringify([c.problems,a?.limits,a?.broken,a?.overlaps.length]).slice(0,300))}}
+ const used=new Set(root.pieces.map(p=>p.build));for(const b of by.values())for(const p of b.pieces)if(p.build)used.add(p.build);const idle=[...by.keys()].filter(i=>i!==root.id&&!used.has(i));bad+=idle.length;console.log('BUILDS',by.size,'bad',bad,'not used',idle.length,'most pieces of its own',most);wrong+=bad}
+if(!mode||mode==='whole'){const NX=128,NY=128,NZ=256,own=new Int32Array(NX*NY*NZ),stud=new Uint8Array(own.length),up=[0],socks=[],what=['ground'];let n=0,over=0,top=0;const F=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};
+ const box=b=>b.size??=b.pieces.map(p=>{const s=p.build?turned(box(by.get(p.build)),p.rot):e.turnBrick(e.compileBrick(lib.brick(p.brick)),p.rot??0).size;return p.pos.map((v,a)=>v+s[a])}).reduce((a,b)=>a.map((v,i)=>Math.max(v,b[i]))),turned=(s,r)=>r&1?[s[1],s[0],s[2]]:s;
+ // place(piece position, its size) in the frame of the build -> in the park
+ const walk=(b,put)=>{for(const q of b.pieces){if(q.build){const c=by.get(q.build),s=box(c),r=q.rot??0;walk(c,(pos,size,rot)=>{const t=e.turnBox(pos,size,s,r);return put(t.map((v,a)=>v+q.pos[a]),turned(size,r),(rot+r)%4,true)});continue}
+  const s=e.turnBrick(e.compileBrick(lib.brick(q.brick)),q.rot??0).size;const[[x,y,z],,rot]=put(q.pos,s,q.rot??0);const k=e.turnBrick(e.compileBrick(lib.brick(q.brick)),rot),[w,d,h]=k.size,at=(i,j,l)=>x+i+NX*(y+j+NY*(z+l));if(x<0||y<0||z<0||x+w>NX||y+d>NY||z+h>NZ)throw Error('outside '+b.id);n++;up.push(n);what.push(b.id+':'+q.brick);top=Math.max(top,z+h);
+  k.cells.forEach((on,i)=>{if(!on)return;const c=at(i%w,(i/w|0)%d,i/(w*d)|0);if(own[c])over++;own[c]=n});for(const t of k.studs)stud[at(...t)]=1;for(const t of k.sockets)socks.push(n,at(...t))}};
+ walk(root,(pos,size,rot)=>[pos,size,rot]);
+ for(let i=0;i<socks.length;i+=2){const a=socks[i],c=socks[i+1];if(c<NX*NY)up[F(a)]=F(0);else if(stud[c-NX*NY])up[F(a)]=F(own[c-NX*NY])}
+ const loose=[];for(let i=1;i<=n;i++)if(F(i)!==F(0))loose.push(what[i]);console.log('WHOLE PARK bricks',n,'layers',top,'overlaps',over,'loose',loose.length,loose.slice(0,5).join(' '));wrong+=over+loose.length+(n===1_000_000?0:1)}
+process.exit(wrong?1:0);
