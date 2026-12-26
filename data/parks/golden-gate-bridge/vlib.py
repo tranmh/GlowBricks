@@ -1,8 +1,9 @@
 import numpy as np, json
 class Lib:
     def __init__(s): s.pal=[None]; s.parts={}; s.asm=[]
-    def C(s,c,glow=0,fx=None,stud=False):
-        k=dict(color=c)
+    def C(s,c,glow=0,fx=None,stud=False,light=None):   # c: LDraw code, or several that take turns from layer to layer; light: colour of the glow (free)
+        assert all(isinstance(q,int) for q in(c if isinstance(c,tuple) else (c,))); k=dict(color=c)
+        if light:k['glowColor']=light
         if glow:k['glow']=glow
         if fx:k['effect']=fx
         if stud:k['_stud']=1
