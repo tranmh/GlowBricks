@@ -1,6 +1,4 @@
-import sys; from PIL import Image
-n=[a.replace(':','-') for a in sys.argv[1].split(',')]
-for k in range(0,len(n),6):
-    s=Image.new('RGB',(1920,1080*3//3+540))
-    for i,f in enumerate(n[k:k+6]): s.paste(Image.open(f'shots/s{f}.jpg').resize((960,540)),(i%2*960,i//2*540))
-    s.save(f'shots/sheet{k//6}.jpg')
+import sys; from PIL import Image # sheet.py out.jpg 01 02-9.5 ...   pictures of shots/, two in a row
+n=sys.argv[2:]; s=Image.new('RGB',(1600,450*((len(n)+1)//2)))
+for i,f in enumerate(n): s.paste(Image.open(f'shots/{f}.jpg').resize((800,450)),(i%2*800,i//2*450))
+s.save(sys.argv[1])
