@@ -1,0 +1,25 @@
+// out.json, final/ -> story.json, checked by the engine. x, y in metres (x to the right, y to the back), h metres above the floor; the scene has 200 cells and 500 layers a metre
+import {readFileSync,writeFileSync,readdirSync} from 'fs';
+const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));const J=f=>JSON.parse(readFileSync(f)),o=J('out.json'),U=200,G=24;
+const r2=v=>Math.round(v*100)/100||0,slug=k=>k.toLowerCase().replaceAll(' ','-'),at=(x,y,h)=>[r2(x*U),r2(y*U),r2(G+h*U*2.5)];
+const put=(k,id=slug(k),dx=0)=>({id,build:o[k].id,at:[r2(o[k].at[0]+dx*U),r2(o[k].at[1]),r2(o[k].at[2])],...(o[k].scale===1?{}:{scale:Math.round(o[k].scale*1e4)/1e4})}),all=(...of)=>of.flatMap(n=>Object.entries(o).filter(([,v])=>v.of===n).map(([k])=>put(k)));
+const couple=()=>all('frau','mann'),tree=()=>all('baum','pakete'),room=()=>[...all('boden','wand','fenster','vorhang','schirm','bank'),put('Seite'),put('Seite','links',-6.55),put('Leiste'),put('Leiste','leiste-r',1.78)],front=()=>all('vorn');
+const cam=(target,yaw,pitch,distance,to)=>({target,yaw,pitch,distance:r2(distance*U),...(to?{to:{...to,...(to.distance?{distance:r2(to.distance*U)}:{})}}:{})}),S=(title,backdrop,lights,caption,duration,camera,actors)=>({title,backdrop,lights,caption,duration,camera,actors,actions:[]});
+const every=()=>[...couple(),...tree(),...room()];
+export const scenes=[
+ S('Frohe Weihnachten!','snow',.7,'Schau, ein Weihnachtsbild! Zwei Menschen stehen vor dem Weihnachtsbaum. Die beiden, der Baum und die Pakete sind aus genau 1.000.000 Steinen gebaut.',15,cam(at(-.25,.3,1.0),-22,3,4.3,{target:at(-.2,.2,1.0),yaw:-6,pitch:4,distance:4.3}),every()),
+ S('Bitte lächeln!','snow',.7,'Beide haben sich schön angezogen. Sie trägt ein langes blaues Kleid und er einen dunkelblauen Anzug. Und beide lächeln.',14,cam(at(0,0,1.24),0,0,2.3),every()),
+ S('Von Kopf bis Fuß','snow',.7,'Das Kleid reicht fast bis zum Boden. Unten gucken die Spitzen von ihren Schuhen heraus. Siehst du sie?',14,cam(at(.02,.05,.86),16,7,3.9,{target:at(.02,.05,.88),yaw:-12,pitch:5,distance:3.7}),every()),
+ S('Blumen auf dem Kleid','snow',.66,'Auf dem Kleid blühen lauter kleine Blumen, in Hellblau und Silber. In der Mitte jeder Blume sitzt eine Perle. Und am Gürtel glänzt ein ganzer Ring aus Perlen.',16,cam(at(-.12,-.1,1.22),-16,3,.92,{target:at(-.11,-.1,1.05),yaw:8,pitch:5,distance:.80}),every()),
+ S('Krawatte und Tuch','snow',.66,'Seine Krawatte hat ein Muster aus krummen Tropfen, in Blau, Lila und Weiß. Das Tuch in der Tasche hat dasselbe Muster.',14,cam(at(.17,0,1.10),-6,2,.95,{target:at(.22,0,1.29),yaw:7,pitch:2,distance:.72}),every()),
+ S('Kugeln am Baum','snow',.62,'Am Baum hängen Kugeln in Blau, Türkis und Silber. Oben funkelt ein silberner Stern, und ganz an der Spitze sitzt eine goldene Kugel.',16,cam(at(-.55,.7,1.12),-34,4,1.45,{target:at(-.5,.75,1.80),yaw:-20,pitch:2,distance:1.35}),every()),
+ S('Viele Pakete','snow',.68,'Unter dem Baum warten bunte Pakete mit Schleifen. Was wohl darin ist? Noch wird nichts verraten!',14,cam(at(-.78,.45,.30),-34,20,2.1,{target:at(-.70,.5,.44),yaw:-16,pitch:15,distance:1.7}),every()),
+ S('Einmal herum','snow',.66,'Jetzt gehen wir langsam um die beiden herum. Draußen vor dem Fenster schneit es, aber hier drinnen ist es warm.',18,cam(at(-.02,.05,1.05),-58,5,3.3,{yaw:108,pitch:5,distance:2.9}),[...every(),...front()]),
+ S('Und von hinten?','snow',.66,'Ohne Wand und Baum sehen wir die beiden auch von hinten. Er hat den Arm um sie gelegt.',14,cam(at(0,.1,1.0),148,6,3.6,{target:at(-.03,.1,1.12),yaw:200,pitch:5,distance:2.6}),[...couple(),...all('boden')]),
+ S('Es wird dunkel','snow',.32,'Draußen wird es dunkel. Jetzt sieht man die Lichter am Baum viel besser. Sie funkeln wie kleine Sterne.',15,cam(at(0,0,1.24),0,0,2.3,{target:at(-.22,.2,1.12),yaw:-14,pitch:3,distance:3.2}),every()),
+ S('Der Baum leuchtet','night',.15,'Pst, nun ist es Nacht. Der Weihnachtsbaum leuchtet ganz allein, und die Kugeln glänzen im Licht.',15,cam(at(-.52,.8,.98),-20,5,4.0,{target:at(-.50,.8,1.30),yaw:12,pitch:2,distance:3.2}),[...tree(),...room()]),
+ S('Frohe Weihnachten!','night',.33,'Die beiden wünschen dir frohe Weihnachten! Und wir wünschen es dir auch.',16,cam(at(-.02,0,1.32),-4,1,1.9,{target:at(-.20,.2,1.08),yaw:-12,pitch:4,distance:3.9}),every()),
+];
+const story={id:'frohe-weihnachten',name:'Frohe Weihnachten',description:'Zwei Menschen in festlichen blauen Kleidern vor einem Weihnachtsbaum mit Lichtern, Kugeln und Paketen: nach einem Foto.',scenes};
+const by=new Map(readdirSync('final').map(f=>J('final/'+f)).map(b=>[b.id,b])),lib={brick:i=>e.BUILTIN.brick(i),build:i=>by.get(i)},bad=e.validateStory(story,lib);console.log('problems',JSON.stringify(bad).slice(0,900));if(bad.length)process.exitCode=1;
+const n=new Map(Object.values(o).map(v=>[v.id,v.n]));for(const s of scenes)console.log(s.title,'actors',s.actors.length,'bricks',s.actors.reduce((t,a)=>t+n.get(a.build),0),'seconds',e.sceneSeconds(s),'letters',s.caption.length);writeFileSync('story.json',JSON.stringify(story));
