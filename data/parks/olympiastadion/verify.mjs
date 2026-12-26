@@ -1,7 +1,24 @@
-// independent of bricks.mjs: checks every section with the engine, counts all bricks and seats. node verify.mjs k n
-import {readFileSync,readdirSync} from 'fs';
-const e=await import('/home/tranmh/work/GlowBricks/dist/engine/index.js');const by=new Map(readdirSync('final').map(f=>JSON.parse(readFileSync('final/'+f))).map(b=>[b.id,b]));const lib={brick:i=>e.BUILTIN.brick(i),build:i=>by.get(i)};
-const [k,n]=process.argv.slice(2).map(Number),s=JSON.parse(readFileSync('story.json'));let sum=0,seats=0,big=0,bad=0;const G=new Set(['#2f8f4e','#46a862','#1f7440','#63bd78']);
-s.scenes[0].actors.forEach((a,i)=>{if(i%n!==k)return;const c=e.checkBuild(by.get(a.build),lib),x=c.analysis;sum+=x.pieces.length;if(c.problems.length||x.overlaps.length||x.loose.length){bad++;console.log('BAD',a.id,c.problems.slice(0,2),x.overlaps.length,x.loose.length)}
- const w=id=>{for(const p of by.get(id).pieces)if(p.build)w(p.build);else if(G.has(p.color)){seats++;if(p.brick!=='tile-1x1'&&p.brick!=='plate-1x1')big++}};w(a.build)});
-console.log('part',k,'bricks',sum,'seats',seats,'seats of more than one cell',big,'bad sections',bad);
+// reads the finished files again; ends with an error if something is wrong
+//   whole    the stadium of the first scene as it stands, all parts together: overlaps, and is every brick held from the ground (the roof through its cables); LIST=1 names what is not
+//   i/n      every n-th build with the engine: legal, no overlaps, the size and number of bricks that bricks.mjs wrote down; says how many bricks of the parts are held only by other parts
+//   seats    is every seat of seats.raw one 1x1 brick, and does the story give their number
+//   format   only bricks of the new format and LDraw codes; the story plays, and at most 64 actors stand in a scene
+import {readFileSync,readdirSync} from 'fs';const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));const o=JSON.parse(readFileSync('out.json')),story=JSON.parse(readFileSync('story.json')),by=new Map(readdirSync('final').map(f=>JSON.parse(readFileSync('final/'+f))).map(b=>[b.id,b])),lib={brick:i=>e.BUILTIN.brick(i),build:i=>by.get(i)};
+const m=process.argv[2],fail=()=>{process.exitCode=1},W=840,D=720,A=W*D;
+// every brick of a build: x,y,z,w,d,h,tile,colour
+function flat(b,at,out){for(const p of b.pieces){const pos=p.pos.map((v,i)=>v+at[i]);if(p.build){if(p.rot)throw Error('no turned parts expected');flat(by.get(p.build),pos,out)}else{let[w,d,h]=lib.brick(p.brick).size;if(p.rot)[w,d]=[d,w];out.push({x:pos[0],y:pos[1],z:pos[2],w,d,h,tile:p.brick.startsWith('tile'),id:p.brick,color:p.color})}}return out}
+const size=new Map(Object.values(o).map(s=>[s.id,s.size]));
+// where an actor stands, in cells and layers: the story shows everything at half scale with the middle of the pitch at 0,0
+const place=a=>{const s=size.get(a.build),l=[a.at[0]*2+384-s[0]/2,a.at[1]*2+280-s[1]/2,a.at[2]*2];if(a.scale!==.5||l.some(v=>Math.abs(v-Math.round(v))>1e-6))throw Error(a.id+' is not on the grid '+l);return l.map(Math.round)};
+const cells=(p,f)=>{for(let k=0;k<p.h;k++)for(let j=0;j<p.d;j++)for(let i=0;i<p.w;i++)f(p.x+i+W*(p.y+j)+A*(p.z+k),k)};
+if(m==='whole'){const own=new Int32Array(A*500),P=[null],who=[''];let over=0;for(const a of story.scenes[0].actors)for(const p of flat(by.get(a.build),place(a),[])){P.push(p);who.push(a.id);cells(p,q=>{if(own[q]){over++;if(process.env.LIST)console.log('over',a.id,who[own[q]],q%W,(q/W|0)%D,q/A|0)}own[q]=P.length-1})}
+ const up=Int32Array.from(P,(_,i)=>i),F=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};for(let i=1;i<P.length;i++)if(P[i].z===0)up[F(i)]=F(0);else cells(P[i],(q,k)=>{const b=k?0:own[q-A];if(b&&!P[b].tile)up[F(i)]=F(b)});
+ const loose={};for(let i=1;i<P.length;i++)if(F(i)!==F(0)){loose[who[i]]=(loose[who[i]]??0)+1;if(process.env.LIST)console.log('loose',who[i],JSON.stringify(P[i]))}
+ const runners=loose.laeufer??0;delete loose.laeufer;const n=Object.values(loose).reduce((a,b)=>a+b,0),H=P.reduce((h,p)=>p?Math.max(h,p.z+p.h):h,0);console.log('WHOLE bricks',P.length-1,'layers',H,'cells high',(H*.4).toFixed(1),'overlaps',over,'loose',n,JSON.stringify(loose),'- the runners, who only stand on the track:',runners);if(over||n||P.length-1!==1e6)fail()}
+else if(m==='seats'){const s=new Int32Array(new Uint8Array(readFileSync('seats.raw')).buffer),at=new Map();for(let i=0;i<s.length;i+=3)at.set(s[i]+W*s[i+1]+A*s[i+2],0);const n=at.size;
+ for(const a of story.scenes[0].actors)if(a.id.startsWith('feld'))for(const p of flat(by.get(a.build),place(a),[]))cells(p,q=>{if(at.has(q)&&p.w*p.d*p.h===1&&[2,10,288,74].includes(p.color))at.set(q,at.get(q)+1)});
+ const bad=[...at.values()].filter(v=>v!==1).length,told=story.description.includes(n.toLocaleString('de-DE'));console.log('SEATS',n,'not a brick of their own',bad,'in the text',told);if(bad||!told)fail()}
+else if(m==='format'){const ids={},bad=[];let n=0;for(const b of by.values())for(const p of b.pieces){if(!p.brick)continue;n++;ids[p.brick]=(ids[p.brick]??0)+1;if(!Number.isInteger(p.color)||!e.ldrawColor(p.color))bad.push(b.id+' '+p.color);if(!e.BUILTIN.brick(p.brick)||e.BUILTIN.brick(p.brick).classic)bad.push(b.id+' '+p.brick)}
+ const l=e.validateStory(story,lib),most=Math.max(...story.scenes.map(s=>s.actors.length));console.log('FORMAT pieces',n,'classic, unknown or without a code',bad.length,bad.slice(0,5).join(' '),'story problems',l.length,l.slice(0,3),'most actors',most,JSON.stringify(ids));if(bad.length||l.length||most>64)fail()}
+else{const[k,c]=m.split('/').map(Number);let n=0,hung=0;const top=new Map(Object.values(o).map(s=>[s.id,s]));[...by.values()].forEach((b,i)=>{if(i%c!==k)return;n++;const r=e.checkBuild(b,lib),a=r.analysis,s=top.get(b.id);if(s)hung+=a?.loose.flat(9).length??0;
+ if(!a||r.problems.length||a.overlaps.length||(s&&(a.pieces.length!==s.bricks||String(a.size)!==String(s.size)))){console.log('BAD',b.id,JSON.stringify(r.problems).slice(0,300),a?.overlaps.length);fail()}});console.log('builds',m,'checked',n,'bricks held only by another part',hung)}

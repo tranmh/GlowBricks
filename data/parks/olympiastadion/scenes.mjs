@@ -1,6 +1,6 @@
-// shared by both stories: puts sections at half scale and checks the story
+// puts sections at half scale and checks the story
 import {readFileSync,writeFileSync,readdirSync} from 'fs';
-const e=await import('/home/tranmh/work/GlowBricks/dist/engine/index.js');
+const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));
 export const o=JSON.parse(readFileSync('out.json'));export const K=.5;
 export const slug=k=>k.toLowerCase().replaceAll(' ','-');
 export const put=(k,deg,Z,id=slug(k))=>{const v=o[k],r=deg*Math.PI/180,cx=v.lo[0]+v.size[0]/2,cy=v.lo[1]+v.size[1]/2,c=Math.cos(r),s=Math.sin(r),f=q=>Math.round(q*1e4)/1e4;return{id,build:v.id,at:[f(K*(cx*c-cy*s)),f(K*(cx*s+cy*c)),f(K*v.lo[2]+Z)],scale:K,...(deg?{turn:deg}:{})}};
