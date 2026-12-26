@@ -3,6 +3,7 @@
 import sys,os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 import numpy as np
 from vlib import *
+from sea import surface,N
 L=Lib(); C=L.C; U=lambda h:int(np.floor(h*1.25+.5))
 OR=C(508); OR2=C(216); DK=C((508,216)); OR3=C(123); ORS=C(508,stud=True); ASPH=C(8); LINE=C(15); YEL=C(14); WALK=C(503); CONC=C((151,503)); CON2=C(503); LAMP=C(18,.9,light='#ffc864'); RED=C(4,1,'pulse',light='#ff2020'); TIRE=C(0); HEAD=C(18,.9,light='#fff4c8'); TAIL=C(4,.8,light='#ff2a20'); WIN=C(272); CARS=[C(c) for c in(15,1,191,2,0,20,26,462)]
 T=110; TW=960; D0=U(170)  # the road lies on layer 250 = 100 cells
@@ -101,8 +102,11 @@ p(rib&(ax>19)&(ax<21)&(m<2)&(z>h-7*(1.2-t))&(z<h),OR); p(rib&(np.abs(ax-20)<1.1)
 p((ax<20)&(m<2)&(np.abs(z-h)<1.6),DK); p((ax<20)&(m<2)&(z>=84)&(z<86),DK); p((ax<22.5)&(ax>17.5)&(y<5)&(z<h),CONC)
 L.part('Arch',V,(-26,1497,0)); L.assembly('Fort arch 1',[['Arch',0,0,0,0]],1); L.assembly('Fort arch 2',[['Arch',0,77,0,2],['Pylon',0,1651,0,0]],1); L.assembly('Fort span',[['Deck B',0,1540,0,0]],1)
 
-SEA=C(321); FOAM=C(15)
-gx=np.arange(64)[:,None]; gy=np.arange(64)[None,:]; V=np.zeros((64,64,2),np.uint8); w=np.sin(gx*2*np.pi/32+np.sin(gy*2*np.pi/64)*2)+np.sin(gy*2*np.pi/21.333+gx*2*np.pi/64); V[:,:,0]=SEA; V[:,:,1]=np.where((w>1.55)&(hsh(gx,gy,8)<.10),FOAM,SEA); L.part('Sea',V,(-32,-32,0)); L.assembly('Sea tile',[['Sea',0,0,0,0]],4)
+W=surface(); wet={c:C(int(c)) for c in np.unique(W)}; low=C(1)   # the strait, see sea.py: strokes on a hidden layer of plates; the first quarter has the names of the one tile that the sea used to be
+for q,k in enumerate(('',' B',' C',' D')):
+    V=np.full((N,N,2),low,np.uint8); Q=W[q%2*N:q%2*N+N,q//2*N:q//2*N+N]
+    for c,i in wet.items(): V[:,:,1][Q==c]=i
+    L.part('Sea'+k,V,(0,0,0)); L.assembly('Sea tile'+k,[['Sea'+k,0,0,0,0]],1)
 ROCK=[C((28,86)),C((28,84)),C(86)]; GRASS=[C(10),C(10),C(10),C(330)]; x=np.arange(40)[:,None]*3+1; y=np.arange(30)[None,:]*3+1
 h=np.clip(150*np.clip(y/60.,0,1)**.8*(.72+.28*np.cos((x-60)/38.))+8*np.sin(x/6.+y/9.)+6*np.sin(y/5.-x/11.),0,150)/3*1.25
 V=np.zeros((40,30,65),np.uint8); i,j=np.arange(40)[:,None],np.arange(30)[None,:]

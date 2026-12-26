@@ -29,7 +29,7 @@ function lay(name,opt){const m=parts[name],[w,d,H]=m.dim,A=w*d,v=raw(name),own=n
 function held(t,p){if(t.mode==='ground'&&p.z===0)return true;for(let j=0;j<p.d;j++)for(let i=0;i<p.w;i++){const q=p.x+i+t.w*(p.y+j+t.d*(p.z-1));if(q>=0&&t.own[q]&&t.stud[q]&&t.dg[t.own[q]])return true}return false}
 const T=new Map();for(const n in parts)if(mult[n])T.set(n,tile(n));const total=()=>[...T.values()].reduce((s,t)=>s+t.count*t.n,0);let n=total();
 for(const[k,t]of T)if(t.lost>(process.env.LOST??25))console.log('  lost in',k,t.lost,'of',t.count,t.big);console.log('natural',n,'lost',[...T.values()].reduce((s,t)=>s+t.lost,0));if(n>TARGET)throw Error('too many: '+n);
-const SCN=new Set(['Plaza','Fountain','Palm','Sea','Cliff','Ship']);for(const k of SCN)if(T.has(k))n-=T.get(k).count*T.get(k).n;console.log('model alone, natural',n);
+const SCN=new Set(['Plaza','Fountain','Palm','Sea','Sea B','Sea C','Sea D','Cliff','Ship']);for(const k of SCN)if(T.has(k))n-=T.get(k).count*T.get(k).n;console.log('model alone, natural',n);
 const cand=[];for(const[tk,t]of T)if(!SCN.has(tk))t.P.forEach((p,i)=>{if(p&&t.dg[i]&&p.w*p.d>1&&!(t.mode==='main'&&p.z<=t.anchor))cand.push([t,i])});
 // most parts stand twice: near the end an odd rest is settled by one part that stands once or three times
 while(n<TARGET&&cand.length){const near=TARGET-n<5000,o=near&&(TARGET-n)%2?cand.findIndex(c=>c[0].n%2):-1,k=o>=0?o:(rnd()*cand.length)|0,[t,i]=cand[k];cand[k]=cand.at(-1);cand.pop();if(t.n>TARGET-n||near&&o<0&&t.n%2)continue;const p=t.P[i],W=p.w>=p.d,L=W?p.w:p.d,h=L===3?1:L>>1,a=W?{...p,w:h}:{...p,d:h},b=W?{...p,x:p.x+h,w:p.w-h}:{...p,y:p.y+h,d:p.d-h};if(!held(t,a)||!held(t,b))continue;
