@@ -1,11 +1,14 @@
-// T-rex, 60 cells and 120 layers per metre. u: forward (the head is at small x), y: sideways, h: up from the ground.
+// Writes v.raw (one byte per cell: an entry of the palette) and meta.json to the current folder.
+// T-rex, 60 cells and 150 layers per metre: a layer is 0.4 cells high. u: forward (the head is at small x), y: sideways, h: up from the ground.
 import {writeFileSync} from 'fs';
-const S=60,U1=6.05,NX=784,NY=128,NZ=660,V=new Uint8Array(NX*NY*NZ),pal=[null],bone=[];
-const C=(color,glow,effect,b)=>{pal.push({color,...(glow?{glow}:{}),...(effect?{effect}:{})});if(b)bone.push(pal.length-1);return pal.length-1};const CB=(c,g)=>C(c,g,0,1);
-const BACK=['#33502f','#3b5b34','#2c472b'].map(c=>C(c)),FLANK=['#6d8b3f','#7a9847','#627f3a'].map(c=>C(c)),MID=['#4f7038','#597b3d','#466534'].map(c=>C(c)),BELLY=['#dccb93','#e6d7a4','#cfbd84'].map(c=>C(c)),STRIPE=['#1f3324','#263c29','#1a2b20'].map(c=>C(c)),LOW=['#a9ac62','#b5b76d','#9c9f58'].map(c=>C(c));
-const HIDE=C('#8a7a4e'),FAT=C('#f3dfa6'),MUS=[C('#b8433c'),C('#a53732'),C('#c65048')],GUM=C('#d9707a'),GUM2=C('#c25a68'),TONGUE=C('#ee7f92'),NOSE=C('#1b1f1a'),EYE=C('#ffb81c',.9),PUP=C('#101010'),LID=C('#22331f');
-const BONE=CB('#f1e8d0'),BONE2=CB('#e2d5b5'),DISC=CB('#9cc3cf'),CORD=CB('#ffe27a',.3),TOOTH=CB('#fffaf0'),CLAW=CB('#2b2622'),CLAW2=CB('#4a4038');
-const NASAL=C('#8fc7dc'),LUNG=C('#f2a7b8'),LUNG2=C('#e58fa6'),HEART=C('#ff2a3c',.8,'pulse'),HEART2=C('#c4152c',.5,'pulse'),LIVER=C('#7a2f2a'),LIVER2=C('#6a2723'),GUT=C('#f5a08c'),GUT2=C('#c76a5c'),STOM=C('#e0a052'),ACID=C('#8fd02c',.22),KID=C('#93304a'),BRAIN=C('#ff9fd0',.7,'pulse'),TRA=C('#bfe3ee'),OES=C('#d98a6a'),EGG=C('#fff1c9',.25),DUCK=C('#ffd91f',.08),BEAK=C('#ff7a1c');
+const S=60,U1=6.05,NX=784,NY=128,NZ=825,V=new Uint8Array(NX*NY*NZ),pal=[null],bone=[];
+// colours: LDraw codes; a list are codes that take turns from layer to layer (build.mjs). What glows keeps a free colour for its light
+const C=(color,glow,light,effect,b)=>{pal.push({color,...(glow?{glowColor:light,glow}:{}),...(effect?{effect}:{})});if(b)bone.push(pal.length-1);return pal.length-1};const CB=(c,g,l)=>C(c,g,l,0,1);
+const BACK=[[288,288,423],[288,423],288].map(c=>C(c)),FLANK=[[28,10],[10,28],[330,10,330]].map(c=>C(c)),MID=[[330,330,2],[330,2],[2,330,330]].map(c=>C(c)),BELLY=[[19,120],[120,19],[19,19,120]].map(c=>C(c)),STRIPE=[[0,288,308],[288,308,0],[0,308]].map(c=>C(c)),LOW=[[371,74],[74,371],[371,371,74]].map(c=>C(c));
+// INNER: the flesh behind the cut, which is never seen
+const HIDE=C(28),FAT=C(18),MUS=[C([4,508]),C(4),C([12,508])],INNER=C(4),GUM=C(353),GUM2=C(12),TONGUE=C([351,10017]),NOSE=C(0),EYE=C(191,.9,'#ffb81c'),PUP=C(0),LID=C(288);
+const BONE=CB([15,15,18]),BONE2=CB([15,19]),DISC=CB(9),CORD=CB(226,.3,'#ffe27a'),TOOTH=CB(15),CLAW=CB([0,308]),CLAW2=CB(423);
+const NASAL=C(9),LUNG=C(13),LUNG2=C([13,351]),HEART=C(123,.8,'#ff2a3c','pulse'),HEART2=C(4,.5,'#c4152c','pulse'),LIVER=C(216),LIVER2=C(320),GUT=C(100),GUT2=C(12),STOM=C(424),ACID=C(27,.22,'#8fd02c'),KID=C(26),BRAIN=C(29,.7,'#ff9fd0','pulse'),TRA=C([9,323]),OES=C(450),EGG=C([15,18],.25,'#fff1c9'),DUCK=C(14,.08,'#ffd91f'),BEAK=C(462);
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,{sqrt,abs,min,max,floor,sin,cos,hypot,round,PI}=Math;
 const h3=(a,b,c)=>{let h=Math.imul(a|0,73856093)^Math.imul(b|0,19349663)^Math.imul(c|0,83492791);h=Math.imul(h^(h>>>15),0x5bd1e995);h=Math.imul(h^(h>>>13),0x27d4eb2d);return((h^(h>>>15))>>>0)/2**32};
 const noise=(x,y,z)=>{const i=floor(x),j=floor(y),k=floor(z),s=t=>t*t*(3-2*t),a=s(x-i),b=s(y-j),c=s(z-k);let r=0;for(let q=0;q<8;q++)r+=h3(i+(q&1),j+(q>>1&1),k+(q>>2))*(q&1?a:1-a)*(q&2?b:1-b)*(q&4?c:1-c);return r*2-1};
@@ -43,9 +46,9 @@ const teeth=[];for(let i=0;i<10;i++){const p=.5+i*.1,l=.08+.085*sin(PI*clamp((i+
 for(let i=0;i<9;i++){const p=.45+i*.098,l=.06+.045*sin(PI*i/8)+(i%2)*.012;for(const s of[-1,1])teeth.push({j:1,p,y:s*JW(p)*.72,q0:JT(p)-.08,q1:JT(p)+l,r:.03})}
 const E=(u,y,h,c,r)=>hypot((u-c[0])/r[0],(y-c[1])/r[1],(h-c[2])/r[2]);
 const bySkin=(D,t,nz,k,stripe)=>{const v=D+nz*.16;if(stripe>.35&&v>-.05)return STRIPE[k];return(v>.62?BACK:v>.2?MID:v>-.35?FLANK:v>-.6?LOW:BELLY)[k]};
-const scale=(X,y,Z,g)=>{const gx=X/g,gy=y/g,gz=Z/g/2;let b=9,r=0;const i=floor(gx),j=floor(gy),k=floor(gz);for(let a=-1;a<2;a++)for(let c=-1;c<2;c++)for(let e=-1;e<2;e++){const w=h3(i+a,j+c,k+e),d=(i+a+w-gx)**2+(j+c+h3(j+c,k+e,i+a)-gy)**2+(k+e+h3(k+e,i+a,j+c)-gz)**2;if(d<b){b=d;r=w}}return floor(r*2.999)};
+const scale=(X,y,Z,g)=>{const gx=X/g,gy=y/g,gz=Z*.4/g;let b=9,r=0;const i=floor(gx),j=floor(gy),k=floor(gz);for(let a=-1;a<2;a++)for(let c=-1;c<2;c++)for(let e=-1;e<2;e++){const w=h3(i+a,j+c,k+e),d=(i+a+w-gx)**2+(j+c+h3(j+c,k+e,i+a)-gy)**2+(k+e+h3(k+e,i+a,j+c)-gz)**2;if(d<b){b=d;r=w}}return floor(r*2.999)};
 let solid=0;
-for(let ix=0;ix<NX;ix++)for(let iz=0;iz<NZ;iz++){const u=U1-(ix+.5)/S,h=(iz+.5)/(2*S);const b=body(u,h),rh=b[2],rw=b[3],nb=b.n,near=[];if(abs(nb)<rh+.2)near.push(0);
+for(let ix=0;ix<NX;ix++)for(let iz=0;iz<NZ;iz++){const u=U1-(ix+.5)/S,h=(iz+.5)*.4/S;const b=body(u,h),rh=b[2],rw=b[3],nb=b.n,near=[];if(abs(nb)<rh+.2)near.push(0);
  const lm=limbs.map(l=>{const r=l.f(u,h);return abs(r.n)<r[2]+.15?r:null});const cs=caps.filter(c=>u>c.lo[0]-.02&&u<c.hi[0]+.02&&h>c.lo[2]-.02&&h<c.hi[2]+.02);
  const du=u-HU,dh=h-HH,p=(cos(HA)*du+sin(HA)*dh)/K,q=(-sin(HA)*du+cos(HA)*dh)/K,[jp,jq]=jaw(p,q),head=p>-.35&&p<1.7&&q>-1&&q<.7;
  if(!near.length&&!lm.some(Boolean)&&!cs.length&&!head)continue;
@@ -60,14 +63,14 @@ for(let ix=0;ix<NX;ix++)for(let iz=0;iz<NZ;iz++){const u=U1-(ix+.5)/S,h=(iz+.5)/
   if(d<.03&&d>-.03&&part!==5)d+=.007*noise(u*9,y*9,h*9);
   let c=0;
   if(d<0){solid++;const t=b.t;
-   const cut=ay<.05;if(d>-.045&&(cut||d>-.022||part>5||head)){if(d<-.02&&(cut||part<6&&!head))c=cut?HIDE:MUS[0];else{const nz=noise(u*3.1,y*3.1,h*3.1),k=scale(ix,iy,iz,part>=6?3:4.2);let D,st=0;
+   const cut=ay<.05;if(d>-.045&&(cut||d>-.022||part>5||head)){if(d<-.02&&(cut||part<6&&!head))c=cut?HIDE:INNER;else{const nz=noise(u*3.1,y*3.1,h*3.1),k=scale(ix,iy,iz,part>=6?3:4.2);let D,st=0;
      if(part===0){D=nb/rh;st=sin(t*7.5+nz*1.3+ay*2)-.35*(1-D)}
      else if(part===6){D=(q-B(clamp(p,0,1.46)))/.42*1.5-.55;st=p<.35?-1:sin(p*21+nz)-.55}
      else if(part===7){D=-.35+jq*1.6;st=-1}
      else if(part<3){D=clamp((h-1)/2.2,-.1,.75)-(y*limbs[part-1].s<.35?.3:0);st=sin(h*9+nz*1.2)-.45}
      else D=.1;
      c=part===5?(h<.05?LOW:MID)[k]:bySkin(D,t,nz,k,st)}}
-   else if(!cut)c=MUS[0];else if(d>-.068)c=FAT;
+   else if(!cut)c=INNER;else if(d>-.068)c=FAT;
    else{const m=part===0?floor((nb+ay*.7+.12*sin(t*2.6)+9)/.075):part<5?floor((lm[part-1]?.n+ay+9)/.07):floor((q+ay+9)/.07);c=MUS[((m%3)+3)%3]}
    const deep=d<-.068;
    if(deep&&db<-.06&&u>-.6&&u<3.6){
