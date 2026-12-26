@@ -1,12 +1,21 @@
+// Voxels to bricks: node build.mjs [dry]. v.raw and meta.json of the current folder -> final/, out.json
 import {readFileSync,writeFileSync,mkdirSync,rmSync} from 'fs';
-const {toId}=await import('/home/tranmh/work/GlowBricks/dist/server/store.js');
-const meta=JSON.parse(readFileSync('meta.json')),{pal,dim:[NX,NY,NZ]}=meta;const V=readFileSync('v.raw');const TARGET=980000;
+const {toId}=await import(new URL('../../../dist/server/store.js',import.meta.url));
+const meta=JSON.parse(readFileSync('meta.json')),{pal,dim:[NX,NY,NZ]}=meta;const V=readFileSync('v.raw');const TARGET=1150000; // bricks of the landscape, as the story says
 let seed=11;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32};
 const SZ={plate:[[4,8],[4,4],[2,8],[2,6],[2,4],[2,3],[2,2],[1,8],[1,6],[1,4],[1,3],[1,2],[1,1]],tile:[[2,4],[2,2],[1,4],[1,3],[1,2],[1,1]]};
+// What touches the model only side by side, or only at an edge, can be held by no bond: such parts get single cells above or below, in the colour of what they are to hold on to
+function mend(V,[X,Y,Z]){const A=X*Y,G=V.length,D=[1,-1,X,-X];let added=0;for(let round=0;round<6;round++){const U=new Int32Array(G+1);for(let i=0;i<=G;i++)U[i]=i;const F=i=>{while(U[i]!==i)i=U[i]=U[U[i]];return i};
+ for(let i=0;i<G;i++)if(V[i]){const x=i%X,y=(i/X|0)%Y;if(i<A)U[F(i)]=F(G);else if(V[i-A])U[F(i)]=F(i-A);if(x&&V[i-1]===V[i])U[F(i)]=F(i-1);if(y&&V[i-X]===V[i])U[F(i)]=F(i-X)}
+ let n=0;for(let i=A;i<G-A;i++){if(!V[i]||F(i)===F(G))continue;const x=i%X,y=(i/X|0)%Y;if(!x||!y||x===X-1||y===Y-1)continue;
+  search:for(const up of[-A,A]){const q=i+up;if(V[q])continue;for(const d of D)if(V[q+d]&&F(q+d)===F(G)){V[q]=V[q+d];U[q]=q;U[F(q)]=F(q+d);U[F(i)]=F(G);n++;break search}
+   for(const d of D)if(V[i+d]&&F(i+d)===F(G)&&!V[q+d]){V[q]=V[q+d]=V[i];U[F(q)]=F(i);U[F(q+d)]=F(q);U[F(i)]=F(G);n+=2;break search}}}
+ added+=n;if(!n)break}return added}
+console.log('cells added',mend(V,[NX,NY,NZ]));
 const A=NX*NY,SIZE=A*NZ,T0=Date.now(),own=new Int32Array(SIZE),stud=new Uint8Array(SIZE);
 const P=[null],parts=[];
 const paint=(n,p)=>{for(let j=0;j<p.d;j++)for(let i=0;i<p.w;i++){const q=p.x+i+NX*(p.y+j+NY*p.z);own[q]=n;stud[q]=n&&!p.t?1:0}};
-const index=new Map(),partOf=(x,y,z)=>{const n=z<250?`Feld ${1+(x/120|0)}-${1+(y/120|0)}`:`Turmspitze ${1+(x/120|0)}-${1+(y/120|0)}`;if(!index.has(n)){index.set(n,parts.length);parts.push(n)}return index.get(n)};
+const index=new Map(),partOf=(x,y,z)=>{const n=z<256?`Feld ${1+(x/120|0)}-${1+(y/120|0)}`:`Turmspitze ${1+(x/120|0)}-${1+(y/120|0)}`;if(!index.has(n)){index.set(n,parts.length);parts.push(n)}return index.get(n)};
 // bricks may reach over from one section into the next one, or the sections would not hold on to each other
 function take(name,W,[x0,x1,z0,z1]){const y0=0,w=x1-x0,d=NY,f=new Int32Array(w*d);
  for(let z=z0;z<z1;z++){const odd=z&1,shift=(z>>1)&1,raw=(x,y)=>W[x+x0+NX*(y+y0+NY*z)];let any=0;for(let y=0;y<d;y++)for(let x=0;x<w;x++){const c=raw(x,y);any|=c;f[x+w*y]=c?c*2+(z+1<NZ&&V[x+x0+NX*(y+y0+NY*(z+1))]?1:0):0}if(!any)continue;
@@ -16,7 +25,7 @@ function take(name,W,[x0,x1,z0,z1]){const y0=0,w=x1-x0,d=NY,f=new Int32Array(w*d
      const p={x:x+x0,y:y+y0,z,w:ww,d:dd,t,c:c>>1,part:partOf(x,y,z)};P.push(p);paint(P.length-1,p);for(let j=0;j<dd;j++)for(let i=0;i<ww;i++)f[x+i+w*(y+j)]=0;break search}}}}
 }
 take('',V,[0,NX,0,NZ]);
-// does everything hold on to the keel? The ship counts as a whole, across the cuts
+// does everything hold on to the ground? The landscape counts as a whole, across the cuts
 const LEN=[8,6,4,3,2],DIR=[[1,0],[-1,0],[0,1],[0,-1]],at=(x,y,z)=>x<0||y<0||z<0||x>=NX||y>=NY||z>=NZ?-1:x+NX*(y+NY*z);let bridges=0,lost=[],same=0,prev=-1;
 function rest(p,cut){ // what is left of a brick without a rectangle of its cells, as allowed bricks
  const x1=p.x+p.w,y1=p.y+p.d,c=cut,r=[];const add=(x,y,w,d)=>{if(w>0&&d>0)r.push([x,y,w,d])};add(p.x,p.y,p.w,c.y-p.y);add(p.x,c.y+c.d,p.w,y1-c.y-c.d);add(p.x,c.y,c.x-p.x,c.d);add(c.x+c.w,c.y,x1-c.x-c.w,c.d);
@@ -29,7 +38,7 @@ for(let pass=0;;pass++){
  for(let i=1;i<P.length;i++){const p=P[i];if(!p)continue;if(p.z===0){up[F(i)]=F(0);continue}let was=0;for(let j=0;j<p.d;j++)for(let k=0;k<p.w;k++){const q=p.x+k+NX*(p.y+j+NY*(p.z-1)),o=own[q];if(o!==was&&stud[q]){up[F(i)]=F(o);was=o}}}
  const g=F(0),old=P.length,held=o=>o>0&&o<old&&P[o]&&F(o)===g,map=new Map();for(let i=1;i<old;i++)if(P[i]&&F(i)!==g){const r=F(i);if(!map.has(r))map.set(r,[]);map.get(r).push(i)}
  let made=0;const left=[];
- if(same<3)for(const l of map.values()){let k=0;const most=Math.min(4,1+(l.length>>8));
+ if(same<3&&pass<60)for(const l of map.values()){let k=0;const most=Math.min(4,1+(l.length>>8));
   search:for(const i of l){const p=P[i];if(!p)continue;for(const[dx,dy]of DIR)for(let s=0;s<(dx?p.d:p.w);s++){const ax=dx?(dx>0?p.x+p.w-1:p.x):p.x+s,ay=dy?(dy>0?p.y+p.d-1:p.y):p.y+s,b=at(ax+dx,ay+dy,p.z);if(b<0||!held(own[b]))continue;
     const bx=ax+dx,by=ay+dy,lo=at(bx,by,p.z-1),hi=at(bx,by,p.z+1),oB=own[b],above=hi>=0&&held(own[hi]),under=lo>=0&&held(own[lo])&&stud[lo];if(!above&&!under)continue;
     const reach=dx?p.w:p.d,len=LEN.find(l=>l-1<=reach&&!(l>4&&!V[at(ax,ay,Math.min(NZ-1,p.z+1))]));const c={x:dx>0?bx-len+1:dx<0?bx:ax,y:dy>0?by-len+1:dy<0?by:ay,w:dx?len:1,d:dy?len:1};
@@ -54,26 +63,29 @@ while(n<TARGET&&cand.length){const k=(rnd()*cand.length)|0,i=cand[k];cand[k]=can
  if(!below(p1)||!below(p2))continue;P[i]=p1;const m=P.push(p2)-1;dg[m]=1;paint(m,p2);n++;if(p1.w*p1.d>1)cand.push(i);if(p2.w*p2.d>1)cand.push(m)}
 console.log('after',n,'left to split',cand.length,'s',(Date.now()-T0)/1e3);
 const all=[],T='Niagara: ',sizes={};const add=(name,pieces,description)=>{const b={id:toId('build',T+name),name:T+name,...(description?{description}:{}),pieces};if(pieces.length>2000||!pieces.length)throw Error(name+' '+pieces.length);all.push(b);return b.id};
+const tone=(c,z)=>Array.isArray(c)?c[z%c.length]:c; // several codes take turns from layer to layer
 // p: {x,y,z,w,d,t,look} -> one build, or a build of builds
 function put(name,ps){ps.sort((a,b)=>a.z-b.z||a.y-b.y||a.x-b.x);let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const p of ps){lo=[Math.min(lo[0],p.x),Math.min(lo[1],p.y),Math.min(lo[2],p.z)];hi=[Math.max(hi[0],p.x+p.w),Math.max(hi[1],p.y+p.d),Math.max(hi[2],p.z+1)]}
- const conv=(l,o)=>l.map((p,j)=>{const s=Math.min(p.w,p.d),L=Math.max(p.w,p.d),b=`${p.t?'tile':'plate'}-${s}x${L}`;sizes[b]=(sizes[b]??0)+1;return{id:'p'+(j+1),brick:b,pos:[p.x-o[0],p.y-o[1],p.z-o[2]],...(p.w>p.d?{rot:1}:{}),...p.look}});let id;
+ const conv=(l,o)=>l.map((p,j)=>{const s=Math.min(p.w,p.d),L=Math.max(p.w,p.d),b=`${p.t?'tile':'plate'}-${s}x${L}`;sizes[b]=(sizes[b]??0)+1;return{id:'p'+(j+1),brick:b,pos:[p.x-o[0],p.y-o[1],p.z-o[2]],...(p.w>p.d?{rot:1}:{}),...p.look,color:tone(p.look.color,p.z)}});let id;
  if(ps.length<=2000)id=add(name,conv(ps,lo));else{const root=[];for(let i=0;i*2000<ps.length;i++){const l=ps.slice(i*2000,i*2000+2000),o=[Math.min(...l.map(p=>p.x)),Math.min(...l.map(p=>p.y)),l[0].z];root.push({id:'t'+(i+1),build:add(`${name} ${i+1}`,conv(l,o)),pos:o.map((q,a)=>q-lo[a])})}id=add(name,root)}
  return{id,lo,size:hi.map((h,a)=>h-lo[a]),n:ps.length}}
 const out={...meta,pal:0,parts:{},extra:{}};{const by=parts.map(()=>[]);for(const p of P)if(p)by[p.part].push({...p,x:p.x-NX/2,look:pal[p.c]});parts.forEach((name,i)=>{if(by[i].length)out.parts[name]=put(name,by[i])})}
 const hs=(a,b,c=0)=>{let h=(Math.imul(a+500,73856093)^Math.imul(b+500,19349663)^Math.imul(c+7,83492791))>>>0;h=Math.imul(h^h>>>15,0x5bd1e995)>>>0;h=Math.imul(h^h>>>13,0x27d4eb2d)>>>0;return((h^h>>>15)>>>0)/2**32};
 // a rainbow in two halves, bricks as wide as the band is flat
-{const COL=['#ff3b3b','#ff8f2a','#ffe03a','#4fd35a','#33b6ff','#3f63ff','#9a4dff'],R=88,B=2;for(const[side,x0,x1]of[['links',-R,0],['rechts',0,R]]){const l=[];for(let z=0;z<R*2;z++){let run=null;const end=()=>{if(!run)return;let{x,n,c}=run;let first=z&1?3:8;while(n>0){const w=[8,6,4,3,2,1].find(w=>w<=n&&w<=first);l.push({x,y:0,z,w,d:2,look:{color:COL[c],glow:.35}});x+=w;n-=w;first=8}run=null};
-  for(let x=x0;x<x1;x++){const r=Math.hypot(x+.5,z/2+.25),c=Math.floor((R-r)/B),ok=r<R&&c<COL.length;if(ok&&run&&run.c===c)run.n++;else{end();if(ok)run={x,n:1,c}}}end()}out.extra['rainbow '+side]=put('Regenbogen '+side,l)}}
+{const COL=[[4,'#ff3b3b'],[462,'#ff8f2a'],[14,'#ffe03a'],[10,'#4fd35a'],[322,'#33b6ff'],[1,'#3f63ff'],[22,'#9a4dff']],R=88,B=2;for(const[side,x0,x1]of[['links',-R,0],['rechts',0,R]]){const l=[];for(let z=0;z<R*2.5;z++){let run=null;const end=()=>{if(!run)return;let{x,n,c}=run;let first=z&1?3:8;while(n>0){const w=[8,6,4,3,2,1].find(w=>w<=n&&w<=first);l.push({x,y:0,z,w,d:2,look:{color:COL[c][0],glowColor:COL[c][1],glow:.35}});x+=w;n-=w;first=8}run=null};
+  for(let x=x0;x<x1;x++){const r=Math.hypot(x+.5,(z+.5)*.4),c=Math.floor((R-r)/B),ok=r<R&&c<COL.length;if(ok&&run&&run.c===c)run.n++;else{end();if(ok)run={x,n:1,c}}}end()}out.extra['rainbow '+side]=put('Regenbogen '+side,l)}}
 // the boats, drawn half as large
-for(const[key,name,SH,TR]of[['boatCA','Boot Kanada','#e5262b','#d8242a'],['boatUS','Boot USA','#2f86e8','#2465b8']]){const l=[],a=(x,y,z,w,d,color,k={},t=0)=>l.push({x,y,z,w,d,t,look:{color,...k}});
- for(const x of[0,8])for(let z=0;z<4;z++)for(let y=z<2?2:0;y<32;y+=2)a(x,y,z,2,2,z===3?TR:'#f4f6f7');
- for(let y=0;y<32;y+=2){a(0,y,4,8,2,'#d9dee2');a(8,y,4,2,2,'#d9dee2')}
- for(let z=5;z<11;z++)for(let y=8;y<26;y+=2)for(const x of[1,7])a(x,y,z,2,2,z===7||z===8?'#ffe2a0':'#f4f6f7',z===7||z===8?{glow:.5}:{});for(let z=5;z<11;z++)for(const y of[8,24])a(3,y,z,4,2,z===7||z===8?'#3f5870':'#f4f6f7');
- for(let y=8;y<26;y+=2){a(1,y,11,4,2,'#e8ecee');a(5,y,11,4,2,'#e8ecee')}
- for(let z=12;z<16;z++)a(4,20,z,2,4,z===14?'#3f5870':'#ffffff');a(4,20,16,2,4,TR);for(let z=17;z<22;z++)a(4,22,z,1,1,'#c9ced2');
- const man=(x,y,z)=>{for(let k=0;k<3;k++)a(x,y,z+k,1,1,SH);a(x,y,z+3,1,1,'#e8b48c')};for(let y=0;y<8;y+=2)for(let x=0;x<10;x+=2)if(hs(x,y,5)<.85)man(x+(y%4?1:0),y,5);for(let y=9;y<19;y+=2)for(let x=1;x<9;x+=2)if(hs(x,y,9)<.8)man(x,y,12);for(let x=0;x<10;x+=2){man(x,27,5);man(x+1,30,5)}
+for(const[key,name,SH,TR]of[['boatCA','Boot Kanada',4,4],['boatUS','Boot USA',1,272]]){const l=[],a=(x,y,z,w,d,color,k={},t=0)=>l.push({x,y,z,w,d,t,look:{color,...k}});
+ // levels in layers: deck 5, cabin 6 to 14, upper deck 14, bridge 15 to 20, its roof 20, mast to 27
+ const G={color:18,glowColor:'#ffe2a0',glow:.5},glass=z=>z===9||z===10||z===11,b=(x,y,z,w,d,k)=>a(x,y,z,w,d,k.color,k);
+ for(const x of[0,8])for(let z=0;z<5;z++)for(let y=z<2?2:0;y<32;y+=2)a(x,y,z,2,2,z===4?TR:15);
+ for(let y=0;y<32;y+=2){a(0,y,5,8,2,151);a(8,y,5,2,2,151)}
+ for(let z=6;z<14;z++)for(let y=8;y<26;y+=2)for(const x of[1,7])b(x,y,z,2,2,glass(z)?G:{color:15});for(let z=6;z<14;z++)for(const y of[8,24])a(3,y,z,4,2,glass(z)?272:15);
+ for(let y=8;y<26;y+=2){a(1,y,14,4,2,15);a(5,y,14,4,2,15)}
+ for(let z=15;z<20;z++)a(4,20,z,2,4,z===17||z===18?272:15);a(4,20,20,2,4,TR);for(let z=21;z<27;z++)a(4,22,z,1,1,151);
+ const man=(x,y,z)=>{for(let k=0;k<4;k++)a(x,y,z+k,1,1,SH);a(x,y,z+4,1,1,78)};for(let y=0;y<8;y+=2)for(let x=0;x<10;x+=2)if(hs(x,y,5)<.85)man(x+(y%4?1:0),y,6);for(let y=9;y<19;y+=2)for(let x=1;x<9;x+=2)if(hs(x,y,9)<.8)man(x,y,15);for(let x=0;x<10;x+=2){man(x,27,6);man(x+1,30,6)}
  out.extra[key]=put(name,l)}
-{const W={color:'#ffffff'},G={color:'#aab4bd'},B={color:'#2b2f36'},Y={color:'#ffb12a'},p=(x,y,z,w,d,look,t=0)=>({x,y,z,w,d,t,look});out.extra.gull=put('Möwe',[p(8,3,0,2,4,W),p(8,1,1,2,8,W),p(2,3,1,6,2,G),p(10,3,1,6,2,G),p(6,3,2,6,2,W,0),p(8,1,2,2,2,W),p(8,0,2,2,1,Y,1),p(0,3,2,4,2,B,1),p(14,3,2,4,2,B,1)])}
+{const W={color:15},G={color:151},B={color:0},Y={color:191},p=(x,y,z,w,d,look,t=0)=>({x,y,z,w,d,t,look});out.extra.gull=put('Möwe',[p(8,3,0,2,4,W),p(8,1,1,2,8,W),p(2,3,1,6,2,G),p(10,3,1,6,2,G),p(6,3,2,6,2,W,0),p(8,2,2,2,1,W),p(8,0,2,2,2,Y,1),p(0,3,2,4,2,B,1),p(14,3,2,4,2,B,1)])}
 if(new Set(all.map(b=>b.id)).size!==all.length)throw Error('ids');
 console.log('MODEL',Object.values(out.parts).reduce((s,p)=>s+p.n,0),'builds',all.length,'MB',(JSON.stringify(all).length/1e6).toFixed(1),sizes,Object.entries(out.extra).map(([k,v])=>k+':'+v.n+' '+v.size).join(' | '));
 rmSync('final',{recursive:true,force:true});mkdirSync('final');for(const b of all)writeFileSync(`final/${b.id}.json`,JSON.stringify(b));writeFileSync('out.json',JSON.stringify(out));console.log('s',(Date.now()-T0)/1e3);
