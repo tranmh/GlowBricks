@@ -1,11 +1,11 @@
 // out.json, final/ -> story.json (checked by the engine) and needs.json: the builds of the New York story (ny-*) that stand in the background; they belong to that story and must be on the server
 // GLOWBRICKS_DATA_DIR: the data folder of the server, if it is not that of this repository. z in layers of 0.4 of a cell
-import {readFileSync,writeFileSync,readdirSync,existsSync} from 'fs';import {fileURLToPath} from 'url';
+import {readFileSync,writeFileSync,readdirSync,existsSync} from 'fs';import {fileURLToPath} from 'url';import {SEA} from './extras.mjs';
 const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));const D=(process.env.GLOWBRICKS_DATA_DIR??fileURLToPath(new URL('../..',import.meta.url)))+'/builds/';const o=JSON.parse(readFileSync('out.json'));
 // F: every scene is shown at 0.9 of its size (places, scales and cameras alike, so the pictures stay the same), because no actor and no camera may be higher than 1000: the torch is at 1109.
 // Tops of the ground: water 14 (as it lies on z = 0), and above it the same steps as before: ships 1.25, Manhattan's shore 5, the island 6.25
 const F=.9,Z=20.25,statue=(f=()=>true)=>Object.entries(o).filter(([k,v])=>v.lo&&f(k)).map(([k,v])=>({id:k.toLowerCase().replaceAll(' ','-'),build:v.id,at:[v.lo[0]+v.size[0]/2,v.lo[1]+v.size[1]/2,v.lo[2]+Z]}));
-const sea=()=>[-1,1].flatMap(a=>[0,1].map(b=>({id:`hafen-${a>0?'o':'w'}${b+1}`,build:o.sea.id,at:[a*616,-250+b*1000*.99,0],scale:14})));
+const sea=()=>[0,1].flatMap(a=>[0,1].map(b=>({id:`hafen-${a?'o':'w'}${b+1}`,build:o['sea'+(2*a+b+1)].id,at:[SEA.mid[0]+(a-.5)*SEA.n[0]*SEA.scale,SEA.mid[1]+(b-.5)*SEA.n[1]*SEA.scale,14-SEA.scale],scale:SEA.scale})));
 const T=[[-290,-60],[-300,20],[-285,95],[-255,160],[-200,205],[-130,222],[285,-90],[300,60],[280,130],[235,185],[165,220],[-255,-150],[-190,-205],[-120,-222],[120,-222],[190,-205],[250,-160]];
 const island=()=>[{id:'insel',build:o.island.id,at:[0,0,Z-7],scale:7},...T.map(([x,y],i)=>({id:'baum-'+(i+1),build:o.tree.id,at:[x,y,Z],scale:[3,3.8,3.3][i%3],turn:i*47%360}))];
 // Manhattan from the New York story, turned so that its long side shows, north to the right
