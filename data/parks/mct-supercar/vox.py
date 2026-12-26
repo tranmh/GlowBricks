@@ -1,19 +1,21 @@
-# Voxels of the car. x: -80..79, y: 0 (front)..331, z: layers (half a cell). Writes one raw grid per actor.
+# Voxels of the car. x: -80..79, y: 0 (front)..331, z: layers (0.4 of a cell: 2.5 layers are one cell). Writes one raw grid per actor and meta.json to the current folder.
+# X, Y, Z and every number compared with them are in CELLS. Depths below the surface (dt, tp, dtw) are counted in half cells.
 import numpy as np, json
 from PIL import Image, ImageDraw, ImageFont
-NX,NY,NZ=160,340,180
-xc=(np.arange(NX)-80+.5).astype(np.float32); yc=(np.arange(NY)+.5).astype(np.float32); zc=((np.arange(NZ)+.5)/2).astype(np.float32)
+NX,NY,NZ=160,340,225
+xc=(np.arange(NX)-80+.5).astype(np.float32); yc=(np.arange(NY)+.5).astype(np.float32); zc=((np.arange(NZ)+.5)*.4-1e-4).astype(np.float32) # a hair lower: every fifth layer has its middle on a whole cell
 X=np.abs(xc)[:,None,None]; SX=xc[:,None,None]; Y=yc[None,:,None]; Z=zc[None,None,:]
 PAL=[None]
-def look(c,glow=0,gc=None,fx=None):
+def look(c,glow=0,gc=None,fx=None): # c: LDraw code; gc: the colour of the light, free RGB
     k=dict(color=c)
     if glow: k['glow']=glow
     if gc: k['glowColor']=gc
     if fx: k['effect']=fx
     if k not in PAL: PAL.append(k)
     return PAL.index(k)
-RED=look('#d4000f'); DRED=look('#a3000c'); BLK=look('#15161b'); CARB=look('#23252d'); CORE=look('#5b616e'); GLASS=look('#0e1a2b'); SIL=look('#cfd6e2'); DSIL=look('#7d8594')
-WHITE=look('#ffffff',.35); CYAN=look('#00d8ff',.9); DRL=look('#e8f6ff',1); ORANGE=look('#ff6a00',.8,None,'pulse'); TAN=look('#c98a4b'); SCREEN=look('#38b6ff',.8); RGLOW=look('#ff1020',.7)
+# 4 Red, 320 Dark_Red, 0 Black, 72 Dark_Bluish_Grey, 151 Very_Light_Bluish_Grey, 71 Light_Bluish_Grey, 15 White, 322 Medium_Azure, 462 Medium_Orange, 321 Dark_Azure, 14 Yellow
+RED=look(4); DRED=look(320); BLK=look(0); CARB=look(0); CORE=look(72); GLASS=look(0); SIL=look(151); DSIL=look(71); YEL=look(14)
+WHITE=look(15,.35,'#ffffff'); CYAN=look(322,.9,'#00d8ff'); DRL=look(15,1,'#e8f6ff'); ORANGE=look(462,.8,'#ff6a00','pulse'); SCREEN=look(321,.8,'#38b6ff'); RGLOW=look(4,.7,'#ff1020')
 def curve(pts,s=4):
     p=np.array(pts,float); g=np.arange(-40,NY+40)+.5
     v=np.interp(g,p[:,0],p[:,1]); k=np.exp(-.5*(np.arange(-3*s,3*s+1)/s)**2); k/=k.sum()
@@ -50,10 +52,10 @@ arch=((rad(AF)<26.6)|(rad(AR)<26.9))&(X>42)
 # cabin
 cab=(Y>112)&(Y<216)&(X<47.5)&(Z>13)
 def erode(a,n):
-    for _ in range(n):
+    for i in range(n): # n cells, that is 2.5 layers each: 3, 2, 3, ...
         p=np.pad(a,1)
         a=a&p[2:,1:-1,1:-1]&p[:-2,1:-1,1:-1]&p[1:-1,2:,1:-1]&p[1:-1,:-2,1:-1]
-        for _ in range(2):
+        for _ in range(3-i%2):
             p=np.pad(a,1); a=a&p[1:-1,1:-1,2:]&p[1:-1,1:-1,:-2]
     return a
 solid=occ.copy()
@@ -62,7 +64,7 @@ def first(a,ax,rev=False):
     b=np.flip(a,ax) if rev else a
     i=np.argmax(b,ax); n=a.shape[ax]; i=np.where(b.any(ax),i,9999); return np.where(i==9999,9999,n-1-i) if rev else i
 iy=np.arange(NY)[None,:,None]; iz=np.arange(NZ)[None,None,:]; ix=np.arange(NX)[:,None,None]
-df=iy-first(solid,1)[:,None,:]; db=first(solid,1,True)[:,None,:]-iy; dt=first(solid,2,True)[:,:,None]-iz
+df=iy-first(solid,1)[:,None,:]; db=first(solid,1,True)[:,None,:]-iy; dt=(first(solid,2,True)[:,:,None]-iz)*.8
 sr=first(solid,0,True)[None]-ix; sl=ix-first(solid,0)[None]; ds=np.where(SX>0,sr,sl)
 core3=erode(solid,3)
 col=np.zeros(solid.shape,np.uint8)
@@ -80,7 +82,7 @@ def text(u,v,uc,vc,h,s='MCT',stretch=1.0,bold=0):
 # ---- front
 fr=solid&(Y<34)
 mid=(X<27)&(Z>9)&(Z<20); sid=(X>31)&(X<56)&(Z>9)&(Z<19+0*X)
-hole=fr&(mid|sid)&(df<7); slat=((iz//3)%3==0)
+hole=fr&(mid|sid)&(df<7); slat=(np.floor(Z/1.5)%3==0)
 col[hole]=BLK; cut=hole&(df<4)&~slat; 
 col[fr&(X>31)&(X<56)&(Z>19)&(Z<21)&(df<3)]=DRL
 plate=fr&(X<21)&(Z>9)&(Z<21)&(df<5); cut&=~plate; col[plate]=BLK
@@ -112,7 +114,7 @@ cut|=re&(db<9)&(Z<17)&(X<46)&((X%11)<8)&(Z>8.6)
 col[re&(db<12)&(Z<17)&(X<48)]=BLK
 rr=np.hypot(X-11,Z-24.5)
 ex=re&(rr<7)&(db<14); col[ex]=SIL; col[ex&(rr<4.8)]=ORANGE; cut|=ex&(rr<4.8)&(db<6)
-pl=re&(X<19)&(Z>34)&(Z<45.5)&(db<4); col[pl]=look('#f4f6fa',.15)
+pl=re&(X<19)&(Z>34)&(Z<45.5)&(db<4); col[pl]=look(15,.15,'#f4f6fa')
 col[pl&(db<2)&text(-SX,Z,0,39.7,8,bold=6)]=BLK
 rl=np.hypot(X-44,Z-40.5); bar=(Z>46)&(Z<49.1)&(X<58)
 tail=re&(db<4)&(bar|(rl<7.6)); col[re&(db<4)&(rl<9)&~tail]=BLK
@@ -145,7 +147,7 @@ sx=X-25; asx=np.abs(sx)
 cush=(asx<14.5)&(Y>146)&(Y<186)&(Z<24+np.maximum(asx-9,0)*.9-(Y>150)*0); add(cush,BLK); add(cush&(asx<8.5),RED)
 by=184+(Z-22)*.22; back=(Y>by-np.maximum(asx-9,0)*.9)&(Y<by+10)&(Z>13)&(Z<64)&(asx<14.5-np.maximum(Z-50,0)*.32); add(back,BLK); add(back&(asx<8.5-np.maximum(Z-50,0)*.1),RED)
 head=(Y>by-1)&(Y<by+8)&(Z>=62)&(Z<74)&(asx<12); add(head,BLK); add(head&(Y<by+1.2)&text(SX,Z,np.where(SX>0,25.,-25.),68,7,bold=2,stretch=.98),WHITE)
-add((np.abs(asx-6)<1.3)&(Y>by-1.6)&(Y<by+.5)&(Z>24)&(Z<60),look('#ffd21a'))
+add((np.abs(asx-6)<1.3)&(Y>by-1.6)&(Y<by+.5)&(Z>24)&(Z<60),YEL)
 bodyocc|=inner
 # mirrors
 mir=((X-71.5)/7)**2+((Y-124)/3.6)**2+((Z-57)/4)**2<1; st=(X>59.5)&(X<69)&(np.abs(Y-124)<2)&(np.abs(Z-(53+(X-60)*.35))<2.5)
@@ -154,16 +156,16 @@ m=(mir|st)&~bodyocc; col[m&st]=BLK; col[m&mir]=RED; col[m&mir&(Y>125.8)&(np.abs(
 # slots for the wing posts
 wy=(Y>300)&(Y<309); post=(np.abs(X-30)<2.5)&wy
 bodyocc&=~((np.abs(X-30)<3.5)&(Y>299)&(Y<310)&(Z>36))
-ex_=bodyocc&~erode(bodyocc,1)&(col==CORE); tp=first(bodyocc,2,True)[:,:,None]-iz
+ex_=bodyocc&~erode(bodyocc,1)&(col==CORE); tp=(first(bodyocc,2,True)[:,:,None]-iz)*.8
 col[ex_]=BLK; col[bodyocc&(tp<4)&(col==CORE)]=RED; col[ex_&(tp<4)]=RED
 A={}
 tailm=tail&bodyocc; hlm=hl&bodyocc; bodyocc&=~tailm&~hlm
 A['body']=(bodyocc,col)
-c=np.where(tl_in,look('#5c0008',.1),look('#ff0a1a',.45)).astype(np.uint8); c=np.broadcast_to(c,solid.shape); A['tail']=(tailm,c)
+c=np.where(tl_in,look(320,.1,'#5c0008'),look(4,.45,'#ff0a1a')).astype(np.uint8); c=np.broadcast_to(c,solid.shape); A['tail']=(tailm,c)
 led=np.minimum.reduce([np.hypot(Y-a,X-b) for a,b in((17,46),(17,52.5),(27,47.8),(27,54.2))])
-c=np.where(led<2.7,look('#ffffff',1),look('#9fd4ff',.45)).astype(np.uint8); c=np.broadcast_to(c,solid.shape); A['head']=(hlm,c)
+c=np.where(led<2.7,look(15,1,'#ffffff'),look(212,.45,'#9fd4ff')).astype(np.uint8); c=np.broadcast_to(c,solid.shape); A['head']=(hlm,c)
 # ---- roof module
-gs=green&(Y<=224); shell=gs&~erode(R[:,:,None]>Z,3)&~((X<47)&(Z<44))
+gs=green&(Y<=224); shell=gs&~erode(R[:,:,None]>Z,3)&~((X<47)&(Z<44))&~bodyocc&(Y>98) # the corners of the headrests reach into the lining of the roof; the first two rows of the windscreen would hang on nothing
 cr=np.zeros(solid.shape,np.uint8); cr[shell]=RED
 out=shell&~erode((R[:,:,None]>Z),1)
 cr[shell&~out]=RED
@@ -178,7 +180,7 @@ A['roof']=(shell,cr)
 ch=(Y-298)/22; zt=77.5+ch*2.5-(X/62)**2*1.5; wing=(Y>298)&(Y<320)&(X<62)&(Z<zt)&(Z>zt-2.6-np.sin(np.clip(ch,0,1)*np.pi)*.8)
 endp=(X>=60)&(X<63)&(Y>294)&(Y<322)&(Z>68)&(Z<81.5)
 wo=wing|endp|(post&(Z>38)&(Z<77)); cw=np.zeros(solid.shape,np.uint8); cw[wo]=CARB; cw[endp&~wing]=RED
-dtw=first(wo,2,True)[:,:,None]-iz; cw[wing&(Y>318.9)&((dtw==1)|(dtw==2))]=RGLOW
+dtw=(first(wo,2,True)[:,:,None]-iz)*.8; cw[wing&(Y>318.9)&(dtw>.5)&(dtw<2.5)]=RGLOW
 cw[wing&(dtw<2)&text(-SX,-Y,0,-308,13,bold=4,stretch=1.5)]=WHITE
 A['wing']=(wo,cw)
 # ---- wheel (outside = +x), 23 wide
@@ -186,17 +188,17 @@ wx=ix-0.0+.5; ry=np.hypot(Y-24,Z-23.5); an=np.arctan2(Z-23.5,Y-24); inb=(wx<23)
 tire=inb&(ry>18.3)&(ry<23.5-np.maximum(np.abs(wx-11.5)-8.5,0)*.7); rim=inb&(ry<=18.3)&(ry>16.4)&(wx<22)
 f=np.abs(((an/(2*np.pi)*5+.25)%1)-.5)*2*np.pi/5  # distance in angle from a spoke
 spoke=inb&(wx>17.5-ry*0)&(wx<21.5-np.maximum(6-ry,0)*.3)&(ry<=17)&((ry*np.abs(np.abs(f)-.0)<2.7+ry*.06)&~((ry>9)&(ry*f<.9))|(ry<5))
-cc=np.zeros(solid.shape,np.uint8); wh=tire|rim|spoke; cc[tire]=BLK; cc[rim]=DSIL; cc[spoke]=SIL; cc[spoke&(ry<3)]=RED; cc[tire&(wx>21)&(np.abs(ry-20)<.6)]=look('#ffd21a')
+cc=np.zeros(solid.shape,np.uint8); wh=tire|rim|spoke; cc[tire]=BLK; cc[rim]=DSIL; cc[spoke]=SIL; cc[spoke&(ry<3)]=RED; cc[tire&(wx>21)&(np.abs(ry-20)<.6)]=YEL
 A['wheel']=(wh,cc)
 sw_=(an*14/(2*np.pi)*1+ry*.12); hol=(ry>8)&(ry<13.5)&((sw_%1)<.28)&((ry%2.6)<1.5)
 hot='#ff5a10'; disc=inb&(wx>10)&(wx<14)&(ry<14.8); hub=inb&(wx<17)&(ry<5)
 cal=inb&(wx>6)&(wx<17)&(ry>8)&(ry<16)&(np.abs(an)<.62)
-db_=disc|hub|cal; cc=np.zeros(solid.shape,np.uint8); cc[disc]=look('#aab1bf',0,hot); cc[disc&hol]=look('#4a4f5b',0,'#ffd060'); cc[hub]=look('#3a3e48',0,'#a02000'); cc[cal]=look('#ffd21a',.3); cc[cal&(wx>16)&(np.abs(Z-23.5)<1)]=BLK
+db_=disc|hub|cal; cc=np.zeros(solid.shape,np.uint8); cc[disc]=look(71,0,hot); cc[disc&hol]=look(8,0,'#ffd060'); cc[hub]=look(0,0,'#a02000'); cc[cal]=look(14,.3,'#ffd21a'); cc[cal&(wx>16)&(np.abs(Z-23.5)<1)]=BLK
 A['brake']=(db_,cc)
 A['brakel']=tuple(np.concatenate([q[:17][::-1],q[17:]*0]) for q in(db_,cc))
 # ---- fire
 L=(Y-2); fr_=np.hypot(X-11,Z-12.)*1.0; f1=(fr_<5.2*np.clip(1-L/42,0,1)**.7*(1+.15*np.sin(L*.7)))&(L>0)&(L<42)
-cc=np.zeros(solid.shape,np.uint8); cc[f1]=look('#ff5a00',1,None,'flicker'); cc[f1&(fr_<3.4*(1-L/34))]=look('#ffe070',1,None,'flicker'); cc[f1&(fr_<2.4*(1-L/14))]=look('#7fd0ff',1,None,'flicker')
+cc=np.zeros(solid.shape,np.uint8); cc[f1]=look(462,1,'#ff5a00','flicker'); cc[f1&(fr_<3.4*(1-L/34))]=look(226,1,'#ffe070','flicker'); cc[f1&(fr_<2.4*(1-L/14))]=look(322,1,'#7fd0ff','flicker')
 A['fire']=(f1,cc)
 meta={}
 for k,(o,c) in A.items():
