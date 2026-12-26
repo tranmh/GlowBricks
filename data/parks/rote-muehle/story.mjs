@@ -1,0 +1,33 @@
+// out.json, final/ -> story.json, checked by the engine. x, y in cells of the front buildings (8.4 a metre) from the middle of the sphere (x to the right, y to the back), z in layers of 0.4 of a cell. The ground ends at G
+import {readFileSync,writeFileSync,readdirSync} from 'fs';
+const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));const o=JSON.parse(readFileSync('out.json')),G=12,U=8.4,r1=v=>Math.round(v*10)/10,low=k=>k.toLowerCase().replaceAll(' ','-');
+const at=(x,y,h)=>[r1(x*U),r1(y*U),r1(G+h*U*2.5)];                        // metres -> the scene
+const act=(f)=>Object.entries(o).filter(([k,v])=>f(v,k)).map(([k,v])=>({id:low(k),build:v.id,at:v.at.map(r1),...(v.scale===1?{}:{scale:v.scale})}));
+const FRAMES=10,model=()=>act((v,k)=>v.count),land=()=>act((v,k)=>!v.count&&!/^(Fluegel|Zug)/.test(k)),spare=()=>act((v,k)=>!v.count&&/^Fluegel/.test(k)).map(a=>({...a,hidden:true}));
+// The sails turn: ten positions, 9 degrees apart, are shown one after the other, as in a film
+const turning=(sec,step=.2)=>{const l=[];for(let i=0;(i+1)*step<sec-.01;i++){const t=Math.round((i+1)*step*100)/100;l.push({actor:'fluegel-'+(i+1)%FRAMES,at:t,do:'show'},{actor:'fluegel-'+i%FRAMES,at:t,do:'hide'})}return l};
+// Two trains, bent to the curve of the track, turn about the middle of the sphere and rise or sink with it. P: metres a turn, H: height at angle F, R: radius, a, b: angle of the lowest car after F at the start and at the end
+const L=1.52,{F2}=JSON.parse(readFileSync('kugelmeta.json')),TR={'zug-1':{P:5,H:4.15,R:6.5,F:0,s:-1,k:'Zug 1'},'zug-2':{P:-5.2,H:25.2,R:10.7,F:F2,s:1,k:'Zug 2'}};
+const ride=(id,a,b,dur,t=0)=>{const w=TR[id],z=q=>r1(G+(w.H+w.P*q/2/Math.PI)*U*2.5),deg=q=>(q+w.F-w.s*3*L/w.R)*180/Math.PI;return{actor:{id,build:o[w.k].id,at:[0,0,z(a)],turn:r1(deg(a)%360),scale:1.5},actions:[{do:'turn',actor:id,at:t,dur,by:r1((b-a)*180/Math.PI)},{do:'move',actor:id,at:t,dur,to:[0,0,z(b)]}]}};
+// the eastern half of the sphere goes up and out, then away to the back, and is gone
+const lift=(t=1.2)=>act(v=>v.part===1).flatMap(a=>[{do:'move',actor:a.id,at:t,dur:3.6,to:[a.at[0]+110,a.at[1],a.at[2]+375]},{do:'move',actor:a.id,at:t+3.4,dur:3,to:[a.at[0]+110,a.at[1]+640,a.at[2]+375]},{do:'hide',actor:a.id,at:t+6.4}]);
+const cam=(target,yaw,pitch,distance,to)=>({target,yaw,pitch,distance,...(to?{to}:{})});const S=(title,backdrop,lights,caption,duration,camera,actors,actions=[])=>({title,backdrop,lights,caption,duration,camera,actors,actions});
+const all=()=>[...model(),...land()],mill=()=>[...all(),...spare()],open=()=>[...act(v=>v.count&&v.part!==1),...land()];
+const up=ride('zug-1',.4,21,16),up0=ride('zug-1',.4,9,15),down=ride('zug-2',4.3,15.2,14),down0=ride('zug-2',4.3,11,15);
+export const scenes=[
+ S('Die rote Mühle','snow',1,'Das ist die rote Mühle vor der silbernen Kugel. Mühle, Kugel und die zwei Häuser daneben sind aus genau 1.000.000 Steinen gebaut.',15,cam(at(-2,-10,17.5),-24,12,860,{yaw:14,pitch:9,distance:780}),mill(),turning(15)),
+ S('Schau nach oben!','snow',1,'So sieht man die Mühle, wenn man davorsteht und nach oben schaut. Dahinter ist die Kugel so groß, dass sie den halben Himmel verdeckt.',15,cam(at(-3.6,-33,11),3,-19.5,240,{distance:228}),all()),
+ S('Die Flügel drehen sich','day',1,'Die vier Flügel sind aus roten Gittern. Auf jedem Gitter sitzen viele kleine Lampen, und in der Mitte strahlt ein Stern.',15,cam(at(-8,-33,11.8),-26,2,225,{yaw:16,pitch:-4,distance:205}),mill(),turning(15)),
+ S('Der Eingang','day',1,'Moulin Rouge ist Französisch und heißt rote Mühle. In Paris gibt es ein berühmtes Theater, das so heißt. Dieser Eingang ist ihm nachgebaut.',15,cam(at(-8,-36,4.2),18,6,215,{yaw:-10,pitch:3,distance:190}),all()),
+ S('Lauter Dreiecke','day',1,'Die Kugel hat eine Haut aus lauter Dreiecken. Jedes ist eine kleine Pyramide. Darum glitzert sie hell und dunkel.',14,cam(at(6,-16,22),18,4,330,{target:at(8,-14,26),yaw:44,pitch:12,distance:250}),all()),
+ S('Ein kleines Stück Paris','day',1,'Neben der Mühle steht ein runder Turm mit einem spitzen Dach. An der Wand steht Paris, und oben weht die Fahne von Frankreich.',14,cam(at(9.6,-34,6),-22,3,215,{target:at(10.5,-34,11.8),yaw:12,pitch:-2,distance:365}),all()),
+ S('Was ist in der Kugel?','day',.75,'Was steckt wohl in der Kugel? Wir machen sie auf! Innen ist es dunkel wie in der Nacht, und mittendrin fährt eine Achterbahn.',15,cam(at(0,-4,17),66,16,580,{yaw:78,pitch:15,distance:470}),[...all(),up0.actor,down0.actor],[...lift(),...up0.actions,...down0.actions]),
+ S('Rund um den Eiffelturm','night',.42,'Die roten Züge fahren im Kreis nach oben, immer um den Eiffelturm herum. In jedem Zug ist Platz für 14 Leute.',16,cam(at(0,0,13),62,17,330,{target:at(0,0,18),yaw:100,pitch:12,distance:300}),[...open(),up.actor],up.actions),
+ S('Und jetzt hinunter!','night',.42,'Dann saust der Zug durch die Pariser Nacht hinunter. Er wird bis zu 60 Kilometer in der Stunde schnell. Hände hoch!',14,cam(at(0,0,20),106,20,330,{target:at(0,0,14.5),yaw:70,pitch:13,distance:310}),[...open(),down.actor],down.actions),
+ S('Die Lampen gehen an','sunset',.6,'Es wird Abend. Jetzt sieht man die Lampen immer besser.',12,cam(at(-6,-26,12),-30,5,430,{yaw:-8,pitch:1,distance:380}),mill(),turning(12)),
+ S('Die Mühle leuchtet','night',.22,'In der Nacht leuchten alle Lampen, und die Flügel drehen sich. Die silberne Kugel glänzt dahinter.',16,cam(at(-6,-30,11.5),10,-9,330,{target:at(-5,-28,13),yaw:-12,pitch:-7,distance:370}),mill(),turning(16)),
+ S('Gute Nacht!','night',.3,'Auf dem Dach der Mühle sitzt ein Mond mit einem Gesicht. Er passt auf, bis alle wiederkommen. Gute Nacht, rote Mühle!',13,cam(at(-6.6,-33,14),14,-4,120,{target:at(-5.9,-33,15.2),yaw:2,pitch:-2,distance:80}),[...act((v,k)=>v.count&&k!=='Fluegel 0'),...act((v,k)=>k==='Fluegel 7'),...land()]),
+];
+const story={id:'die-rote-muhle',name:'Die rote Mühle',description:'Eine rote Windmühle mit Lampen vor einer großen silbernen Kugel aus Dreiecken, in der eine Achterbahn fährt: der französische Teil eines Freizeitparks in Deutschland, aus genau 1.000.000 Steinen.',scenes};
+const by=new Map(readdirSync('final').map(f=>JSON.parse(readFileSync('final/'+f))).map(b=>[b.id,b]));const lib={brick:i=>e.BUILTIN.brick(i),build:i=>by.get(i)};const bad=e.validateStory(story,lib);console.log('problems',JSON.stringify(bad).slice(0,900));if(bad.length)process.exitCode=1;
+const n=new Map(Object.values(o).map(v=>[v.id,v.n]));for(const s of scenes)console.log(s.title,'actors',s.actors.length,'actions',s.actions.length,'bricks',s.actors.reduce((t,a)=>t+n.get(a.build),0),'seconds',e.sceneSeconds(s));writeFileSync('story.json',JSON.stringify(story));
