@@ -1,0 +1,9 @@
+// Which saved builds are not as in final/
+// GLOWBRICKS_DATA_DIR: the data folder of the server, if it is not that of this repository
+import {readFileSync,readdirSync} from 'fs';import {fileURLToPath} from 'url';import {isDeepStrictEqual} from 'util';
+const D=(process.env.GLOWBRICKS_DATA_DIR??fileURLToPath(new URL('../..',import.meta.url)))+'/builds/';const light=c=>typeof c==='string'?0x2000000+parseInt(c.slice(1),16):c;const key=b=>JSON.stringify(b.pieces.map(p=>[p.id,p.brick,p.build,p.pos,p.rot??0,p.color,light(p.glowColor),p.glow??0,p.effect]));
+// The builds of this park: 'titanic-' and one of the names that build.mjs and extras.mjs give (now or before), and 'Titanic: ' before the name. Nothing else that begins with titanic is touched.
+const ID=/^titanic-((hull|funnels-and-masts|mast-tops)-[1-8]-(starboard|port)(-[1-9]\d?)?|sea(-[1-9])?|iceberg|smoke|aerial|bow-foam|stern-foam)$/;
+export const saved=()=>readdirSync(D).filter(f=>f.endsWith('.json')&&ID.test(f.slice(0,-5))).map(f=>JSON.parse(readFileSync(D+f))).filter(b=>b.name.startsWith('Titanic: '));
+export const differ=()=>readdirSync('final').filter(f=>{try{const a=JSON.parse(readFileSync(D+f)),b=JSON.parse(readFileSync('final/'+f));return a.name!==b.name||key(a)!==key(b)}catch{return true}});
+if(process.argv[1].endsWith('check.mjs')){const l=differ(),mine=new Set(readdirSync('final')),old=saved().map(b=>b.id).filter(i=>!mine.has(i+'.json'));console.log('saved, but no longer made',old.length,old.join(' '));console.log('differ or missing',l.length,l.slice(0,5).join(' '));let same=false;try{same=isDeepStrictEqual(...[D+'../stories/titanic.json','story.json'].map(f=>JSON.parse(readFileSync(f))))}catch{}console.log('story',same?'as meant':'differs or missing');if(readdirSync('final').some(f=>!ID.test(f.slice(0,-5))))throw Error('a build that --replace would not find');if(process.argv[2]==='strict'&&(old.length||l.length||!same))process.exit(1)}
