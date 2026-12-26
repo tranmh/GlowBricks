@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync,readdirSync} from 'fs';
-const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));const o=JSON.parse(readFileSync('out.json'));const Z=28;   // the house stands on the shore: at 20, a tile of one layer 8 times as large. The water is 11.5 layers high and ends at 14.5
+const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));const o=JSON.parse(readFileSync('out.json'));const Z=28;   // the house stands on the shore: at 20, a tile of one layer 8 times as large. The water is one tile of SEA.scale layers and ends at SEA.top, 14.5
 const house=(f=()=>true)=>Object.entries(o).filter(([k,v])=>v.lo&&f(k)).map(([k,v])=>({id:'oper-'+k.toLowerCase().replaceAll(' ','-'),build:v.id,at:[v.lo[0]+v.size[0]/2,v.lo[1]+v.size[1]/2,v.lo[2]+Z]}));
-const sea=()=>[0,1].flatMap(a=>[0,1].map(b=>({id:`hafen-${a}${b}`,build:o.Hafen.id,at:[a*1000-500,b*1000-420,3],scale:11.5})));
+const {SEA}=await import('./extras.mjs'),W=SEA.n*SEA.scale;const sea=()=>[0,1].flatMap(a=>[0,1].map(b=>({id:`hafen-${a}${b}`,build:o['Hafen '+(a*2+b+1)].id,at:[(a-.5)*W+SEA.mid[0],(b-.5)*W+SEA.mid[1],SEA.top-SEA.scale],scale:SEA.scale})));
 const shore=()=>[{id:'ufer',build:o.Ufer.id,at:[0,295-416,20],scale:8}];
 const T=[[-150,-350],[-105,-400],[-160,-440],[100,-345],[155,-370],[120,-425],[160,-470],[-120,-490],[95,-500]];
 const trees=()=>T.map(([x,y],i)=>({id:'baum-'+(i+1),build:o.Baum.id,at:[x,y,Z],scale:[3,3.8,3.4][i%3],turn:i*47%360}));
