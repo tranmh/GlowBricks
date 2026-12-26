@@ -65,9 +65,13 @@ const out={wl,parts:{},extra:{}};{const by=parts.map(()=>[]);for(const p of P)if
  const rig=new Map();parts.forEach((name,i)=>{if(name.startsWith('Hull'))return;const k=name.replace(/ \w+ (\w+)$/,'|$1');rig.set(k,(rig.get(k)??[]).concat(by[i]))});
  for(const[k,l]of rig){const[level,side]=k.split('|');let rest=l,n=0;while(rest.length){const y0=rest.reduce((a,p)=>Math.min(a,p.y),1e9),ps=rest.filter(p=>p.y+p.d<=y0+128);rest=rest.filter(p=>p.y+p.d>y0+128);const name=`${level} ${++n} ${side}`;out.parts[name]=put(name,ps)}}}
 const hs=(a,b,c=0)=>{let h=(Math.imul(a+500,73856093)^Math.imul(b+500,19349663)^Math.imul(c+7,83492791))>>>0;h=Math.imul(h^h>>>15,0x5bd1e995)>>>0;h=Math.imul(h^h>>>13,0x27d4eb2d)>>>0;return((h^h>>>15)>>>0)/2**32};
-// the sea, drawn fifteen times as large; it repeats after 120 x 128 cells
-{const l=[],W=120,E=128,TAU=2*Math.PI;for(let x=0;x<W;x+=4)for(let y=0;y<E;y+=2){const h=Math.sin(TAU*(y*7/E+x/W*2))*.6+Math.sin(TAU*(y*4/E-x/W*3)+1)*.5+(hs(x,y)-.5)*.9;const c=321; // the only calm blue of the palette: next to it, 1 looks like a hole
-  const top=h>.95;l.push({x,y,z:0,w:4,d:2,t:!top,look:{color:c}});if(top)l.push({x,y,z:1,w:4,d:2,t:1,look:{color:h>1.25?322:321}})}out.extra.sea=put('Sea',l)}
+// the sea: one layer of 128 x 128 cells, drawn ten times as large; it repeats at its edges. 1 with long blades of 23 and a few of 272, more of them in the troughs of the swell than on its
+// crests. [code, share in the troughs, share on the crests]. More 272 turns slate grey by day and brown in the light of the sunset, blades shorter than 8 cells are restless
+{const SEA=[1,[[23,.62,.4],[272,.14,.05]]],LO=8,HI=24,n=128,T=2*Math.PI/n,grid=new Int16Array(n*n).fill(SEA[0]),r16=(a,b,c)=>(Math.floor(hs(a,b,c)*2**32)&0xffff)/65536,l=[];
+ for(let y=0;y<n;y++)for(let x=-(r16(y,1,0)*HI|0);x<n;x+=HI){const len=LO+(r16(x,y,2)*(HI-LO+1)|0),w=.5+.25*Math.sin(3*T*x+2*T*y+1.3*Math.sin(2*T*y))+.25*Math.sin(5*T*y-2*T*x+1.7*Math.sin(T*x));
+  let r=r16(x,y,5);for(const[c,a,b]of SEA[1]){const s=a+(b-a)*w*w;if(r<s){for(let k=Math.max(0,-x);k<len&&x+k<n;k++)grid[x+k+n*y]=c;break}r-=s}}
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const c=grid[x+n*y];if(c<0)continue;for(const[d,w]of[[2,4],[2,2],[1,4],[1,3],[1,2],[1,1]]){if(x%64+w>64||y%64+d>64)continue;let ok=true;for(let j=0;j<d&&ok;j++)for(let i=0;i<w;i++)if(grid[x+i+n*(y+j)]!==c){ok=false;break}
+   if(!ok)continue;for(let j=0;j<d;j++)grid.fill(-1,x+n*(y+j),x+w+n*(y+j));l.push({x,y,z:0,w,d,t:1,look:{color:c}});break}}out.extra.sea=put('Sea',l)}
 // foam along the hull and behind it, drawn three times as large
 {const K=3,half=y=>{let b=-1;if(y>=0&&y<NY)for(let i=0;i<100;i++)if(V[NX/2+i+NX*(y+NY*wl)])b=i;return b};let y0=0;while(half(y0)<0)y0++;let y1=NY-1;while(half(y1)<0)y1--;
  for(let k=0;k<3;k++){const l=[];for(let j=k*120;j<(k+1)*120;j++)for(let i=-42;i<42;i++){const y=y0-9+j*K,x=Math.abs((i+.5)*K),b=y<=y1?Math.max(0,half(y)):0,along=(y-y0)/(y1-y0);let q;

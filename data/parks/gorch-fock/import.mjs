@@ -1,7 +1,8 @@
 // flock ../.import.lock node import.mjs http://127.0.0.1:3841/ [--replace]   (all imports share one workbench). Saves what differs from final/ and story.json of the current folder, then puts the workbench back.
 // GLOWBRICKS_DATA_DIR must be the data folder of that server. ALL=1 saves every build again, for a server that does not know the files yet.
 // --replace first deletes the story gorch-fock and all builds of this park that are there (check.mjs says which those are): parts of another cut would overlap with
-// the new ones, and the server refuses to save them. Without it, only a run with the same cut, or the first one, comes through.
+// the new ones, and the server refuses to save them. Without it, the first import comes through, and one where few builds have changed (such as another sea): what is made of
+// them is first saved without them (or as a single plate, if nothing else is in it), then the parts, then the whole. After a stop in between, run it again.
 import {readFileSync,readdirSync,existsSync} from 'fs';import {createRequire} from 'module';import {pathToFileURL,fileURLToPath} from 'url';
 const q=createRequire(new URL('../../../package.json',import.meta.url)),imp=p=>import(pathToFileURL(q.resolve(p)));
 const {Client}=await imp('@modelcontextprotocol/sdk/client/index.js'),{StreamableHTTPClientTransport}=await imp('@modelcontextprotocol/sdk/client/streamableHttp.js');
@@ -18,6 +19,9 @@ try{if(process.argv[3]==='--replace'&&(differ().length||saved().some(b=>!existsS
   const by=[...uses('stories',i=>i==='gorch-fock'),...uses('builds',i=>ids.has(i))];if(by.length)throw Error('Nothing deleted: builds of this park are used in '+by.join(' '));
   await call('open_story');await call('open_build'); // an open story holds its builds, too
   await call('delete_story',{id:'gorch-fock'}).catch(e=>console.log(e.message.slice(0,200)));const m=new Map(l.map(b=>[b.id,b]));l.sort((a,b)=>depth(m.get(b.id),m)-depth(m.get(a.id),m));for(const b of l){await call('delete_build',{id:b.id});if(++n%1000===0)console.log('deleted',n,(Date.now()-t)/1e3)}console.log('deleted',l.length,(Date.now()-t)/1e3);n=0}
+ else if(!process.env.ALL){const D=(process.env.GLOWBRICKS_DATA_DIR??fileURLToPath(new URL('../..',import.meta.url)))+'/builds/',l=differ(),gone=new Set(l.map(f=>f.slice(0,-5))),room=[];
+  if(l.length<50)for(const f of readdirSync('final')){if(!existsSync(D+f))continue;const b=JSON.parse(readFileSync(D+f)),keep=b.pieces.filter(p=>!gone.has(p.build));if(keep.length<b.pieces.length)room.push({...b,pieces:keep.length?keep:[{id:'p1',brick:'plate-1x1',pos:[0,0,0],color:1}]})}
+  for(const b of room){await call('open_build',{build:b});await call('save_build',{name:b.name})}if(room.length)console.log('made room in',room.length,(Date.now()-t)/1e3)}
  for(let round=1;round<=4;round++){const all=(process.env.ALL&&round===1?readdirSync('final'):differ()).map(f=>{const b=JSON.parse(readFileSync('final/'+f));return{f,id:b.id,pieces:b.pieces.filter(p=>p.build)}}),m=new Map(all.map(b=>[b.id,b]));all.sort((a,b)=>depth(a,m)-depth(b,m));console.log('round',round,'to save',all.length);if(!all.length)break;if(round===4)throw Error('still not as meant: '+all.length);
  for(const{f}of all){const b=JSON.parse(readFileSync('final/'+f));await call('open_build',{build:b});const r=await call('save_build',{name:b.name});if(!r.includes(b.id))throw Error(b.id+': '+r.slice(0,300));if(++n%500===0)console.log(n,(Date.now()-t)/1e3)}}
  const s=JSON.parse(readFileSync('story.json'));await call('open_story',{story:s});console.log((await call('save_story',{name:s.name})).slice(0,200))}

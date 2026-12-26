@@ -1,8 +1,8 @@
 import {readFileSync,writeFileSync,readdirSync} from 'fs';
-const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));const o=JSON.parse(readFileSync('out.json'));const CY=365,K=15,W=18.75,Z=-85; // heights are layers of 0.4 cells. A tile of the sea is K layers thick and ends at W, where the black line of the ship is (layer o.wl)
+const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));const o=JSON.parse(readFileSync('out.json'));const CY=365,K=10,W=18.75,Z=-85; // heights are layers of 0.4 cells. A tile of the sea is K layers thick and ends at W, where the black line of the ship is (layer o.wl)
 const id=s=>s.toLowerCase().replaceAll(' ','-');
 const ship=(z,f=()=>true)=>Object.entries(o.parts).filter(([k])=>f(k)).map(([k,p])=>({id:id(k),build:p.id,at:[p.lo[0]+p.size[0]/2,p.lo[1]+p.size[1]/2-CY,p.lo[2]+z]}));
-const sea=()=>[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b],i)=>({id:'sea-'+(i+1),build:o.extra.sea.id,at:[a*60*K,b*64*K,W-K],scale:K}));
+const sea=()=>[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b],i)=>({id:'sea-'+(i+1),build:o.extra.sea.id,at:[a*64*K,b*64*K,W-K],scale:K}));
 const foam=()=>[0,1,2].map(k=>{const f=o.extra['foam'+k];return{id:'foam-'+(k+1),build:f.id,at:[(f.lo[0]+f.size[0]/2)*3,(f.lo[1]+f.size[1]/2)*3+f.off[1]-CY,W],scale:3}});
 const G=[[150,-330,412.5,40],[-190,-250,525,60],[210,60,375,20],[-160,120,475,75],[120,330,325,50],[-230,-60,312.5,30]];
 const gulls=()=>G.map(([x,y,z,t],i)=>({id:'gull-'+(i+1),build:o.extra.gull.id,at:[x,y,z],scale:1.3,turn:t}));
