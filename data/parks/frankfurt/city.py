@@ -1,7 +1,7 @@
 # ==== ground, river, streets, houses and life
-from marks import *
+from marks import *; from river import RD,RS,RE,water
 TOP=np.full((NX,NY),G)
-RIV=smooth([(-20,158),(120,170),(280,164),(430,152),(560,152),(700,160),(850,178),(1044,196)]); RD,RS,RE=line(RIV.tolist(),60); water=RD<27; bank=(RD>=27)&(RD<28.6)
+bank=(RD>=27)&(RD<28.6)
 LAWN=[GRASS[1],GRASS[0],GRASS[0]] # most of it in one green
 K[:]=pick(noise(12,1)*.5+cell(3,9)*.5,LAWN); promN=(RD>=28.6)&(RD<40); K[promN]=np.where(cell(2,4)<.5,PLAZA,PLAZA2)[promN]; q=(RD>=33)&(RD<38); K[q]=pick(cell(3,9),LAWN)[q]; occ|=RD<41
 # ---- the belt of parks where the town wall was
@@ -135,6 +135,7 @@ for z in range(G):
     if z==G-1: c=K.copy()
     elif z>=G-4: c[:]=CONC2
     c[bank]=QUAY if z<G-1 else PLAZA3
+    # these colours of the water are only a plan for the tiler: river.py has those that one sees, river.mjs lays them
     if z<W: c[water]=pick(noise(16,1)*.6+noise(5,3)*.4,WATER)[water] if z==W-1 else WATER[2]
     else: c[water]=0
     c[pond&(z==G-1)]=WATER[1]; V[:,:,z]=c

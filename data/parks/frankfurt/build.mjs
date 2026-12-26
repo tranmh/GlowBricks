@@ -1,6 +1,7 @@
 // voxels -> bricks -> builds. `node --max-old-space-size=14000 build.mjs dry` only counts. TOTAL=n in the environment: smaller bricks until the first scene has exactly n.
 // Fields are 128 cells wide and at most 256 layers high, the most that a build may be, so no brick crosses their borders. Reads and writes the current folder.
 import {readFileSync,writeFileSync,mkdirSync,rmSync} from 'fs';
+import {river} from './river.mjs';
 const {toId}=await import(new URL('../../../dist/server/store.js',import.meta.url));
 const DRY=process.argv[2]==='dry',TOTAL=+(process.env.TOTAL??0),B=128,T0=Date.now();
 const SZ={plate:[[4,8],[4,4],[2,8],[2,6],[2,4],[2,3],[2,2],[1,8],[1,6],[1,4],[1,3],[1,2],[1,1]],tile:[[2,4],[2,2],[1,4],[1,3],[1,2],[1,1]]};
@@ -53,7 +54,7 @@ const partOf=(x,y,z)=>{const r=roofs.find(([,h])=>x>=h[0]&&x<h[1]&&y>=h[2]&&y<h[
 const town=model(readFileSync('v.raw'),meta.dim,meta.pal,partOf),extras=Object.entries(COUNT).reduce((t,[k,n])=>t+n*out.extra[k].n,0);console.log('extras',extras,'s',(Date.now()-T0)/1e3);
 if(DRY){console.log("extras",Object.entries(out.extra).map(([k,v])=>k+":"+v.n+" "+v.size).join(" | "));const cb={};for(const p of town.list()){const c=meta.pal[p.c].color;(cb[c]??=[0,0])[0]++;cb[c][1]+=p.w*p.d}console.log(Object.entries(cb).sort((a,b)=>b[1][0]-a[1][0]).slice(0,45).map(([c,[k,v]])=>`${c} ${k} (${(v/k).toFixed(1)})`).join('  '));process.exit()}
 if(TOTAL){town.split(TOTAL-extras);if(town.n()!==TOTAL-extras)throw Error('not reached')}
-{const by=parts.map(()=>[]);for(const p of town.list())by[p.part].push(p);parts.forEach((name,i)=>{if(by[i].length)out.parts[name]=put(name,by[i]);by[i]=null})}
+{const by=parts.map(()=>[]),raw=readFileSync('river.raw'),R=new Int16Array(raw.buffer,raw.byteOffset,raw.length/2),wet=new Set(meta.river);for(const p of town.list())by[p.part].push(p);parts.forEach((name,i)=>{if(by[i].length)out.parts[name]=put(name,river(by[i],meta.w-1,p=>wet.has(p.c),(x,y)=>R[x+meta.dim[0]*y]));by[i]=null})}
 // Common parents: a scene has room for 64 actors, and the town alone has more than 60. Parts of the town, or what stands still in it, become one actor.
 const group=(name,l)=>{const lo=[0,1,2].map(a=>Math.min(...l.map(([p,at])=>at[a]))),hi=[0,1,2].map(a=>Math.max(...l.map(([p,at,r])=>at[a]+p.size[r&&a<2?1-a:a])));if(hi.some((h,a)=>h-lo[a]>[B,B,256][a]))throw Error(name+' is too large');
  out.groups[name]={id:add(name,l.map(([p,at,rot],i)=>({id:'t'+(i+1),build:p.id,pos:at.map((q,a)=>q-lo[a]),...(rot?{rot}:{})}))),lo,size:hi.map((h,a)=>h-lo[a]),n:l.reduce((t,[p])=>t+p.n,0)}};

@@ -6,7 +6,7 @@
 # Needs dist/ of the repository, python3 with numpy and Pillow, 4 GB of memory.
 set -e
 P=$(cd "$(dirname "$0")" && pwd); [ -z "$3" ] || D=$(cd "$3" && pwd); mkdir -p "$1"; cd "$1"; export PYTHONDONTWRITEBYTECODE=1
-python3 "$P/vox.py"                       # v.raw, meta.json, top.png: the voxels of the town and its colours
+python3 "$P/vox.py"                       # v.raw, meta.json, top.png: the voxels of the town and its colours; river.raw: the surface of the Main (river.py)
 python3 "$P/extras.py"                    # *.raw, extras.json: ships, trains, aeroplane, balloon, fireworks
 TOTAL=10000000 node --max-old-space-size=8000 "$P/build.mjs" >build.log 2>&1 || { tail -5 build.log; exit 1; } # final/, out.json: bricks, split into builds
 grep MODEL build.log | cut -c1-80
