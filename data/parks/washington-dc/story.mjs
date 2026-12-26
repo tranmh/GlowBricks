@@ -1,10 +1,13 @@
+// The story: out.json and final/ of the current folder -> story.json. z of actors and cameras: layers, 2.5 to a cell
 import {readFileSync,writeFileSync,readdirSync} from 'fs';
-const e=await import('/home/tranmh/work/GlowBricks/dist/engine/index.js');const o=JSON.parse(readFileSync('out.json'));
+const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));const o=JSON.parse(readFileSync('out.json'));
 const city=o.sec.map(s=>({id:s.id,build:s.id,at:s.at})),X=o.X,W=([x,y])=>[x-639.5,y-383.5];
-const mv=()=>[{id:'hubschrauber',build:X.heli,at:[-330,70,120],turn:135,scale:.5},{id:'schiff',build:X.boat,at:[-560,-216,3],turn:45},{id:'bus',build:X.bus,at:[-280,41.5,5],turn:90,scale:.6},{id:'tretboot',build:X.pedal,at:[-300,-225,3],turn:60,scale:.7}];
-const go={hubschrauber:[-222,192,34],schiff:[-470,-306,3],bus:[-192,41.5,5],tretboot:[-262,-205,3]};
+const WATER=4,ROAD=6; // on the river, on Constitution Avenue
+const mv=()=>[{id:'hubschrauber',build:X.heli,at:[-330,70,150],turn:135,scale:.5},{id:'schiff',build:X.boat,at:[-560,-216,WATER],turn:45},{id:'bus',build:X.bus,at:[-280,41.5,ROAD],turn:90,scale:.6},{id:'tretboot',build:X.pedal,at:[-300,-225,WATER],turn:60,scale:.7}];
+const go={hubschrauber:[-222,192,42.5],schiff:[-470,-306,WATER],bus:[-192,41.5,ROAD],tretboot:[-262,-205,WATER]};
 const S=(title,backdrop,lights,caption,duration,camera,extra=[])=>({title,backdrop,lights,caption,duration,camera,actors:[...city,...mv()],actions:[...Object.entries(go).map(([actor,to])=>({actor,at:0,dur:duration,do:'move',to})),...extra]});
-const c=(target,yaw,pitch,distance,to)=>({target,yaw,pitch,distance,...(to?{to}:{})});
+const up=([x,y,z])=>[x,y,z*1.25]; // the cameras were set in half cells
+const c=(target,yaw,pitch,distance,to)=>({target:up(target),yaw,pitch,distance,...(to?{to:{...to,...(to.target?{target:up(to.target)}:{})}}:{})});
 const mo=W(o.xy.monument),li=W(o.xy.lincoln),je=W(o.xy.jefferson),wh=W(o.xy.white),ca=W(o.xy.capitol),xt=W(o.xt);
 const scenes=[
  S('Washington DC','meadow',.85,'Willkommen in Washington, der Hauptstadt der USA! Die ganze Innenstadt besteht aus einer Million Steinen.',14,c([-10,-70,0],-16,38,960,{yaw:6,pitch:32,distance:860})),
@@ -18,5 +21,5 @@ const scenes=[
  S('Gute Nacht, Washington','night',.28,'Am Abend gehen überall die Lichter an. Gute Nacht, Washington!',14,c([-140,-45,30],-72,17,620,{target:[60,-45,30],yaw:-92,pitch:24,distance:760})),
 ];
 const story={id:'washington-dc',name:'Washington DC',description:'Die Innenstadt von Washington DC aus 1.000.000 Steinen, nach dem echten Stadtplan. Kartendaten: © OpenStreetMap-Mitwirkende (ODbL). Höhen: Terrain Tiles (Mapzen/AWS).',scenes};
-const by=new Map(readdirSync('final').map(f=>JSON.parse(readFileSync('final/'+f))).map(b=>[b.id,b])),lib={brick:i=>e.BUILTIN.brick(i),build:i=>by.get(i)};console.log('problems',e.validateStory(story,lib));
+const by=new Map(readdirSync('final').map(f=>JSON.parse(readFileSync('final/'+f))).map(b=>[b.id,b])),lib={brick:i=>e.BUILTIN.brick(i),build:i=>by.get(i)};const bad=e.validateStory(story,lib);console.log('problems',bad);if(bad.length)process.exitCode=1;
 const n=id=>o.cnt[id]??o.sec.find(s=>s.id===id).n;for(const s of scenes)console.log(s.title,s.actors.length,s.actors.reduce((t,a)=>t+n(a.build),0),e.sceneSeconds(s));writeFileSync('story.json',JSON.stringify(story));
