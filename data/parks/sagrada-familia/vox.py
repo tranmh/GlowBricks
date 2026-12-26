@@ -1,26 +1,31 @@
-# Sagrada Familia, 2 cells per metre. x: right = east (Nativity), y: back = north (apse), front = Glory facade.
+# Sagrada Familia, 2 cells and 5 layers per metre (a layer is 0.4 of a cell). x: right = east (Nativity), y: back = north (apse), front = Glory facade.
+# All heights are written in cells. lv() turns a level into layers, always rounded to the same side, and H, the middle of a layer, is taken a hair lower: so boxes and masks end at the same layer.
 import numpy as np, json, glob
 from PIL import Image, ImageDraw, ImageFont
-X0,Y0=-96,-14; NX,NY,NZ=184,232,704; V=np.zeros((NX,NY,NZ),np.uint8)
+X0,Y0=-96,-14; NX,NY,NZ=184,232,880; V=np.zeros((NX,NY,NZ),np.uint8)
 PAL=[None]
-def C(c,glow=0,fx=None):
+def C(c,glow=0,fx=None,light=None):   # c: LDraw code, or several that take turns from layer to layer (build.mjs); light: colour of the glow (free)
     k=dict(color=c)
+    if light:k['glowColor']=light
     if glow:k['glow']=glow
     if fx:k['effect']=fx
     if k not in PAL:PAL.append(k)
     return PAL.index(k)
-SAND=[C('#d8bd90'),C('#cfb283'),C('#dfc79d')]; PALE=[C('#e6d8ba'),C('#dccdac'),C('#ece0c6')]; BROWN=[C('#a98a62'),C('#9b7c56'),C('#b6986f')]
-WHITE=C('#f4f1e8'); GOLD=C('#ffc83c',.45); DARK=C('#4a3c30'); ROOF=C('#b79a72'); BRONZE=C('#5f6f4e'); FIG=C('#efe2c4'); PEW=C('#7a4a28'); FLOOR=C('#e9dfcb'); FLOOR2=C('#c9b796')
-PORPH=C('#a8584a'); BASALT=C('#565a60'); GRAN=C('#9aa0a6'); LAMP=C('#ffe3a0',.9); STAR=C('#ffffff',1); CROSS=C('#eaf6ff',.6); RED=C('#d23b2f',.15); GREEN=C('#3f8f4a'); BLUE=C('#2f7fc8',.2); ORA=C('#f08a24',.15); YEL=C('#ffd23c',.2); PURP=C('#8a3fa8',.15); LIME=C('#8fc63f',.15); SILV=C('#cdd4de')
-COLD=[C(c,.6) for c in('#1e5bd8','#2f8fff','#19b5c8','#1fae7a','#54c95a','#5a48d0','#8fe0ff')]; WARM=[C(c,.6) for c in('#e0281e','#ff5a1f','#ff8c1a','#ffb81c','#ffe04a','#c41e5a','#ff7a5c')]
+# stone: main tone and two others for single blocks. Codes in turn give the tones between, which LDraw does not have; they are about equally bright, or the stone gets stripes
+SAND=[C(19),C((19,503)),C((19,19,151))]; PALE=[C((151,19)),C((503,19)),C((151,151,19))]; BROWN=[C((84,28)),C((84,28,28)),C((84,84,28))]; CAP=C(151)
+WHITE=C(15); GOLD=C(14,.45,light='#ffc83c'); ROOF=C(371); BRONZE=C(330); FIG=PALE[0]; PEW=C(422); FLOOR=C(15); FLOOR2=C(19); WOOD=C(370); DOOR=C(86)
+PORPH=C((128,335)); BASALT=C(72); GRAN=C(71); LAMP=C(18,.9,light='#ffe3a0'); STAR=C(15,1,light='#ffffff'); CROSS=C(15,.6,light='#eaf6ff'); RED=C(4,.15,light='#d23b2f'); GREEN=C(2); BLUE=C(1,.2,light='#2f7fc8'); ORA=C(462,.15,light='#f08a24'); YEL=C(14,.2,light='#ffd23c'); PURP=C(69,.15,light='#8a3fa8'); LIME=C(27,.15,light='#8fc63f'); SILV=C(151)
+# coloured glass: every pane keeps the light it had
+COLD=[C(c,.6,light=l) for c,l in((1,'#1e5bd8'),(321,'#2f8fff'),(322,'#19b5c8'),(11,'#1fae7a'),(74,'#54c95a'),(219,'#5a48d0'),(313,'#8fe0ff'))]; WARM=[C(c,.6,light=l) for c,l in((4,'#e0281e'),(123,'#ff5a1f'),(462,'#ff8c1a'),(191,'#ffb81c'),(226,'#ffe04a'),(26,'#c41e5a'),(12,'#ff7a5c'))]
+lv=lambda h:int(np.floor(h*2.5+.5+1e-6))   # a level in cells -> layers
 def hsh(a,b,c=0):
     a,b,c=[np.asarray(q).astype(np.int64) for q in(a,b,c)]
     h=(a*73856093^b*19349663^c*83492791)&0xffffffff; h=(h^(h>>15))*0x5bd1e995&0xffffffff; h=(h^(h>>13))*0x27d4eb2d&0xffffffff
     return ((h^(h>>15))&0xffff)/65536.
 def box(x0,x1,y0,y1,h0,h1):
-    a=[max(0,int(np.floor(x0-X0))),min(NX,int(np.ceil(x1-X0))),max(0,int(np.floor(y0-Y0))),min(NY,int(np.ceil(y1-Y0))),max(0,int(np.floor(h0*2))),min(NZ,int(np.ceil(h1*2)))]
+    a=[max(0,int(np.floor(x0-X0))),min(NX,int(np.ceil(x1-X0))),max(0,int(np.floor(y0-Y0))),min(NY,int(np.ceil(y1-Y0))),max(0,lv(h0)),min(NZ,lv(h1))]
     s=(slice(a[0],a[1]),slice(a[2],a[3]),slice(a[4],a[5]))
-    return s,(np.arange(a[0],a[1])+X0+.5)[:,None,None],(np.arange(a[2],a[3])+Y0+.5)[None,:,None],((np.arange(a[4],a[5])+.5)/2)[None,None,:]
+    return s,(np.arange(a[0],a[1])+X0+.5)[:,None,None],(np.arange(a[2],a[3])+Y0+.5)[None,:,None],((np.arange(a[4],a[5])+.5)/2.5-1e-3)[None,None,:]
 def tone(p,X,Y,H): # courses of stone: 3 tones in blocks
     k=hsh(np.floor((X+Y)/9+np.floor(H/3)*.5),np.floor((X-Y)/9),np.floor(H/3)); return np.where(k<.7,p[0],np.where(k<.86,p[1],p[2])).astype(np.uint8)
 def put(s,m,c,only=None):
@@ -85,7 +90,7 @@ def glass(s,H):
 def windows(d,s,u,wall,H0,H1,shapes,th):
     U=u[:,:,None]; w=np.zeros(wall.shape,bool)
     for f in shapes: w|=f(U,H)
-    w&=wall; mull=((np.floor(H*2)%14)<2)
+    w&=wall; mull=((H%7)<1)
     put(S,w,0); g=w&(d[:,:,None]==th); put(S,g,np.where(mull,PALE[0],glass(s,H)))
 # ---- lower walls with two rows of windows
 wl=L_&(DL<=3)&(H>=2)&(H<62); put(S,wl,T)
@@ -124,7 +129,7 @@ vault(low&(dl>1)&(~high|(dh<=2)),50,6,0); vault(high&(dh>1)&~((np.hypot(gx,gy-CY
 # ---- columns like trees
 def column(x,y,r,h,hv,c,spread=5.5):
     cyl(x,y,r+1.4,2.5,5,c); s,X_,Y_,H_=box(x-r-1,x+r+1,y-r-1,y+r+1,5,h); a=np.arctan2(Y_-y,X_-x); put(s,np.hypot(X_-x,Y_-y)<r*(1+.13*np.cos(8*a+H_*.12)),c)
-    ball(x,y,h,r+1.1,PALE[2])
+    ball(x,y,h,r+1.1,CAP)
     for i in(1,-1):
         for j in(1,-1): tube((x,y,h),(x+i*spread,y+j*spread,hv+2),1.35,PALE[1],1.1)
 for k in range(6):
@@ -217,8 +222,8 @@ gm=(H_<104-ay*3.3); gs=(np.abs(ay-21)<13)&(H_<76-np.abs(ay-21)*3.6); base=(ay<40
 fr_=74+nz-np.clip(H_/104,0,1)*4; m=mass&(X_<fr_)&(X_>60); v=V[s]; put(s,m&((v==0)|(X_>76)|(H_<60)),tone(BROWN,X_,Y_,H_))
 edge=((np.abs(H_-(104-ay*3.3))<4)&(ay<12))|((np.abs(H_-(76-np.abs(ay-21)*3.6))<3.6)&(np.abs(ay-21)<13)); put(s,m&edge&(X_>fr_-2.5),PALE[1])
 def portal(o,w,hh,back,g):
-    a=np.abs(dy-o); q=a<w*np.sqrt(np.clip(1-(H_-2)/(hh-2),0,1)); st=np.clip((w*np.sqrt(np.clip(1-(H_-2)/(hh-2),0,1))-a)/2.2,0,3); put(s,q&(X_>fr_-1-st*4.4),0); put(s,q&(X_<=fr_-1-st*4.4)&(X_>fr_-2.6-st*4.4)&(V[s]>0),np.where((st%.9)<.4,PALE[1],C('#6e5338')))
-    dr=q&(H_<16)&(a<w*.6)&(X_>62); put(s,dr&(X_>64),0); put(s,dr&(X_<=64)&(X_>62),np.where(((np.floor(dy)%3==0)|(np.floor(H_*2)%7==0)),GREEN,BRONZE)); put(s,(np.hypot(dy-o,H_-hh*.62)<w*.25)&(X_>62)&(X_<fr_-6)&q,g)
+    a=np.abs(dy-o); q=a<w*np.sqrt(np.clip(1-(H_-2)/(hh-2),0,1)); st=np.clip((w*np.sqrt(np.clip(1-(H_-2)/(hh-2),0,1))-a)/2.2,0,3); put(s,q&(X_>fr_-1-st*4.4),0); put(s,q&(X_<=fr_-1-st*4.4)&(X_>fr_-2.6-st*4.4)&(V[s]>0),np.where((st%.9)<.4,PALE[1],WOOD))
+    dr=q&(H_<16)&(a<w*.6)&(X_>62); put(s,dr&(X_>64),0); put(s,dr&(X_<=64)&(X_>62),np.where(((np.floor(dy)%3==0)|(np.floor(H_*2.5)%9==0)),GREEN,BRONZE)); put(s,(np.hypot(dy-o,H_-hh*.62)<w*.25)&(X_>62)&(X_<fr_-6)&q,g)
 portal(0,9.5,62,0,LAMP); portal(-22,7.2,44,0,COLD[1]); portal(22,7.2,44,0,COLD[3])
 for (y,h) in((-6,25),(6,25),(-3,33),(3,33),(0,41),(-17,20),(-27,20),(17,20),(27,20),(-22,29),(22,29),(-33,24),(33,24),(-11.5,24),(11.5,24),(-11.5,38),(11.5,38),(-22,54),(22,54),(-4,70),(4,70)):
     f=float(74+noise(np.array(y+0.),np.array(h+0.),5,1)*2.6); bx(66,f+1,CY+y-1.6,CY+y+1.6,h-2,h,BROWN[2]); person(f-.6,CY+y,h)
@@ -229,7 +234,7 @@ cyl(69,CY,1.4,132,152,RED); bx(68,70,CY-4,CY+4,150,152,GOLD)
 for o in(-21,21): bx(66,70,CY+o-6,CY+o+6,92,95,BROWN[2])
 # ================= Passion facade: leaning columns like bones
 bx(-66,-61,CY-40,CY+40,2,58,PALE)
-for o,w in((0,7),(-21,5),(21,5)): bx(-67,-64.9,CY+o-w,CY+o+w,2,20,0); bx(-65,-63,CY+o-w,CY+o+w,2,20,C('#6b5a3a')); bx(-65,-64.4,CY+o-.5,CY+o+.5,2,20,GOLD)
+for o,w in((0,7),(-21,5),(21,5)): bx(-67,-64.9,CY+o-w,CY+o+w,2,20,0); bx(-65,-63,CY+o-w,CY+o+w,2,20,DOOR); bx(-65,-64.4,CY+o-.5,CY+o+.5,2,20,GOLD)
 for o in(-38,-24,-10,10,24,38):
     t=o*.72; tube((-91,CY+o,3),(-80,CY+t,44),2.3,PALE[2],2.6); cyl(-91,CY+o,4,1,5,PALE[1],2.6); cyl(-91,CY+o,4.4,0,1.5,PALE[1])
 s,X_,Y_,H_=box(-88,-62,CY-37,CY+37,40,92); ay=np.abs(Y_-CY); f=(-62-X_)/26; rf=44+(1-ay/37)*8-f*2; put(s,(H_>rf)&(H_<rf+3.5)&(ay<36-f*3),PALE[0]); ped=62+(1-ay/36)*24; X9=(X_>-81)&(X_<-75)
@@ -249,13 +254,13 @@ for o,w,hh in((0,8,40),(-21,6,30),(21,6,30),(-36,4,24),(36,4,24)):
 for i,x in enumerate((-40,-27,-14,14,27,40)): column(x,4,2.6,30,42,PORPH if i%2 else BASALT,4.5)
 s,X_,Y_,H_=box(-46,46,-3,22,42,60); put(s,(H_<47+(Y_+3)*.35)&(H_>43+(Y_+3)*.2),PALE[0])
 for i,x in enumerate((-40,-30,-20,-10,0,10,20,30,40)):
-    hh=84-abs(x)*.7; y=6; s,X_,Y_,H_=box(x-6,x+6,y-6,y+6,46,hh+4); r=np.hypot(X_-x,Y_-y); k=np.clip((H_-46)/(hh-46),0,1); R=4.9*(1-k)**.8+.7; put(s,(r<R),tone(PALE,X_,Y_,H_)); a=np.arctan2(Y_-y,X_-x)/np.pi*4; put(s,(r<R)&(r>R-1.2)&((a%1)<.4)&(H_%6<3.4)&(H_>49)&(k<.8),LAMP); ball(x,y,hh+2,2,GOLD if i%2 else WHITE)
+    hh=84-abs(x)*.7; y=6; s,X_,Y_,H_=box(x-6,x+6,y-6,y+6,46,hh+4); r=np.hypot(X_-x,Y_-y); k=np.clip((H_-46)/(hh-46),0,1); R=4.9*(1-k)**.8+.75; put(s,(r<R),tone(PALE,X_,Y_,H_)); a=np.arctan2(Y_-y,X_-x)/np.pi*4; put(s,(r<R)&(r>R-1.2)&((a%1)<.4)&(H_%6<3.4)&(H_>49)&(k<.8),LAMP); ball(x,y,hh+2,2,GOLD if i%2 else WHITE)
 for x,h in((-34,60),(-22,68),(-8,74),(8,74),(22,68),(34,60)):
     s,X_,Y_,H_=box(x-6,x+6,8,20,44,h+4); put(s,np.abs(X_-x)+0*Y_<2,SAND[0],'empty') if 0 else None
     cyl(x,14.0,2,51,h,WHITE); 
     for d in(-3,0,3): ball(x+d,13.5,h-abs(d)*.4,2.9,WHITE)
 bx(-11,11,21,27,104,109,SAND); 
-f=V[:,:,4]>0
-for z in range(4): q=V[:,:,z]; q[f&(q==0)]=PALE[1]
+f=V[:,:,5]>0
+for z in range(5): q=V[:,:,z]; q[f&(q==0)]=PALE[1]
 np.save('a.npy',V); nz=np.argwhere(V.any((1,2)))[[0,-1],0],np.argwhere(V.any((0,2)))[[0,-1],0],np.argwhere(V.any((0,1)))[[0,-1],0]
 V.transpose(2,1,0).tofile('v.raw'); json.dump(dict(pal=PAL,dim=[NX,NY,NZ],o=[X0,Y0]),open('meta.json','w')); print('cells',int((V>0).sum()),'colours',len(PAL)-1,[list(map(int,q)) for q in nz])
