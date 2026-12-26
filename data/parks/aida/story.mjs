@@ -1,8 +1,8 @@
 import {readFileSync,writeFileSync,readdirSync} from 'fs';
 const e=await import(new URL('../../../dist/engine/index.js',import.meta.url));const o=JSON.parse(readFileSync('out.json'));
-// Afloat the part below the waterline (Keel) is left out: nobody sees it. The sea is 14 layers thick and ends at SEA; the camera heights are layers of 0.4 cells.
+// Afloat the part below the waterline (Keel) is left out: nobody sees it. A tile of the sea is 128 cells wide and drawn 9.625 times as large; it is then as many layers thick and ends at SEA; the camera heights are layers of 0.4 cells.
 const WL=55,SEA=17.5,ship=(dz,f)=>Object.entries(o).filter(([k,v])=>v.lo&&f(k)).map(([k,v])=>({id:k.toLowerCase().replaceAll(' ','-'),build:v.id,at:[v.lo[0]+v.size[0]/2,v.lo[1]+v.size[1]/2,v.lo[2]+dz]}));
-const sea=()=>[-1,1].flatMap(a=>[-1,1].map(b=>({id:`sea-${a>0?'e':'w'}${b>0?'n':'s'}`,build:o.sea.id,at:[a*616,b*616,SEA-14],scale:14})));
+const sea=()=>[-1,1].flatMap(a=>[-1,1].map(b=>({id:`sea-${a>0?'e':'w'}${b>0?'n':'s'}`,build:o.sea.id,at:[a*616,b*616,SEA-9.625],scale:9.625})));
 const foam=()=>['bow foam','stern foam'].map(k=>({id:k.replace(' ','-'),build:o[k].id,at:[...o[k].mid,SEA+.1]}));
 const sailing=()=>[...ship(SEA-WL,k=>!k.startsWith('Keel')),...sea(),...foam()],dock=()=>ship(0,()=>true),half=()=>ship(0,k=>k.endsWith('port'));
 const cam=(target,yaw,pitch,distance,to)=>({target,yaw,pitch,distance,...(to?{to}:{})});
