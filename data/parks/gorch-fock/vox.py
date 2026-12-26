@@ -1,18 +1,19 @@
-# Gorch Fock (1958), 8 cells per metre, 16 layers per metre. Metres everywhere: x to port, y from the stem to the stern, z up from the keel.
+# Gorch Fock (1958), 8 cells per metre, 20 layers per metre (a layer is 0.4 of a cell high). Metres everywhere: x to port, y from the stem to the stern, z up from the keel.
 # Two volumes: the hull with everything on deck, and the rig above layer CUT.
+# Colours are LDraw codes. Lights keep a free colour of their own.
 import numpy as np, json, glob, math
 from PIL import Image, ImageDraw, ImageFont
-S=8; L=2*S; X0,Y0=-12.5,-9.5; NX,NY,NZ=200,744,820; CUT=141; WL=5.2
+S=8; L=20; X0,Y0=-12.5,-9.5; NX,NY,NZ=200,744,1025; CUT=176; WL=5.2
 HV=np.zeros((NX,NY,NZ),np.uint8); RV=np.zeros((NX,NY,NZ),np.uint8); PAL=[None]
-def C(c,glow=0,fx=None):
+def C(c,light=None,glow=0):
     k=dict(color=c)
-    if glow:k['glow']=glow
-    if fx:k['effect']=fx
+    if glow:k['glowColor']=light;k['glow']=glow
     if k not in PAL:PAL.append(k)
     return PAL.index(k)
-WHITE=C('#f4f5f2'); WHITE2=C('#e6e8e6'); RED=C('#9c3b2e'); RED2=C('#8d3429'); BLACK=C('#23262b'); GOLD=C('#f2b632',.12); BUFF=C('#d99f52'); BUFF2=C('#c98d43')
-TEAK=[C('#c4935a'),C('#b88650'),C('#cf9f66')]; WOOD=C('#8a5530'); WOOD2=C('#a36a3e'); CAP=C('#9a6236'); LAMP=C('#ffe09a',.9); PORT=C('#ffd98a',.65); IRON=[C('#5d626b'),C('#6b717b'),C('#515660')]
-SAIL=[C('#f6eeda'),C('#efe5cd')]; SEAM=C('#d9ccae'); TAR=C('#3d3128'); HEMP=C('#b8975f'); GREY=C('#a9afb6'); STEEL=C('#7d858e'); GREEN=C('#3f7f5a'); NAVY=C('#1f2d4d'); SKIN=C('#e8b48c'); ORANGE=C('#f0752a'); INNER=C('#e9dfc8'); INNER2=C('#dccfb3'); BLUE=C('#3f6fae'); FRED=C('#d3202c'); FGOLD=C('#ffc61a'); BRASS=C('#dba63a',.1); GLASS=C('#9fd0e6',.15); BED=C('#4a6fa5'); NAVR=C('#ff3a2e',.9); NAVG=C('#35e06a',.9)
+def line(c): PAL.append(dict(color=c)); return len(PAL)-1 # an entry of its own: build.mjs lays these thin lines differently from planks and walls of the same code
+WHITE=C(15); WHITE2=C(151); RED=C(216); RED2=C(320); BLACK=C(0); GOLD=C(191,'#f2b632',.12); BUFF=C(424); BUFF2=C(509)
+TEAK=[C(509),C(84),C(371)]; WOOD=C(484); WOOD2=C(84); CAP=C(422); LAMP=C(18,'#ffe09a',.9); PORT=C(18,'#ffd98a',.65); IRON=[C(72),C(72),C(8)]
+SAIL=[C(15)]*2; SEAM=line(503); TAR=C(423); HEMP=line(371); GREY=C(71); STEEL=C(7); GREEN=C(2); NAVY=C(272); SKIN=C(78); ORANGE=C(366); INNER=C(15); INNER2=C(503); BLUE=C(1); FRED=C(4); FGOLD=C(14); BRASS=C(424,'#dba63a',.1); GLASS=C(9,'#9fd0e6',.15); BED=C(213); NAVR=C(123,'#ff3a2e',.9); NAVG=C(10,'#35e06a',.9)
 def box(x0,x1,y0,y1,z0,z1):
     a=[max(0,round((x0-X0)*S)),min(NX,round((x1-X0)*S)),max(0,round((y0-Y0)*S)),min(NY,round((y1-Y0)*S)),max(0,round(z0*L)),min(NZ,round(z1*L))]
     return (slice(a[0],a[1]),slice(a[2],a[3]),slice(a[4],a[5])),((np.arange(a[0],a[1])+.5)/S+X0)[:,None,None],((np.arange(a[2],a[3])+.5)/S+Y0)[None,:,None],((np.arange(a[4],a[5])+.5)/L)[None,None,:]
@@ -41,6 +42,15 @@ def rope(V,p,q,c,th=2): # one cell wide; each layer shares a cell with the next 
             if z!=h: dot(a,b,z)
             if a!=x and b!=y: dot(a,y,z)
         dot(x,y,z); last=(x,y,z)
+def ratline(V,P): # one layer high, from shroud to shroud: it steps aside only at a shroud, where it is laid into it, so that every piece of it is held
+    k=int(P[0][2]*L); q=[(int((a-X0)*S),int((b-Y0)*S)) for a,b,_ in P]
+    def dot(x,y):
+        if V[x,y,k] in(0,TAR): V[x,y,k]=HEMP
+    for(x,y),(u,v) in zip(q,q[1:]):
+        for j in range(y,v+1): dot(x,j)
+        for i in range(min(x,u),max(x,u)+1):
+            dot(i,v)
+            if x!=u and V[i,v,k+1]==0: V[i,v,k+1]=TAR # a knot over both ends
 FONT=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',200)
 def text(s,w,h): # h rows from the bottom, w columns
     b=FONT.getbbox(s); im=Image.new('L',(b[2]-b[0],b[3]-b[1])); ImageDraw.Draw(im).text((-b[0],-b[1]),s,255,font=FONT); return np.array(im.resize((w,h),Image.BOX))[::-1]>105
@@ -60,7 +70,7 @@ def sh(m,ax,n): # shifted, empty at the border
     if n>0: a[ax]=slice(n,None); b[ax]=slice(None,-n)
     else: a[ax]=slice(None,n); b[ax]=slice(-n,None)
     o[tuple(a)]=m[tuple(b)]; return o
-I0=np.broadcast_to(A<B,IN.shape); core=IN&sh(I0,0,3)&sh(I0,0,-3)&sh(I0,1,3)&sh(I0,1,-3)&sh(I0,2,5)
+I0=np.broadcast_to(A<B,IN.shape); core=IN&sh(I0,0,3)&sh(I0,0,-3)&sh(I0,1,3)&sh(I0,1,-3)&sh(I0,2,6)
 shell=IN&~core; d=D(Y); ends=(Y<FC)|(Y>PO)
 plate=(np.floor(Y/2.4)+np.floor(Z/.9))%2
 put(HV,s,shell,np.where(Z<WL-.15,np.where(plate==0,RED,RED2),np.where(Z<WL+.12,BLACK,WHITE)))
@@ -116,8 +126,8 @@ put(HV,s,near&(np.abs(Z-(D(Y)-.12))<.09),GOLD)
 cur=lambda y,k:D(y)+1.5+.33*np.sin(y*1.9+k)*np.clip(y/6,0,1)
 for k in(0,3.14): put(HV,s,near&(Y<4.7)&(np.abs(Z-cur(Y,k))<.12),GOLD); put(HV,s,near&(Y>76)&(np.abs(Z-cur(Y,k)+.3)<.12),GOLD)
 GL=dict(G='01110 10001 10000 10111 10001 10001 01110',O='01110 10001 10001 10001 10001 10001 01110',R='11110 10001 10001 11110 10100 10010 10001',C='01110 10001 10000 10000 10000 10001 01110',H='10001 10001 10001 11111 10001 10001 10001',F='11111 10000 10000 11110 10000 10000 10000',K='10001 10010 10100 11000 10100 10010 10001')
-def name(t,y0,z0): # one cell and two layers per dot, both twice as large
-    g=np.array([[int(b) for ch in t for b in (('0'*3) if ch==' ' else GL[ch].split()[r_]+'0')] for r_ in range(6,-1,-1)]); ys=np.floor((Y-y0)*S/SC).astype(int)[0,:,0]; zs=np.floor((Z-z0(Y))*L/(2*SC)).astype(int)[0]; n=g.shape[1]
+def name(t,y0,z0): # one cell and two and a half layers per dot, both SC times as large
+    g=np.array([[int(b) for ch in t for b in (('0'*3) if ch==' ' else GL[ch].split()[r_]+'0')] for r_ in range(6,-1,-1)]); ys=np.floor((Y-y0)*S/SC).astype(int)[0,:,0]; zs=np.floor((Z-z0(Y))*L/(2.5*SC)).astype(int)[0]; n=g.shape[1]
     for sg in(1,-1):
         i=ys if sg>0 else n-1-ys; ok=((i>=0)&(i<n))[:,None]&(zs>=0)&(zs<7); m=ok&(g[np.clip(zs,0,6),np.clip(i,0,n-1)[:,None]]>0); put(HV,s,near&(X*sg>0)&m[None],GOLD)
 SC=1.35; name('GORCH FOCK',5.1,lambda y:D(y)+.42)
@@ -139,8 +149,8 @@ def rail(y0,y1): # open railing around the raised decks
             for i in range(max(0,min(a,b)),a+1):
                 x=NX//2+i if sg>0 else NX//2-1-i
                 if HV[x,j,k-1]==0: continue
-                for h in(7,8,15,16): HV[x,j,k+h]=WHITE if h<15 else CAP
-                if j%8==0: HV[x,j,k:k+15]=WHITE
+                for h in(9,10,19,20): HV[x,j,k+h]=WHITE if h<19 else CAP
+                if j%8==0: HV[x,j,k:k+19]=WHITE
 rail(-.4,FC); rail(PO,81.6)
 def ladder(x,y,z0,z1,dy):
     n=round((z1-z0)*6)
@@ -159,8 +169,8 @@ def boat(x,y,z,L=6,w=1.05,c=WHITE):
     for o in(-L/4,L/4): bx(HV,x-.5,x+.5,y+o-.17,y+o+.17,z-.6,z+.5,WOOD,'empty')
 r1=house(23.2,32,2.5,2.4); r2=house(45.4,52.6,2.7,2.4); r3=house(64.4,69.2,1.9,2.35)
 for g in(1,-1): boat(g*1.35,28,r1+.4,6.2); boat(g*1.4,49.2,r2+.4,6); boat(g*4.35,59.6,DECK(59.6)+.55,6.6); boat(g*4.2,67.4,DECK(67.4)+.55,5.6,1.0)
-for g in(1,-1): # davits
-    for y in(57.2,62,65.4,69.4): x=g*(half(y,10.4)-.3); bx(HV,x-.09,x+.09,y-.09,y+.09,DECK(y)-.1,DECK(y)+2.6,WHITE); bx(HV,min(x,x-g*1.1),max(x,x-g*1.1),y-.09,y+.09,DECK(y)+2.6,DECK(y)+2.77,WHITE)
+for g in(1,-1): # davits, not higher than layer 256, where the builds of the hull end
+    for y in(57.2,62,65.4,69.4): x=g*(half(y,10.4)-.3); bx(HV,x-.09,x+.09,y-.09,y+.09,DECK(y)-.1,DECK(y)+2.43,WHITE); bx(HV,min(x,x-g*1.1),max(x,x-g*1.1),y-.09,y+.09,DECK(y)+2.43,DECK(y)+2.6,WHITE)
 cyl(HV,0,50.2,.42,r2-.1,r2+2.2,BUFF); cyl(HV,0,50.2,.46,r2+1.8,r2+2.3,BLACK)
 def vent(x,y): z=DECK(y); cyl(HV,x,y,.2,z-.1,z+1.2,WHITE); ell(HV,x,y-.1,z+1.35,.32,.35,.32,WHITE); bx(HV,x-.17,x+.17,y-.5,y-.3,z+1.2,z+1.55,FRED)
 for x,y in((1.7,35),(-1.7,35),(1.7,40.5),(-1.7,40.5),(1.5,57),(-1.5,57),(1.6,12.4),(-1.6,12.4)): vent(x,y)
@@ -181,11 +191,12 @@ for g in(1,-1):
 bx(HV,4.6,5.0,34.2,34.5,DECK(34)-.1,DECK(34)+2,WHITE); 
 for g,c in((1,NAVR),(-1,NAVG)): x=g*(half(16.5,8.6)-.25); bx(HV,x-.17,x+.17,16.3,16.7,TOP(16.5)-.1,TOP(16.5)+.5,c)
 bx(HV,-.17,.17,81.0,81.3,DECK(80)-.1,DECK(80)+1.6,WHITE); bx(HV,-.17,.17,81.0,81.3,DECK(80)+1.6,DECK(80)+1.95,LAMP)
+CREW=[]
 def person(x,y,top=WHITE,cap=WHITE,turn=0,deck=False):
-    i,j=round((x-X0)*S),round((y-Y0)*S); a,b=(4,2) if not turn else (2,4); f=HV[i:i+a,j:j+b]; c=f[:,:,:230].any((0,1)); k=int(np.nonzero(c)[0].max())+1 if c.any() else 0
+    i,j=round((x-X0)*S),round((y-Y0)*S); a,b=(4,2) if not turn else (2,4); f=HV[i:i+a,j:j+b]; c=f[:,:,:288].any((0,1)); k=int(np.nonzero(c)[0].max())+1 if c.any() else 0
     if k==0 or (deck and abs(k/L-DECK(y))>.2): return
     q=lambda u,v,p0,p1,z0,z1,c:HV.__setitem__((slice(i+u,i+v),slice(j+p0,j+p1),slice(k+z0,k+z1)) if not turn else (slice(i+p0,i+p1),slice(j+u,j+v),slice(k+z0,k+z1)),c)
-    q(0,4,0,2,0,13,NAVY); q(0,4,0,2,13,23,top); q(1,3,0,2,23,27,SKIN); q(1,3,0,2,27,29,cap)
+    q(0,4,0,2,0,16,NAVY); q(0,4,0,2,16,29,top); q(1,3,0,2,29,34,SKIN); q(1,3,0,2,34,36,cap); CREW.append((i,j,k))
 rng=np.random.default_rng(5)
 for x,y,t in((0,75.2,0),(-1.4,72.4,1),(1.2,73.6,1),(1.2,71.4,1),(2.6,74,0),(-2.9,70.5,0),(-2.2,77.5,0),(1.1,77.6,0),(-1,6.6,0),(1,4.4,0),(1.1,6.2,1),(-1.2,4.8,1),(0,2.2,0),(2.6,11,0),(-2.4,10.6,0)): person(x,y,NAVY if y>76 else WHITE,WHITE,t,True)
 for i in range(12): person(3.7,34.8+i*.75,WHITE,WHITE,1); person(-3.7,34.8+i*.75,WHITE,WHITE,1)
@@ -213,7 +224,8 @@ def tri(P,bel,sail,lean=0): # sail in the plane of the keel, filled to port
     for i in range(n):
         a,b=P[i],P[(i+1)%n]; q=b-a; ds.append(np.sign(area)*(q[0]*(zz-a[1])-q[1]*(yy-a[0]))/np.hypot(*q))
     ds=np.array(ds); ins=(ds>=0).all(0); p=np.where(ins,np.prod(np.clip(ds,0,None),0),0); p=p/max(p.max(),1e-9); off=lean*(yy-YZ)+bel*(1-(1-p)**2) if lean else bel*(1-(1-p)**2)
-    m=ins[None]&(X>=off[None]-.0)&(X<off[None]+.26); g=ds.min(0); a,b=sail; k=np.floor((zz*.9+yy*.35)/1.05); seam=((zz*.9+yy*.35)%1.05)<.1; col=np.where((g<.17)|seam,SEAM,np.where(k%2==0,SAIL[a],SAIL[b])); put(R,s,m,np.broadcast_to(col[None],np.broadcast_shapes(m.shape)),'empty')
+    nx=np.where(np.roll(ins,-1,1),np.roll(off,-1,1),off); nx[:,-1]=off[:,-1] # where the sail leans by more than its thickness, a layer reaches as far as the next one
+    m=ins[None]&(X>=np.minimum(off,nx+.13)[None])&(X<np.maximum(off+.26,nx+.13)[None]); g=ds.min(0); a,b=sail; k=np.floor((zz*.9+yy*.35)/1.05); seam=((zz*.9+yy*.35)%1.05)<.1; col=np.where((g<.17)|seam,SEAM,np.where(k%2==0,SAIL[a],SAIL[b])); put(R,s,m,np.broadcast_to(col[None],np.broadcast_shapes(m.shape)),'empty')
 def stay(top,bot,clew,bel=1.0,a=.07,b=.84):
     T,B_=np.array(top,float),np.array(bot,float); rope(R,(.05,*bot),(.05,*top),TAR); f=lambda t:B_+(T-B_)*t; tri([f(a),f(b),clew],bel,(0,1)); rope(R,(.1,*clew),(1.6,clew[0]+2.2,max(clew[1]-7,DECK(clew[0]+2.2)+.8)),HEMP)
 stay((YF,32.6),(1.6,11.9),(11.8,14.2)); stay((YF,38.6),(-1.8,BS(-1.8)+.35),(8.6,16)); stay((YF,43.2),(-4.8,BS(-4.8)+.35),(5.4,18.2)); stay((YF,49),(-7.7,BS(-7.7)+.25),(2.0,20.6))
@@ -223,6 +235,8 @@ stay((YZ,30.5),(YM+1,14.6),(56.6,15.2)); stay((YZ,36.6),(YM+.3,22.8),(57,23.6));
 le=.17; at=lambda y,z:(le*(y-YZ),y,z)
 spar(R,at(YZ+.3,12.9),at(76.6,13.5),.22,BUFF,.15); spar(R,at(YZ+.3,21.6),at(73.6,25.2),.2,BUFF,.13); spar(R,at(YZ+.3,27.6),at(72.2,32.8),.18,BUFF,.12)
 tri([(YZ+.5,13.2),(76.2,13.8),(73,24.8),(YZ+.5,21.4)],.8,(0,1),le); tri([(YZ+.4,22.1),(73,25.7),(71.6,32.3),(YZ+.4,27.4)],.6,(0,1),le); tri([(YZ+.3,28.2),(71.6,33.1),(YZ+.25,42.3)],.6,(0,1),le)
+for z in np.arange(13.7,42,1.1): # hoops that hold these sails to the mast
+    if not(21.3<z<22.2 or 27.3<z<28.3): bx(R,0,.25,YZ+.1,YZ+.75,z,z+.1,WOOD)
 # shrouds with ratlines, backstays
 for ym,h in((YF,49.5),(YM,49.5),(YZ,44.4)):
     for g in(1,-1):
@@ -230,10 +244,10 @@ for ym,h in((YF,49.5),(YM,49.5),(YZ,44.4)):
         for i in range(n):
             y=ym+.2+i*.95; zt=float(TOP(np.array(y)))-.05; b=float(half(np.array(y),np.array(min(zt,11.9))))-.2; lo.append((g*b,y,zt)); rope(R,lo[-1],(g*.62,ym+.1+i*.1,19.8),TAR); bx(HV,min(g*b-.09,g*b+.09),max(g*b-.09,g*b+.09),y-.09,y+.09,zt-.1,zt+.7,WOOD,'empty')
         for z in np.arange(float(max(lo[0][2],lo[-1][2]))+.9,19,.62):
-            f=lambda q,i:np.array(q)+(np.array((g*.62,ym+.1+i*.1,19.8))-np.array(q))*(z-q[2])/(19.8-q[2]); rope(R,f(lo[0],0),f(lo[-1],n-1),HEMP,1)
+            f=lambda q,i:np.array(q)+(np.array((g*.62,ym+.1+i*.1,19.8))-np.array(q))*(z-q[2])/(19.8-q[2]); ratline(R,[f(q,i) for i,q in enumerate(lo)])
         up=[(g*1.25,ym-.3+i*.5,20.0) for i in range(4)]
         for i,q in enumerate(up): rope(R,q,(g*.3,ym+i*.08,33.3),TAR)
-        for z in np.arange(20.8,32.6,.62): f=lambda q,i:np.array(q)+(np.array((g*.3,ym+i*.08,33.3))-np.array(q))*(z-20)/(13.3); rope(R,f(up[0],0),f(up[-1],3),HEMP,1)
+        for z in np.arange(20.8,32.6,.62): f=lambda q,i:np.array(q)+(np.array((g*.3,ym+i*.08,33.3))-np.array(q))*(z-20)/(13.3); ratline(R,[f(q,i) for i,q in enumerate(up)])
         for i,(dy,zz) in enumerate(((6.6,33.1),(7.4,40.5),(8.2,h))): y=ym+dy; zt=float(TOP(np.array(y)))-.05; b=float(half(np.array(y),np.array(min(zt,11.9))))-.2; rope(R,(g*b,y,zt),(g*.2,ym+.2,zz),TAR)
 # braces from the yardarms to the next mast
 for ym,to in((YF,YM),(YM,YZ)):
@@ -250,6 +264,6 @@ col=np.where(zz>2/3,BLACK,np.where(zz>1/3,FRED,FGOLD)); shd=(np.abs(fx-1.9)<.62*
 s,X,Y,Z=box(-1.5,1.5,YM,YM+6,48.9,50.4); fx=Y-YM; m=(fx>.1)&(np.abs(Z-49.8)<.5*(1-fx/6.3))&(np.abs(X-.25*np.sin(fx*1.6)*np.clip(fx,0,1))<.18); put(R,s,m,np.where((np.abs(fx-1.1)<.12)|((np.abs(fx-1.1)<.42)&(np.abs(Z-49.8)<.1)),BLACK,np.where(fx>4.4,FRED,WHITE)),'empty')
 # ================= the rig starts at CUT; below that it belongs to the hull
 low=R[:,:,:CUT]; h=HV[:,:,:CUT]; m=(h==0)&(low>0); h[m]=low[m]; low[:]=0; R[HV>0]=0
-json.dump(dict(pal=PAL,dim=[NX,NY,NZ],cuts=dict(y=[0]+[round((c-Y0)*S) for c in(7.7,23.7,35.5,51.4,67.4)]+[NY],z=[CUT,round(24.7*L),round(36.7*L),NZ]),wl=round(WL*L)),open('meta.json','w'))
-HV.transpose(2,1,0).tofile('h.raw'); RV.transpose(2,1,0).tofile('r.raw'); print('hull',int((HV>0).sum()),'rig',int((RV>0).sum()),'colours',len(PAL)-1)
+json.dump(dict(pal=PAL,lines=[HEMP,SEAM],dim=[NX,NY,NZ],cuts=dict(y=[0]+[round((c-Y0)*S) for c in(7.7,23.7,35.5,51.4,67.4)]+[NY],z=[CUT]+[round(c*L) for c in(20.6,31.4,42.6)]+[NZ]),wl=round(WL*L)),open('meta.json','w'))
+HV.transpose(2,1,0).tofile('h.raw'); RV.transpose(2,1,0).tofile('r.raw'); print('hull',int((HV>0).sum()),'rig',int((RV>0).sum()),'colours',len(PAL)-1,'people',len(CREW),'the last draw',rng.random())
 for n,V in(('h',HV),('r',RV)): print(n,[tuple(int(q) for q in np.nonzero(V.any(a))[0][[0,-1]]) for a in((1,2),(0,2),(0,1))])
