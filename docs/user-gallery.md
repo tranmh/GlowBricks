@@ -905,10 +905,11 @@ Fünf Pressen und sechs KUKA-Roboter bauen aus flachem Blech eine Autotür. 20.0
   </tr>
   <tr>
     <td width="33%" valign="top"><a id="build-burger"></a><img src="screenshots/user/builds/burger.jpg" width="300" alt="Burger"><br><b>Burger</b><br>Mit Salat, Käse, Tomate und Sesambrötchen.<br><i>495 bricks</i></td>
+    <td width="33%" valign="top"><a id="build-eiffelturm-1-1000"></a><img src="screenshots/user/builds/eiffelturm-1-1000.jpg" width="300" alt="Eiffelturm 1:1000"><br><b>Eiffelturm 1:1000</b><br>Der Pariser Eiffelturm im Maßstab 1:1000: 330 Meter werden 33 Zentimeter. Vier schräge Beine mit Bögen, drei Plattformen und eine Antenne. Tagsüber ist er aus braunem Eisen, am Abend gehen die goldenen Lichter an.<br><i>377 bricks</i></td>
     <td width="33%" valign="top"><a id="build-pizza"></a><img src="screenshots/user/builds/pizza.jpg" width="300" alt="Pizza"><br><b>Pizza</b><br>Salami, Oliven, Pilze und Basilikum. Ein Stück ist schon herausgezogen.<br><i>350 bricks</i></td>
-    <td width="33%" valign="top"><a id="build-ny-haus-10"></a><img src="screenshots/user/builds/ny-haus-10.jpg" width="300" alt="New York: Haus 10"><br><b>New York: Haus 10</b><br><i>323 bricks</i></td>
   </tr>
   <tr>
+    <td width="33%" valign="top"><a id="build-ny-haus-10"></a><img src="screenshots/user/builds/ny-haus-10.jpg" width="300" alt="New York: Haus 10"><br><b>New York: Haus 10</b><br><i>323 bricks</i></td>
     <td width="33%" valign="top"><a id="build-schokolade"></a><img src="screenshots/user/builds/schokolade.jpg" width="300" alt="Schokolade"><br><b>Schokolade</b><br>Eine Tafel Schokolade, halb ausgepackt, mit einem abgebrochenen Stück und Haselnüssen.<br><i>300 bricks</i></td>
   </tr>
 </table>
