@@ -13,6 +13,7 @@ The number of bricks of a story is that of its largest scene. [Back to the READM
 [Berlin](#story-berlin) ·
 [Chinesische Mauer](#story-chinesische-mauer) ·
 [Das alte Peking](#story-das-alte-peking) ·
+[Donnerbucht](#story-donnerbucht) ·
 [Göppingen](#story-goeppingen) ·
 [Korallenriff bei Australien](#story-korallenriff-bei-australien) ·
 [Olympiastadion München](#story-olympiastadion-muenchen) ·
@@ -320,6 +321,41 @@ Das alte Peking aus 1.000.000 Steinen: Verbotene Stadt, Stadtmauer, Himmelstempe
     <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/11.jpg" width="300" alt="Das alte Peking: Der Himmelstempel"><br><b>Der Himmelstempel</b><br>Rund wie der Himmel und blau wie der Himmel: In diesem Tempel bittet der Kaiser jedes Jahr um eine gute Ernte.</td>
     <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/12.jpg" width="300" alt="Das alte Peking: In den Hutongs"><br><b>In den Hutongs</b><br>Die meisten Menschen wohnen in den Hutongs. So heißen die schmalen Gassen. Die Häuser stehen im Viereck um einen kleinen Hof.</td>
     <td width="33%" valign="top"><img src="screenshots/user/das-alte-peking/13.jpg" width="300" alt="Das alte Peking: Gute Nacht, Peking"><br><b>Gute Nacht, Peking</b><br>Am Abend schlägt der Trommelturm die Zeit. Bumm, bumm, bumm! Die Tore gehen zu und die Laternen leuchten. Gute Nacht, Peking!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
+
+<a id="story-donnerbucht"></a>
+
+### Donnerbucht
+
+Ein erfundener Freizeitpark in einer alten Hafenstadt am Meer aus 1.000.000 Steinen: Die dunkle Achterbahn Donnerkeil rollt kopfüber über den Glockenturm. Dazu Wildwasserbahn, Riesenrad, Rummelplatz, Dampfbahn, Hafen und Hotel. Alles eigene Entwürfe.
+
+*1,000,000 bricks, 13 scenes*
+
+<p align="center"><img src="screenshots/user/donnerbucht/01.jpg" width="960" alt="Donnerbucht: Willkommen in der Donnerbucht"><br><b>Willkommen in der Donnerbucht</b><br>Willkommen in der Donnerbucht! Das ist ein Freizeitpark in einer alten Hafenstadt am Meer. Hörst du es schon rattern?</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/02.jpg" width="300" alt="Donnerbucht: Das Tor zum Park"><br><b>Das Tor zum Park</b><br>Durch das große Tor geht es hinein. Die kleine Dampfbahn schnauft gerade daran vorbei. Hast du deine Eintrittskarte dabei?</td>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/03.jpg" width="300" alt="Donnerbucht: Der Donnerkeil am Glockenturm"><br><b>Der Donnerkeil am Glockenturm</b><br>Das ist der Donnerkeil! Ganz oben über dem alten Glockenturm hängen alle kopfüber. Halt deine Mütze fest!</td>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/04.jpg" width="300" alt="Donnerbucht: Festhalten!"><br><b>Festhalten!</b><br>Drei, zwei, eins, los! Der Donnerkeil schießt aus dem Bahnhof, steil hinauf in den Himmel und auf der anderen Seite wieder hinunter.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/05.jpg" width="300" alt="Donnerbucht: Die alte Stadt"><br><b>Die alte Stadt</b><br>In der alten Stadt sind die Dächer rot und die Mauern aus hellem Stein. Zwischen den Häusern ist es schön schattig.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/06.jpg" width="300" alt="Donnerbucht: Im Hafen"><br><b>Im Hafen</b><br>Im Hafen schaukeln bunte Fischerboote. Das große Segelschiff war schon auf allen Meeren. Und der Leuchtturm passt auf alle auf.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/07.jpg" width="300" alt="Donnerbucht: Platsch, der Klippensturz!"><br><b>Platsch, der Klippensturz!</b><br>Mit dem Baumstamm geht es hoch auf die Klippe, einmal um den Gipfel herum und dann, platsch, hinunter in die Lagune.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/08.jpg" width="300" alt="Donnerbucht: Die kleine Möwe"><br><b>Die kleine Möwe</b><br>Die Möwe ist eine Achterbahn für alle, die noch ein bisschen üben wollen. Sie fliegt sanft über die Baumwipfel.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/09.jpg" width="300" alt="Donnerbucht: Der Rummelplatz"><br><b>Der Rummelplatz</b><br>Auf dem Rummelplatz drehen sich Pferde und Tassen. Im Kettenflieger baumeln die Füße in der Luft. Es duftet nach Zuckerwatte.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/10.jpg" width="300" alt="Donnerbucht: Hoch hinaus"><br><b>Hoch hinaus</b><br>Vom Riesenrad sieht man bis zum Meer. Und im Freien Fall geht es ganz langsam hinauf und ganz schnell wieder hinunter. Huiii!</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/11.jpg" width="300" alt="Donnerbucht: Das weiße Hotel"><br><b>Das weiße Hotel</b><br>Wer müde ist, schläft im weißen Hotel. Morgens springt man in den Pool und findet hoffentlich wieder aus dem Labyrinth heraus.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/12.jpg" width="300" alt="Donnerbucht: Abendsonne am Turm"><br><b>Abendsonne am Turm</b><br>Die Sonne geht unter, und die Glocke läutet. Ding, dong! Einmal dürfen wir noch fahren.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/donnerbucht/13.jpg" width="300" alt="Donnerbucht: Gute Nacht, Donnerbucht"><br><b>Gute Nacht, Donnerbucht</b><br>Am Abend leuchten tausend Lichter, und über dem Turm knallt das Feuerwerk. Gute Nacht, Donnerbucht, und bis morgen!</td>
   </tr>
 </table>
 
