@@ -31,7 +31,8 @@ The number of bricks of a story is that of its largest scene. [Back to the READM
 [MCT Supercar](#story-mct-supercar) ·
 [Burj Khalifa](#story-burj-khalifa)
 
-**Smaller stories:** [New York](#story-new-york) ·
+**Smaller stories:** [Eiffelturm 1:100](#story-eiffelturm-1-100) ·
+[New York](#story-new-york) ·
 [Die Akademie Sternenfels](#story-akademie-sternenfels) ·
 [Die Schuler-Pressenstraße](#story-schuler-pressenstrasse)
 
@@ -818,6 +819,34 @@ The tallest building in the world with 156 floors, rooms and lifts. The tower al
 <p align="right"><a href="#user-gallery">Up</a></p>
 
 ## Smaller stories
+
+<a id="story-eiffelturm-1-100"></a>
+
+### Eiffelturm 1:100
+
+Der Eiffelturm im Maßstab 1:100 aus 78.182 Steinen: 1 Zelle = 8 mm, 1 Lage = 4 mm, zusammen 3,30 m hoch. Offenes Gitter aus Eisenbraun mit vier großen Bögen, drei Plattformen, Kuppel und Antenne. Nachts leuchtet er golden.
+
+*78,182 bricks, 8 scenes*
+
+<p align="center"><img src="screenshots/user/eiffelturm-1-100/01.jpg" width="960" alt="Eiffelturm 1:100: Der Eiffelturm"><br><b>Der Eiffelturm</b><br>Das ist der Eiffelturm in Paris! Der echte Turm ist 330 Meter hoch. Unserer ist hundertmal kleiner. Trotzdem wäre er aus echten Steinen höher als dein Zimmer.</p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/eiffelturm-1-100/02.jpg" width="300" alt="Eiffelturm 1:100: Vier starke Beine"><br><b>Vier starke Beine</b><br>Der Turm steht auf vier starken Beinen. Unten stecken sie in dicken Steinblöcken. Zwischen den Beinen wölben sich vier große Bögen.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/eiffelturm-1-100/03.jpg" width="300" alt="Eiffelturm 1:100: Eisen und ganz viel Luft"><br><b>Eisen und ganz viel Luft</b><br>Schau mal durch die Beine hindurch! Überall sind Kreuze aus Eisen, und dazwischen ist nur Luft. So kann der Wind einfach durchpusten. Findest du den gelben Aufzug?</td>
+    <td width="33%" valign="top"><img src="screenshots/user/eiffelturm-1-100/04.jpg" width="300" alt="Eiffelturm 1:100: Die erste Plattform"><br><b>Die erste Plattform</b><br>Auf der ersten Plattform kann man rundherum spazieren gehen. In den roten Häuschen gibt es etwas zu essen. Und in der Mitte schaut man durch ein großes Loch nach unten!</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/eiffelturm-1-100/05.jpg" width="300" alt="Eiffelturm 1:100: Die zweite Plattform"><br><b>Die zweite Plattform</b><br>Noch höher liegt die zweite Plattform. Hier rücken die vier Beine ganz eng zusammen. Hinter den hellen Fenstern ist es gemütlich warm.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/eiffelturm-1-100/06.jpg" width="300" alt="Eiffelturm 1:100: Ganz oben"><br><b>Ganz oben</b><br>Ganz oben ist es windig! Über der dritten Plattform sitzt eine kleine Kuppel mit einem Leuchtfeuer. Darauf steht die Antenne, damit alle Radio hören können.</td>
+    <td width="33%" valign="top"><img src="screenshots/user/eiffelturm-1-100/07.jpg" width="300" alt="Eiffelturm 1:100: Einmal rundherum"><br><b>Einmal rundherum</b><br>Komm, wir fliegen einmal um den Turm herum! Er sieht von allen vier Seiten gleich aus. Die Sonne geht unter, und langsam gehen die Lichter an.</td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="screenshots/user/eiffelturm-1-100/08.jpg" width="300" alt="Eiffelturm 1:100: Der goldene Turm"><br><b>Der goldene Turm</b><br>Gute Nacht, Paris! Jetzt gehen am Eiffelturm die Lichter an. Er leuchtet ganz golden, und oben blinkt das Leuchtfeuer. Bonne nuit, das heißt gute Nacht!</td>
+  </tr>
+</table>
+
+<p align="right"><a href="#user-gallery">Up</a></p>
 
 <a id="story-new-york"></a>
 
