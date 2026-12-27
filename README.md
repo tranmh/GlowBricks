@@ -261,16 +261,17 @@ pictures. Press one to see all its scenes in the [user gallery](docs/user-galler
   <tr>
     <td width="25%" valign="top"><a href="docs/user-gallery.md#story-schuler-pressenstrasse"><img src="docs/screenshots/user/schuler-pressenstrasse/01.jpg" width="200" alt="Die Schuler-Pressenstraße: Die Pressenstraße"></a><br><b>Die Schuler-Pressenstraße</b><br><i>20,000 bricks, 8 scenes</i></td>
     <td width="25%" valign="top"><a href="docs/user-gallery.md#build-schnodderknurps"><img src="docs/screenshots/user/builds/schnodderknurps.jpg" width="200" alt="Schnodderknurps"></a><br><b>Schnodderknurps</b><br><i>10,000 bricks</i></td>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#build-roter-doppeldeckerbus-1-10"><img src="docs/screenshots/user/builds/roter-doppeldeckerbus-1-10.jpg" width="200" alt="Roter Doppeldeckerbus 1:10"></a><br><b>Roter Doppeldeckerbus 1:10</b><br><i>8,621 bricks</i></td>
     <td width="25%" valign="top"><a href="docs/user-gallery.md#build-weihnachtsbaum"><img src="docs/screenshots/user/builds/weihnachtsbaum.jpg" width="200" alt="Weihnachtsbaum"></a><br><b>Weihnachtsbaum</b><br><i>5,000 bricks</i></td>
-    <td width="25%" valign="top"><a href="docs/user-gallery.md#build-erdbeertorte"><img src="docs/screenshots/user/builds/erdbeertorte.jpg" width="200" alt="Erdbeertorte"></a><br><b>Erdbeertorte</b><br><i>496 bricks</i></td>
   </tr>
   <tr>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#build-erdbeertorte"><img src="docs/screenshots/user/builds/erdbeertorte.jpg" width="200" alt="Erdbeertorte"></a><br><b>Erdbeertorte</b><br><i>496 bricks</i></td>
     <td width="25%" valign="top"><a href="docs/user-gallery.md#build-burger"><img src="docs/screenshots/user/builds/burger.jpg" width="200" alt="Burger"></a><br><b>Burger</b><br><i>495 bricks</i></td>
     <td width="25%" valign="top"><a href="docs/user-gallery.md#build-eiffelturm-1-1000"><img src="docs/screenshots/user/builds/eiffelturm-1-1000.jpg" width="200" alt="Eiffelturm 1:1000"></a><br><b>Eiffelturm 1:1000</b><br><i>377 bricks</i></td>
     <td width="25%" valign="top"><a href="docs/user-gallery.md#build-pizza"><img src="docs/screenshots/user/builds/pizza.jpg" width="200" alt="Pizza"></a><br><b>Pizza</b><br><i>350 bricks</i></td>
-    <td width="25%" valign="top"><a href="docs/user-gallery.md#build-ny-haus-10"><img src="docs/screenshots/user/builds/ny-haus-10.jpg" width="200" alt="New York: Haus 10"></a><br><b>New York: Haus 10</b><br><i>323 bricks</i></td>
   </tr>
   <tr>
+    <td width="25%" valign="top"><a href="docs/user-gallery.md#build-ny-haus-10"><img src="docs/screenshots/user/builds/ny-haus-10.jpg" width="200" alt="New York: Haus 10"></a><br><b>New York: Haus 10</b><br><i>323 bricks</i></td>
     <td width="25%" valign="top"><a href="docs/user-gallery.md#build-schokolade"><img src="docs/screenshots/user/builds/schokolade.jpg" width="200" alt="Schokolade"></a><br><b>Schokolade</b><br><i>300 bricks</i></td>
   </tr>
 </table>
